@@ -46,6 +46,15 @@ export function standClear(world,baseWalkable,x,z,r=.30,extra=true){
  let p={x,y:0,z};const boxes=[...grid.query(x-r,z-r,x+r,z+r),...(extra?nearbyDynamics(world):[])];
  return !boxes.some(b=>b[1]<2.13&&b[4]>.40&&x>b[0]-r&&x<b[3]+r&&z>b[2]-r&&z<b[5]+r)
 }
+// How deeply a standing body at (x,z) overlaps blocking boxes. Used so a player who is already
+// touching something (a parked car pulled in, a door frame) can always move OUT, instead of freezing.
+export function overlapDepth(world,x,z,r=.30,extra=true,others=[]){
+ const grid=activeGrid(world);let depth=0;
+ const boxes=[...(grid?grid.query(x-r,z-r,x+r,z+r):[]),...(extra?nearbyDynamics(world):[])];
+ for(const b of boxes){if(!(b[1]<2.13&&b[4]>.40))continue;const ox=Math.min(x-(b[0]-r),(b[3]+r)-x),oz=Math.min(z-(b[2]-r),(b[5]+r)-z);if(ox>0&&oz>0)depth+=Math.min(ox,oz)}
+ for(const o of others){const d=Math.hypot(x-o.x,z-o.z),m=r+(o.r||.28);if(d<m)depth+=m-d}
+ return depth
+}
 export function safeSpawn(world,baseWalkable,x,z){const grid=activeGrid(world),clear=(x,z)=>standClear(world,baseWalkable,x,z,.36,false)&&checkCamera(grid,new THREE.Vector3(x,world.indoor?1.58:1.82,z),.245);if(clear(x,z))return {x,z};for(let r=.20;r<=7;r+=.20){let n=Math.max(12,Math.ceil(2*Math.PI*r/.27));for(let i=0;i<n;i++){let t=i*2*Math.PI/n,xx=x+cos(t)*r,zz=z+sin(t)*r;if(clear(xx,zz))return {x:xx,z:zz}}}return null}
 const cos=Math.cos,sin=Math.sin;
 export function driveClear(world,car,x,z,baseWalkable){
@@ -60,11 +69,19 @@ export function cameraRig(world,camera,yaw,pitch,view,driving,dt,boom,snap=false
  if(!checkCamera(grid,anchor,.23,extras)){const base=anchor.clone();outer:for(let r of [.23,.42,.65,.9,1.2,1.55])for(let i=0;i<12;i++){let angle=i*Math.PI/6;let alt=base.clone().add(new THREE.Vector3(Math.sin(angle)*r,Math.min(.3,r*.2),Math.cos(angle)*r));if(checkCamera(grid,alt,.25,extras)){anchor.copy(alt);break outer}}}
  const distance=driving?7.0:isFirst?0:world.indoor?3.65:4.7,dy=driving?1.9:world.indoor?.78:1.12+pitch*1.55;
  const desired=new THREE.Vector3(anchor.x-Math.sin(yaw)*distance,anchor.y+(isFirst?0:dy),anchor.z-Math.cos(yaw)*distance);
- const solved=solveBoom(grid,anchor,desired,extras,.23);
+ let solved=solveBoom(grid,anchor,desired,extras,.23);
+ if(!isFirst&&!driving&&solved.distance<1.6){
+  // Blocked behind: swing the boom up and around (over-the-shoulder) and keep the best clear one.
+  for(const [lift,turn] of [[1.2,0],[2.2,0],[1.4,.55],[1.4,-.55],[2.6,.9],[2.6,-.9],[3.2,0]]){
+   const y2=yaw+turn,alt=new THREE.Vector3(anchor.x-Math.sin(y2)*distance*.82,anchor.y+dy+lift,anchor.z-Math.cos(y2)*distance*.82);
+   const s2=solveBoom(grid,anchor,alt,extras,.23);if(s2.distance>solved.distance+.25){solved=s2;desired.copy(alt)}
+   if(solved.distance>2.4)break;
+  }
+ }
  // Contract immediately when blocked; ease only boom length along the CURRENT safe ray, never through space.
  const d=snap?solved.distance:Math.min(solved.distance,boom.distance+(solved.distance-boom.distance)*Math.min(1,dt*7));
  const ray=desired.clone().sub(anchor);const dist=ray.length();camera.position.copy(dist>EPS?anchor.clone().addScaledVector(ray,d/dist):anchor);
- let autoFirst=isFirst||d<.58;world.player.g.visible=!autoFirst&&!driving;
+ let autoFirst=isFirst||d<.42;world.player.g.visible=!autoFirst&&!driving;
  if(autoFirst&&!driving)camera.position.copy(anchor);
  const look=new THREE.Vector3(anchor.x+Math.sin(yaw)*(autoFirst?7:2.9),anchor.y+(autoFirst?-pitch*3.5:-.24-pitch*.42),anchor.z+Math.cos(yaw)*(autoFirst?7:2.9));
  camera.lookAt(look);boom.distance=d;boom.blocked=solved.blocked;boom.clear=checkCamera(grid,camera.position,.19,extras);return boom;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {loadAssets,assetStatus,spinWheels} from './assets.js';
-import {cameraRig,standClear,safeSpawn,driveClear,activeGrid,solveBoom,checkCamera} from './collision.js';
+import {cameraRig,standClear,safeSpawn,driveClear,activeGrid,solveBoom,checkCamera,overlapDepth} from './collision.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {enhanceWorld,stepDetail} from './realism.js';
 import {makeInspection,catalog} from './sneaker.js';
@@ -18,6 +18,8 @@ const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 const saveKey='mumbai-3d-life-v1';let saved=null;try{saved=JSON.parse(localStorage.getItem(saveKey)||'null');if(!PATHS[saved?.path])saved=null}catch{}
 let selected='mid',state=null,driving=null,driveSpeed=0,started=false,paused=false,dialog=null,voiceOn=false,view='third',near=null,keys=new Set(),drag=null,yaw=Math.PI/2,pitch=.13,currentSpeed=0,notifyTimer,ticker=0,lastSave=0,dynamicClock=0,animTime=0,nextChatter=3;
 let renderer,scene,camera,world,sun,hemi,sky,inspection,inspecting=null,ride=null;const boom={distance:0,clear:true,blocked:false};const ambience=makeAudio();let joystick={x:0,y:0};const phone=matchMedia("(pointer: coarse)").matches;
+// QA hook, only with ?qa in the address: lets automated play-tests read positions. Not used by normal play.
+if(/[?&]qa\b/.test(location.search))window.__qa={get world(){return world},get state(){return state},get camera(){return camera},get boom(){return boom},get driving(){return driving},keys:()=>keys};
 const v=new THREE.Vector3(),project=new THREE.Vector3(),cameraTarget=new THREE.Vector3(),lookAt=new THREE.Vector3();
 const labelMap=new Map();const labelLayer=$('labels');
 function createLabel(id,name,marker=false,kind=''){let el=document.createElement('div');el.className='world-label'+(marker?' marker '+kind:'');let bubble=document.createElement('div');bubble.className='say hidden';let title=document.createElement('span');title.textContent=name;el.append(bubble,title);labelLayer.append(el);const item={el,bubble,title};labelMap.set(id,item);return item}
@@ -74,7 +76,27 @@ function updateHUD(){if(!state)return;$('day').textContent=state.day;$('clock').
 }
 function closestSpot(){let pos=world.player.g.position,min=Infinity,result=null;for(let s of spots){let d=Math.hypot(pos.x-s.x,pos.z-s.z);if(d<min){min=d;result=s}}return min<26?result:null}
 function angleLerp(a,b,t){let d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+d*t}
-function playerClear(x,z){return standClear(world,walkable,x,z,.30,true)}
+// --- Accidents: hitting a car, wall or pole at speed has consequences; people jump out of the way.
+let shake=0;const smoke=[];
+function pedestrianAhead(car,x,z){let blocked=false;for(const n of world.npcs){if(!n.g.visible||n.indoor)continue;const q=n.g.position,d=Math.hypot(q.x-x,q.z-z);if(d<2.4){blocked=true;const ax=q.x-x,az=q.z-z,l=Math.hypot(ax,az)||1,nx=q.x+ax/l*.09,nz=q.z+az/l*.09;if(standClear(world,walkable,nx,nz,.22,false)){q.x=nx;q.z=nz}if(!n.say||n.sayUntil<animTime){n.say=['Arre dekh ke chala!','Oye! Horn toh maar!','Bhai aaram se!','Dhyan se chala na!'][Math.floor(Math.random()*4)];n.sayUntil=animTime+2.6}}}if(blocked&&Math.abs(driveSpeed)>2)ambience.horn?.();return blocked}
+function crash(car,speed){const now=animTime;if(car.lastCrash&&now-car.lastCrash<1.2)return;car.lastCrash=now;car.damage=(car.damage||0)+speed;shake=Math.min(.6,.12+speed*.035);ambience.crash?.(Math.min(1.4,speed/7));
+ const hitCar=world.traffic.find(t=>t.g.position.distanceTo(car.g.position)<5.2);if(hitCar){hitCar.hazardUntil=now+6;hitCar.vel=0}
+ // Visible damage: dented, tilted body after repeated hits.
+ const body=car.g.children[0];if(body&&car.damage>8){body.rotation.z=Math.min(.05,(car.damage-8)*.004);body.scale.z=Math.max(.95,1-(car.damage-8)*.002)}
+ for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.25,8,6),new THREE.MeshStandardMaterial({color:0x777777,transparent:true,opacity:.55,depthWrite:false}));m.position.copy(car.g.position).add(new THREE.Vector3(Math.sin(car.heading)*1.9+(Math.random()-.5),.9,Math.cos(car.heading)*1.9+(Math.random()-.5)));m.userData.noCollider=true;scene.add(m);smoke.push({m,life:2.2+Math.random()})}
+ if(state){const injury=Math.round(Math.min(25,speed*1.6));state.health=clamp(state.health-injury);state.mood=clamp(state.mood-6);let fine=hitCar?1500:speed>7?800:0;if(fine&&state.cash>=fine)state.cash-=fine;toast(hitCar?'Accident! Doosri gaadi se takkar, ₹1,500 bharpai di. Health -'+injury:'Takkar ho gayi! Gaadi ko nuksaan hua. Health -'+injury)}}
+function stepCrashFx(dt){shake=Math.max(0,shake-dt*1.4);if(shake>0)camera.position.add(new THREE.Vector3((Math.random()-.5)*shake,(Math.random()-.5)*shake,(Math.random()-.5)*shake));for(let i=smoke.length-1;i>=0;i--){const s=smoke[i];s.life-=dt;s.m.position.y+=dt*.9;s.m.scale.multiplyScalar(1+dt*.7);s.m.material.opacity=Math.max(0,s.life*.25);if(s.life<=0){scene.remove(s.m);s.m.geometry.dispose();s.m.material.dispose();smoke.splice(i,1)}}}
+function npcBodies(){const pp=world.player.g.position,out=[];for(const n of world.npcs){if(!n.g.visible||n===dialog?.npc)continue;if(world.indoor?n.indoor!==world.indoor.id:n.indoor)continue;const q=n.g.position;if(Math.abs(q.x-pp.x)<3&&Math.abs(q.z-pp.z)<3)out.push({x:q.x,z:q.z,r:.27})}return out}
+function playerClear(x,z,bodies=[]){return standClear(world,walkable,x,z,.30,true)&&!bodies.some(o=>Math.hypot(x-o.x,z-o.z)<.30+o.r)}
+// Move with sliding and escape: never pass through solids or people, but never freeze when already touching one.
+function movePlayer(pos,mx,mz){const bodies=npcBodies();const steps=Math.max(1,Math.ceil(Math.hypot(mx,mz)/.12));let moved=false;
+ for(let i=0;i<steps;i++){const sx=mx/steps,sz=mz/steps;let cur=null;const tryAt=(x,z)=>{if(playerClear(x,z,bodies))return true;if(!walkable(world,x,z))return false;if(cur===null)cur=overlapDepth(world,pos.x,pos.z,.30,true,bodies);return cur>0&&overlapDepth(world,x,z,.30,true,bodies)<cur-1e-4};
+  if(tryAt(pos.x+sx,pos.z+sz)){pos.x+=sx;pos.z+=sz;moved=true;continue}
+  // Slide along whichever axis is free (handles diagonal walking along a wall or car).
+  if(Math.abs(sx)>1e-6&&tryAt(pos.x+sx,pos.z)){pos.x+=sx;moved=true;continue}
+  if(Math.abs(sz)>1e-6&&tryAt(pos.x,pos.z+sz)){pos.z+=sz;moved=true;continue}
+  break}
+ return moved}
 function resolvePlayerSpawn(){if(driving)return;const pos=world.player.g.position;let safe=safeSpawn(world,walkable,pos.x,pos.z);if(!safe){const f=world.indoor?world.indoor.room.enter:spots.find(x=>x.id===PATHS[state?.path||'mid'].home);safe=safeSpawn(world,walkable,f.x,f.z)}if(safe){pos.x=safe.x;pos.z=safe.z}}
 function snapCamera(){if(!world?.collision)return;resolvePlayerSpawn();cameraRig(world,camera,yaw,pitch,view,driving,0,boom,true)}
 
@@ -84,8 +106,8 @@ function update(dt){
  f+=joystick.y;side+=joystick.x;if(!started||paused||dialog||inspecting||ride){f=0;side=0}let speed=(state&&state.energy<15?1.8:run?5.0:2.75);
  const len=Math.hypot(f,side);if(len>0){f/=len;side/=len}
  let dx=Math.sin(yaw)*f+Math.cos(yaw)*side,dz=Math.cos(yaw)*f-Math.sin(yaw)*side;
- let moving=len>0;currentSpeed+=(moving?speed-currentSpeed:-currentSpeed)*Math.min(dt*9,1);if(driving){const car=driving;if(!paused&&!dialog){driveSpeed=clamp(driveSpeed+(f?f*dt*5:-Math.sign(driveSpeed)*Math.min(Math.abs(driveSpeed),dt*2.2)),-3.5,12);if(Math.abs(driveSpeed)>.1)car.heading-=side*dt*1.35*(driveSpeed>0?1:-1);let nx=car.g.position.x+Math.sin(car.heading)*driveSpeed*dt,nz=car.g.position.z+Math.cos(car.heading)*driveSpeed*dt;if(driveClear(world,car,nx,nz,walkable)){car.g.position.x=nx;car.g.position.z=nz;spinWheels(car.g,driveSpeed*dt)}else driveSpeed=0;}car.g.rotation.y=car.heading;yaw=angleLerp(yaw,car.heading,Math.min(1,dt*9));p.g.position.set(car.g.position.x,.12,car.g.position.z);moving=false;currentSpeed=0;}
- if(moving){let nx=p.g.position.x+dx*currentSpeed*dt,nz=p.g.position.z+dz*currentSpeed*dt;let didMove=false;if(playerClear(nx,p.g.position.z)){p.g.position.x=nx;didMove=true}if(playerClear(p.g.position.x,nz)){p.g.position.z=nz;didMove=true}if(!didMove)currentSpeed=0;
+ let moving=len>0;currentSpeed+=(moving?speed-currentSpeed:-currentSpeed)*Math.min(dt*9,1);if(driving){const car=driving;if(!paused&&!dialog){driveSpeed=clamp(driveSpeed+(f?f*dt*5:-Math.sign(driveSpeed)*Math.min(Math.abs(driveSpeed),dt*2.2)),-3.5,12);if(Math.abs(driveSpeed)>.1)car.heading-=side*dt*1.35*(driveSpeed>0?1:-1);let nx=car.g.position.x+Math.sin(car.heading)*driveSpeed*dt,nz=car.g.position.z+Math.cos(car.heading)*driveSpeed*dt;if(driveClear(world,car,nx,nz,walkable)&&!pedestrianAhead(car,nx,nz)){car.g.position.x=nx;car.g.position.z=nz;spinWheels(car.g,driveSpeed*dt)}else{if(Math.abs(driveSpeed)>3.2)crash(car,Math.abs(driveSpeed));driveSpeed=0}}car.g.rotation.y=car.heading;yaw=angleLerp(yaw,car.heading,Math.min(1,dt*9));p.g.position.set(car.g.position.x,.12,car.g.position.z);moving=false;currentSpeed=0;}
+ if(moving){const didMove=movePlayer(p.g.position,dx*Math.max(currentSpeed,.6)*dt,dz*Math.max(currentSpeed,.6)*dt);if(!didMove)currentSpeed=Math.min(currentSpeed,.6);
  p.g.rotation.y=angleLerp(p.g.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*10));if(state){state.energy=clamp(state.energy-dt*(run?.25:.045));if(state.energy<10)state.mood=clamp(state.mood-dt*.04)}}
  // Follow terrain raised sidewalks; road crossing happens at street level.
  const pos=p.g.position,sidewalk=(Math.abs(Math.abs(pos.z)-9)<2.15)||(Math.abs(Math.abs(pos.x)-9)<2.15);p.g.position.y+=( (world.indoor?0:sidewalk?.24:.065)-p.g.position.y)*Math.min(1,dt*12);
@@ -94,7 +116,7 @@ function update(dt){
  updateNPCs(dt);for(let n of world.npcs)if(!n.indoor&&n.g.visible&&n!==dialog?.npc&&n.g.position.distanceToSquared(p.g.position)>(phone?29:42)**2)n.g.visible=false;
  if(started){if(state.clockMode==='live'){syncLive()}else{dynamicClock+=dt*1.5;if(dynamicClock>=1){advance(Math.floor(dynamicClock));dynamicClock%=1;}}lastSave+=dt;if(lastSave>5){lastSave=0;persist()}if(!paused&&!dialog&&!inspecting&&!ride)checkNear();}
  let target=p.g.position;
- if(!ride||ride.phase==='waiting')cameraRig(world,camera,yaw,pitch,view,driving,dt,boom);
+ if(!ride||ride.phase==='waiting')cameraRig(world,camera,yaw,pitch,view,driving,dt,boom);stepCrashFx(dt);
  // Day/night tint and directional sun gradient.
  if(state){let hr=state.time/60,solar=Math.sin((hr-5.7)/12.8*Math.PI),daylight=clamp(solar,.035,1)*(1-world.weather.wet*.55),dusk=Math.max(0,1-Math.abs(solar)*3);
  sun.intensity=world.indoor?.65:.16+daylight*3.05;hemi.intensity=world.indoor?1.6:.33+daylight*.94;scene.environmentIntensity=world.indoor?.55:.24+daylight*.32;

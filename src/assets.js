@@ -18,6 +18,9 @@ export function model(name,parent=null,x=0,y=0,z=0,scale=1,rotation=0,tints={}){
  g.traverse(o=>{if(o.isMesh){const map=m=>{let entry=Object.entries(tints).find(([key])=>m.name.startsWith(key));return entry?tintMaterial(m,entry[1]):m};o.material=Array.isArray(o.material)?o.material.map(map):map(o.material);o.castShadow=true;o.receiveShadow=true}});
  if(parent)parent.add(g);return g;
 }
+// Colourways taken from the official NAAW product photos (wearnaaw.com catalog); everyone in the city wears NAAW.
+export const NAAW_SHOE_COLORS=[0x1e2843,0xa83a33,0x955b3c,0x4b3470,0x4a4a26,0x48352d,0x314052,0x8f7a66,0xd9cdb6,0xc08d72];
+let shoeSeed=0;
 export function blenderHuman(parent,opts,phase,height){
  const g=model('Civilian',parent,0,0,0,1,0,{'Clothing tint':opts.shirt||0x47636b,'Trouser tint':opts.pants||0x3d4748,'Skin tint':opts.skin||0xb47751});
  if(!g)return null;
@@ -26,7 +29,7 @@ export function blenderHuman(parent,opts,phase,height){
  const arms=[0,1].map(i=>({shoulder:find('Shoulder'+i),elbow:find('Elbow'+i)})),legs=[0,1].map(i=>({thigh:find('Thigh'+i),knee:find('Knee'+i)}));
  if(arms.some(a=>!a.shoulder||!a.elbow)||legs.some(a=>!a.thigh||!a.knee)){g.removeFromParent();return null}
  for(const [n,on] of [['LongHair',opts.hairLong],['Beard',opts.beard],['Bag',opts.bag]]){let o=find(n);if(o)o.visible=!!on}
- let shoeMat=null;g.traverse(o=>{if(o.isMesh){const cv=m=>{if(m.name.startsWith('Shoe tint')){shoeMat||=tintMaterial(m,0x323432,true);return shoeMat}return m};o.material=Array.isArray(o.material)?o.material.map(cv):cv(o.material)}});
+ let shoeMat=null;g.traverse(o=>{if(o.isMesh){const cv=m=>{if(m.name.startsWith('Shoe tint')){shoeMat||=tintMaterial(m,opts.shoe??NAAW_SHOE_COLORS[(shoeSeed++)%NAAW_SHOE_COLORS.length],true);return shoeMat}return m};o.material=Array.isArray(o.material)?o.material.map(cv):cv(o.material)}});
  g.scale.set(height*(opts.build||1),height,height);
  return {g,hip,head,arms,legs,shoeMat:shoeMat||new THREE.MeshStandardMaterial({color:0x323432}),eyes:[find('EyeL'),find('EyeR')].filter(Boolean),mouth:find('Mouth'),phase,walk:0,opts,blender:true};
 }

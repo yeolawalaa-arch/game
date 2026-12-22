@@ -37,7 +37,10 @@ export const spots=[
  {id:'andheriStation',x:10.8,z:-36,label:'Andheri Local Station',sub:'Board a local · ₹15',kind:'travel',district:'Andheri'}
 ];
 const buildingRects=[];
+// Store fronts (see living.js) carry their own sign; the building behind them must not add a second, overlapping one.
+const STOREFRONTS=[[-25,-10.4],[52,-10.4],[-66,-10.6],[14.5,11.4],[70,-10.5],[70,11.1],[-65,11.4],[-25,11.25]];
 function facade(parent, x,z,w,d,h, style,label,sub,front=1){
+ {const fz0=z+front*(d/2);if(label&&STOREFRONTS.some(([sx,sz])=>Math.abs(sx-x)<w/2+6&&Math.abs(sz-fz0)<3.5)){label=null;sub=null}}
  const asset=style===1?'OfficeFloor':style===2?'ChawlFloor':'ApartmentFloor';
  if(hasModel(asset)){
   const g=new THREE.Group();g.position.set(x,0,z);g.userData.building=true;parent.add(g);
@@ -73,7 +76,7 @@ function car(parent,type=0,color=0x242c28){let a=vehicleModel(type===0?'Taxi':ty
 function human(parent,opts={}){
  const realistic=blenderHuman(parent,opts,rand(0,6),opts.height||rand(.94,1.09));if(realistic)return realistic;
  const g=new THREE.Group();parent.add(g);
- const skin=mat(opts.skin||0xb47751),hair=mat(opts.hair||0x20221e),shirt=mat(opts.shirt||0x47636b),pants=mat(opts.pants||0x3d4748),shoe=mat(0x292b28),whiteEye=mat(0xe7dfcf),iris=mat(0x302d28);
+ const skin=mat(opts.skin||0xb47751),hair=mat(opts.hair||0x20221e),shirt=mat(opts.shirt||0x47636b),pants=mat(opts.pants||0x3d4748),shoe=mat(opts.shoe??[0x1e2843,0xa83a33,0x955b3c,0x4b3470,0x314052,0xd9cdb6][Math.floor(rng()*6)]),whiteEye=mat(0xe7dfcf),iris=mat(0x302d28);
  const lean=opts.build||1;
  // Proportional human figure, head, tapered torso, jointed limbs, articulated gait.
  let hip=new THREE.Group();hip.position.y=.92;g.add(hip);
