@@ -13,3 +13,11 @@
 @media(max-width:460px){.catalog-grid{gap:8px}.catalog-grid article{padding:8px}.catalog-grid h3{font-size:12px}.inspect-reference{height:50px;width:50px}}
 
 .product-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.product-gallery a{display:block;border-radius:8px;overflow:hidden;background:#e7e3dc}.product-gallery img{display:block;width:100%;height:auto;min-height:100px;object-fit:contain}.catalog-link{color:#d6c79d;font-size:12px}
+
+/* NAAW product cards with the official photos */
+.shoe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0;max-height:52vh;overflow:auto}
+.shoe-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border-radius:12px;background:#fbf7f1;color:#3a1414;border:2px solid #e4d6cc;cursor:pointer;text-align:center;font:inherit}
+.shoe-card:hover,.shoe-card:focus{border-color:#8c2424;outline:none}
+.shoe-card img{width:100%;height:64px;object-fit:contain}
+.shoe-card b{font-size:13px;line-height:1.2}.shoe-card span{font-size:12px;color:#8c2424;font-weight:700}
+@media (max-width:600px){.shoe-grid{grid-template-columns:repeat(2,1fr);max-height:46vh}.shoe-card img{height:48px}}
