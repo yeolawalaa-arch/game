@@ -111,7 +111,28 @@ function human(parent,opts={}){
  let h=opts.height||rand(.94,1.09);g.scale.setScalar(h);
  return {g,hip,head,legs,arms,shoeMat:shoe,eyes,mouth,phase:rand(0,6),walk:0,opts};
 }
-export function walkHuman(person,speed,dt,talking=false){let target=Math.min(1,speed/2.1);person.walk+=(target-person.walk)*Math.min(1,dt*8);person.phase+=dt*(3.3+speed*2.6);let a=Math.sin(person.phase)*.63*person.walk;for(let i=0;i<2;i++){let s=i?-1:1;person.legs[i].thigh.rotation.x=a*s;person.legs[i].knee.rotation.x=Math.max(0,-a*s)*.73;person.arms[i].shoulder.rotation.x=-a*s*.8+(talking&&i===1?-.21+Math.sin(person.phase*0.65)*.16:0);person.arms[i].elbow.rotation.x=-.12-(talking&&i===1?.35:Math.max(0,a*s)*.3)}person.hip.position.y=.92+Math.abs(Math.sin(person.phase))*person.walk*.035;person.head.rotation.z=talking?Math.sin(person.phase*.38)*.044:Math.sin(person.phase*.09)*.009;person.head.rotation.x=talking?Math.sin(person.phase*.69)*.033:0;person.hip.rotation.y=a*.10;person.hip.position.x=Math.sin(person.phase)*person.walk*.017;if(person.mouth)person.mouth.scale.y=person.blender?(talking?1+Math.abs(Math.sin(person.phase*3.7))*1.7:1):(talking?.009+Math.abs(Math.sin(person.phase*3.7))*.016:.009);for(let e of person.eyes||[]){const blink=person.phase%13.9<.33;e.visible=!blink}person.arms[1].shoulder.rotation.z=talking?.18+Math.sin(person.phase*.54)*.09:.045;}
+export function walkHuman(person,speed,dt,talking=false){
+ // Natural gait: stride grows with speed, knee flexes in swing and stays almost straight at heel strike,
+ // counter-swinging arms with relaxed elbows, double vertical bob, forward lean when running,
+ // breathing and weight shift when idle, and a real handshake when greeting.
+ const target=Math.min(1.35,speed/2.1);person.walk+=(target-person.walk)*Math.min(1,dt*7);const w=Math.min(1,person.walk),run=Math.max(0,person.walk-1)/.35;
+ person.phase+=dt*(speed>.05?3.0+speed*2.2:1.6);person.idle=(person.idle||0)+dt;const ph=person.phase;
+ for(let i=0;i<2;i++){const s=i?-1:1,f=ph+(i?Math.PI:0),sw=Math.sin(f);
+  person.legs[i].thigh.rotation.x=sw*(.48+.22*run)*w-.04*run;
+  person.legs[i].knee.rotation.x=w*(.08+(.62+.5*run)*Math.max(0,Math.sin(f-1.2)))+(1-w)*.03;
+  person.arms[i].shoulder.rotation.x=-sw*(.42+.25*run)*w+(1-w)*Math.sin(person.idle*1.3+i)*.02;
+  person.arms[i].elbow.rotation.x=-(.18+.55*run+Math.max(0,-sw)*.25*w);
+  person.arms[i].shoulder.rotation.z=s*(.06+.03*run)+(1-w)*s*.02}
+ person.hip.position.y=.92+Math.abs(Math.cos(ph))*w*.032-.015*run+(1-w)*Math.sin(person.idle*1.6)*.004;
+ person.hip.rotation.y=Math.sin(ph)*.09*w;person.hip.rotation.x=.05*run+.02*w;person.hip.position.x=Math.sin(ph)*w*.014+(1-w)*Math.sin(person.idle*.4)*.012;
+ person.hip.rotation.z=(1-w)*Math.sin(person.idle*.4)*.012;
+ person.head.rotation.z=talking?Math.sin(ph*.38)*.044:Math.sin(person.idle*.23)*.02;person.head.rotation.x=talking?Math.sin(ph*.69)*.04:-.03*run;
+ person.head.rotation.y=talking?Math.sin(person.idle*.7)*.08:(w<.1?Math.sin(person.idle*.31+person.phase*.01)*.35*Math.max(0,Math.sin(person.idle*.11)):0);
+ if(person.mouth)person.mouth.scale.y=person.blender?(talking?1+Math.abs(Math.sin(ph*3.7))*1.7:1):(talking?.009+Math.abs(Math.sin(ph*3.7))*.016:.009);
+ for(let e of person.eyes||[]){e.visible=!(person.idle%4.3<.12)}
+ if(talking){const r=person.arms[1];r.shoulder.rotation.x=-.35+Math.sin(ph*.65)*.18;r.elbow.rotation.x=-.75+Math.sin(ph*1.1)*.2;r.shoulder.rotation.z=-.12}
+ if(person.shake>0){person.shake-=dt;const r=person.arms[1],t=person.shake;r.shoulder.rotation.x=-.95+Math.sin(t*22)*.09;r.elbow.rotation.x=-.45;r.shoulder.rotation.z=-.05;}
+}
 const names=[
  ['Anita Tai','Tea stall owner',-22,10.2,0xc7a45c,0x5c5d50,0xa86b49,true],
  ['Rafiq','General store owner',22,10.1,0xe1d6be,0x515c53,0x966543,false],
