@@ -99,7 +99,7 @@ function buildInterior(scene,world,s,i){
  box(g,theme,0,2.0,d/2,w,4,.22);box(g,W,-w/2,2,0,.22,4,d);box(g,W,w/2,2,0,.22,4,d);
  let entrance=d/-2;box(g,W,-w/4-.7,2,entrance,w/2-1.4,4,.22);box(g,W,w/4+.7,2,entrance,w/2-1.4,4,.22);box(g,theme,0,3.65,entrance,3,0.7,.25);
  const brandColor=s.type==='experience'||s.type==='shoe'?'#edf2e6':'#f3e6c8';
- if(isNaaw){photoPlane(g,'assets/naaw/logo-white.png',0,3.0,d/2-.13,3.4,3.4*429/853,Math.PI,true,.35);for(const side of [-1,1])photoPlane(g,'assets/naaw/logo-red.png',side*(w/2-.13),3.15,-d*.2,2.2,2.2*429/853,side*-Math.PI/2,true,.25);box(g,theme,0,.06,0,w-.6,.012,.9,false)}else sign(g,s.brand,s.type==='experience'?'DESIGN • TRY • FEEL THE CITY':s.type==='shoe'?'ORIGINAL SNEAKER RETAIL':s.type==='mall'?'FASHION · LIFESTYLE · FOOD':s.type==='cafe'?'FRESHLY BREWED':'LOCAL EVERYDAY ESSENTIALS',0,2.85,d/2-.16,Math.min(w-2,12),1.45,Math.PI,'#273a32',brandColor);
+ if(isNaaw){if(s.type==='shoe')photoPlane(g,'assets/naaw/logo-white.png',0,3.0,d/2-.13,3.4,3.4*429/853,Math.PI,true,.35);else photoPlane(g,'assets/naaw/logo-white.png',0,3.55,-d/2+.14,2.0,2.0*429/853,0,true,.35);for(const side of [-1,1])photoPlane(g,'assets/naaw/logo-red.png',side*(w/2-.13),3.15,-d*.2,2.2,2.2*429/853,side*-Math.PI/2,true,.25);box(g,theme,0,.06,0,w-.6,.012,.9,false)}else sign(g,s.brand,s.type==='experience'?'DESIGN • TRY • FEEL THE CITY':s.type==='shoe'?'ORIGINAL SNEAKER RETAIL':s.type==='mall'?'FASHION · LIFESTYLE · FOOD':s.type==='cafe'?'FRESHLY BREWED':'LOCAL EVERYDAY ESSENTIALS',0,2.85,d/2-.16,Math.min(w-2,12),1.45,Math.PI,'#273a32',brandColor);
  // track lights / visual ceiling beams
  for(let x of [-w*.27,0,w*.27])for(let z=-d*.33;z<d*.48;z+=4){box(g,steel,x,3.83,z,.75,.10,.20,false);box(g,std(0xfff4d9,{emissive:0xffdf9e,emissiveIntensity:.8}),x,3.73,z,.30,.13,.18,false)}
  let amb=new THREE.PointLight(0xffecd6,45,22,1.4);amb.position.set(0,3.5,0);g.add(amb);
@@ -119,7 +119,7 @@ function buildInterior(scene,world,s,i){
    mesh(g,rounded,cream,-3.5,.4,-4.5,3.7,.8,1.2);box(g,dark,-3.5,.77,-5.05,3.7,.42,.18);addRect(r.rects,cx-3.5,cz-4.5,3.8,1.3);
    const pedestal=model('ShoeDisplay',g,0,0,4.5,1,0);if(pedestal)pedestal.scale.set(2.1,1,2.4);else mesh(g,rounded,theme,0,.65,4.5,2.9,1.3,2.9);if(s.items[2][3]){for(let i=0;i<3;i++){const pr=naawPair(s.items[i*3][3],.42);pr.position.set(-1.0+i*1.0,1.33,4.5);pr.rotation.y=Math.PI/2+(i-1)*.35;g.add(pr)}}else shoe(g,0,1.33,4.5,s.items[2][2],Math.PI/6,2.25);addRect(r.rects,cx,cz+4.5,3,3);
    sign(g,'NAAW STUDIO','MATERIAL • COMFORT • PERSONAL STYLE',-w/2+.15,2.6,3.8,7,1.4,Math.PI/2,'#21352c','#eee6cf');
-   sign(g,'TRY-ON LOUNGE','Find your everyday fit',-2.8,2.2,d/2-.18,5,1,Math.PI,'#24392c','#e3d5af');
+   
    sign(g,'wearnaaw.com','INSTAGRAM  @naaw_official',w/2-.15,2.85,-5.5,6.5,1.35,-Math.PI/2,'#20352c','#f4eadb');
    indoorMark(g,r.points,s.id+'-online','NAAW online','Website & Instagram',5.2,-5.5,'brand');
    indoorMark(g,r.points,s.id+'-experience','Experience table','Try a sneaker, explore materials',0,2.0,'experience');
