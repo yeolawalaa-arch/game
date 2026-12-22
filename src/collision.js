@@ -13,9 +13,15 @@ export class Grid{
 }
 export function prepareCollision(world){
  const dynamic=new Set([world.player.g,world.rail.g,...world.npcs.map(n=>n.g),...world.traffic.map(t=>t.g),...world.vehicles.map(t=>t.g),...world.birds.map(n=>n.g)]);
- function collect(root){const grid=new Grid();root.updateWorldMatrix(true,true);
+ function collect(root){const grid=new Grid(),seenTrunks=new Set();root.updateWorldMatrix(true,true);
   function visit(o){if(dynamic.has(o)||o.userData.noCollider)return;
-   if(o.isMesh&&!o.material?.isMeshBasicMaterial&&!o.material?.transparent&&o.geometry){let b=fromObject(o);if(validBox(b))grid.add(b)}
+   if(o.isMesh&&!o.material?.isMeshBasicMaterial&&!o.material?.transparent&&o.geometry){
+    // Trees and street lamps: only the trunk/post is solid. Their canopy or arm bounds used to make
+    // 2-3 m invisible walls along the pavements, which is why the player got stuck there.
+    let a=o,slim=null;for(let k=0;k<5&&a;k++,a=a.parent){if(/RainTree|OrganicTree|StreetLamp|CastLamp/.test(a.name||'')){slim=a;if(/RainTree|StreetLamp/.test(a.name))break}}
+    if(slim){const wp=new THREE.Vector3();slim.getWorldPosition(wp);const r=/Lamp/.test(slim.name)?.16:.24;const k2=wp.x.toFixed(2)+','+wp.z.toFixed(2);if(!seenTrunks.has(k2)){seenTrunks.add(k2);grid.add([wp.x-r,0,wp.z-r,wp.x+r,2.4,wp.z+r])}}
+    else{let b=fromObject(o);if(validBox(b))grid.add(b)}
+   }
    for(const c of o.children)visit(c)
   }visit(root);return grid
  }
@@ -44,14 +50,14 @@ export function checkCamera(grid,p,r=.20,extra=[]){return ![...grid.query(p.x-r,
 export function standClear(world,baseWalkable,x,z,r=.30,extra=true){
  if(!baseWalkable(world,x,z))return false;const grid=activeGrid(world);if(!grid)return true;
  let p={x,y:0,z};const boxes=[...grid.query(x-r,z-r,x+r,z+r),...(extra?nearbyDynamics(world):[])];
- return !boxes.some(b=>b[1]<2.13&&b[4]>.40&&x>b[0]-r&&x<b[3]+r&&z>b[2]-r&&z<b[5]+r)
+ return !boxes.some(b=>b[1]<1.25&&b[4]>.40&&x>b[0]-r&&x<b[3]+r&&z>b[2]-r&&z<b[5]+r)
 }
 // How deeply a standing body at (x,z) overlaps blocking boxes. Used so a player who is already
 // touching something (a parked car pulled in, a door frame) can always move OUT, instead of freezing.
 export function overlapDepth(world,x,z,r=.30,extra=true,others=[]){
  const grid=activeGrid(world);let depth=0;
  const boxes=[...(grid?grid.query(x-r,z-r,x+r,z+r):[]),...(extra?nearbyDynamics(world):[])];
- for(const b of boxes){if(!(b[1]<2.13&&b[4]>.40))continue;const ox=Math.min(x-(b[0]-r),(b[3]+r)-x),oz=Math.min(z-(b[2]-r),(b[5]+r)-z);if(ox>0&&oz>0)depth+=Math.min(ox,oz)}
+ for(const b of boxes){if(!(b[1]<1.25&&b[4]>.40))continue;const ox=Math.min(x-(b[0]-r),(b[3]+r)-x),oz=Math.min(z-(b[2]-r),(b[5]+r)-z);if(ox>0&&oz>0)depth+=Math.min(ox,oz)}
  for(const o of others){const d=Math.hypot(x-o.x,z-o.z),m=r+(o.r||.28);if(d<m)depth+=m-d}
  return depth
 }
