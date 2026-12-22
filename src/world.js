@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {model,hasModel,blenderHuman,vehicleModel} from './assets.js';
+import {wearNaaw,NAAW_SLUGS} from './naawShoe.js';
+let naawPick=0;
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 export const mapBounds={x:84,z:62};
 const rng=(()=>{let s=343290;return()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)})();
@@ -74,7 +76,7 @@ function car(parent,type=0,color=0x242c28){let a=vehicleModel(type===0?'Taxi':ty
  for(let x of [-.83,.83])for(let z of [-1.17,1.17]){let wheel=cyl(g,tire,x,.33,z,.33,.22);wheel.rotation.z=Math.PI/2;let h=cyl(g,hub,x+(x>0?.13:-.13),.33,z,.14,.02,false);h.rotation.z=Math.PI/2}
  for(let x of [-.55,.55]){box(g,white,x,.61,1.82,.32,.20,.035,false);box(g,mat(0xb13426),x,.63,-1.82,.25,.17,.035,false)}box(g,rail,0,.27,1.83,1.55,.13,.08,false);box(g,rail,0,.27,-1.83,1.55,.13,.08,false);return g}
 function human(parent,opts={}){
- const realistic=blenderHuman(parent,opts,rand(0,6),opts.height||rand(.94,1.09));if(realistic)return realistic;
+ const realistic=blenderHuman(parent,opts,rand(0,6),opts.height||rand(.94,1.09));if(realistic){wearNaaw(realistic,opts.naaw||NAAW_SLUGS[(naawPick++)%NAAW_SLUGS.length]);return realistic}
  const g=new THREE.Group();parent.add(g);
  const skin=mat(opts.skin||0xb47751),hair=mat(opts.hair||0x20221e),shirt=mat(opts.shirt||0x47636b),pants=mat(opts.pants||0x3d4748),shoe=mat(opts.shoe??[0x1e2843,0xa83a33,0x955b3c,0x4b3470,0x314052,0xd9cdb6][Math.floor(rng()*6)]),whiteEye=mat(0xe7dfcf),iris=mat(0x302d28);
  const lean=opts.build||1;
