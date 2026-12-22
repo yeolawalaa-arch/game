@@ -42,7 +42,7 @@ export function sneaker(color=0xe0d8c7,scale=1,detailed=true){const glb=model('C
 // Palm and joints wrap underneath the object rather than intersecting its upper.
 // Anatomical hands that actually hold the shoe: cupped palm under the sole, three-jointed fingers wrapping
 // the side, thumb over the opposite edge, wrist and forearm. Warm skin with soft sheen.
-const skinH=new THREE.MeshPhysicalMaterial({color:0xb27a58,roughness:.55,sheen:.4,sheenColor:new THREE.Color(0xffd2b8),clearcoat:.05});
+const skinH=new THREE.MeshPhysicalMaterial({color:0xb27a58,roughness:.55,sheen:.15,sheenColor:new THREE.Color(0xffd2b8),clearcoat:.05});
 const nailH=new THREE.MeshStandardMaterial({color:0xd8aa98,roughness:.35});
 function limb(g,a,b,r,m=skinH){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),L=d.length();const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,Math.max(.001,L),6,12),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());o.castShadow=true;g.add(o);return o}
 function hand(parent,side){const g=new THREE.Group();parent.add(g);const z0=side<0?-.17:.2,s=side;g.position.set(0,0,z0);
@@ -53,11 +53,11 @@ function hand(parent,side){const g=new THREE.Group();parent.add(g);const z0=side
  // thumb over the other edge
  limb(g,[-s*.06,-.06,.03],[-s*.12,-.03,.045],.015);limb(g,[-s*.12,-.03,.045],[-s*.158,.02,.04],.013);limb(g,[-s*.158,.02,.04],[-s*.16,.055,.03],.012);
  // wrist and forearm towards the viewer
- limb(g,[-s*.01,-.07,.035],[-s*.02,-.16,.16],.035);limb(g,[-s*.02,-.16,.16],[-s*.03,-.36,.38],.042);
+ limb(g,[-s*.01,-.07,.035],[-s*.03,-.15,.14],.038);limb(g,[-s*.03,-.15,.14],[-s*.08,-.27,.30],.046);
  return g}
 export function makeInspection(env){const scene=new THREE.Scene();scene.environment=env;scene.environmentIntensity=.35;scene.add(new THREE.HemisphereLight(0xe4edf6,0x817367,1.1));const key=new THREE.DirectionalLight(0xffebd5,2.0);key.position.set(3,5,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-2;key.shadow.camera.right=2;key.shadow.camera.top=2;key.shadow.camera.bottom=-2;scene.add(key);const rim=new THREE.DirectionalLight(0xb8d7ff,.95);rim.position.set(-3,2,-3);scene.add(rim);const holder=new THREE.Group();scene.add(holder);
  {const c=document.createElement('canvas');c.width=16;c.height=512;const x=c.getContext('2d'),gr=x.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#f7f1e8');gr.addColorStop(.62,'#efe4d6');gr.addColorStop(1,'#d9c4ad');x.fillStyle=gr;x.fillRect(0,0,16,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;scene.background=t;
-  const lt=new THREE.TextureLoader().load('assets/naaw/logo-red.png');lt.colorSpace=THREE.SRGBColorSpace;const logo=new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.3*429/853),new THREE.MeshBasicMaterial({map:lt,transparent:true,opacity:.9}));logo.position.set(0,.55,-1.6);scene.add(logo);
+  const lt=new THREE.TextureLoader().load('assets/naaw/logo-red.png');lt.colorSpace=THREE.SRGBColorSpace;const logo=new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.3*429/853),new THREE.MeshBasicMaterial({map:lt,transparent:true,opacity:.9}));logo.position.set(0,.78,-2.6);logo.scale.setScalar(.8);scene.add(logo);
   const pod=new THREE.Mesh(new THREE.CylinderGeometry(.62,.66,.06,64),new THREE.MeshStandardMaterial({color:0x8c2424,roughness:.45}));pod.position.set(0,-.62,0);pod.receiveShadow=true;scene.add(pod);
   const floor=new THREE.Mesh(new THREE.CircleGeometry(3,64),new THREE.MeshStandardMaterial({color:0xe6d7c5,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.655;floor.receiveShadow=true;scene.add(floor)}let product=null;const hands=new THREE.Group();holder.add(hands);hand(hands,-1);hand(hands,1);const camera=new THREE.PerspectiveCamera(35,1,.01,10);let zoom=1.95,rx=.18,ry=-.72,drag=null,lift=0;
  function set(color,slug){if(product){if(!product.userData.assetName&&!product.userData.naaw)product.traverse(o=>{if(o.isMesh)o.geometry.dispose()});holder.remove(product)}if(slug){product=new THREE.Group();const s=naawShoe(slug,.82);s.position.y=-.02;product.add(s);product.userData.naaw=slug}else product=sneaker(color,1,true);holder.add(product);lift=0;rx=.18;ry=-.72;zoom=1.95;hands.visible=true;}
