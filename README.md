@@ -25,7 +25,7 @@ npm run serve
 
 NPCs have homes, occupations, commuting paths, meal breaks, shopping and evening destinations. The game uses the actual Mumbai clock, or an accelerated clock on request; store opening hours follow game time. Life costs, job shifts, inventory and purchases are simulated using in-game rupees.
 
-Explore NAAW Sneakers and the separate NAAW Experience Centre, three cafes, two malls and Dadar Shopping Centre. Browse modelled interiors, meet staff/customers, try sample sneakers, purchase items, and see your inventory. These are original concept designs; official NAAW brand assets, catalog, website and Instagram links have not been supplied yet. No real purchases or external accounts are involved.
+Explore NAAW Sneakers and the separate NAAW Experience Centre, three cafes, two malls and Dadar Shopping Centre. Browse modelled interiors, meet staff/customers, try sample sneakers, purchase items, and see your inventory. These are original concept designs; official NAAW brand assets and catalog have not been supplied yet. The Experience Centre links to [wearnaaaw.com](https://wearnaaaw.com/) and [@naaw_official](https://www.instagram.com/naaw_official/). No real purchases or external accounts are involved.
 
 ## Limitations
 

@@ -86,6 +86,8 @@ function buildInterior(scene,world,s,i){
    const pedestal=mesh(g,rounded,theme,0,.65,4.5,2.9,1.3,2.9);shoe(g,0,1.33,4.5,s.items[2][2],Math.PI/6,2.25);addRect(r.rects,cx,cz+4.5,3,3);
    sign(g,'NAAW STUDIO','MATERIAL • COMFORT • PERSONAL STYLE',-w/2+.15,2.6,3.8,7,1.4,Math.PI/2,'#21352c','#eee6cf');
    sign(g,'TRY-ON LOUNGE','Find your everyday fit',-2.8,2.2,d/2-.18,5,1,Math.PI,'#24392c','#e3d5af');
+   sign(g,'wearnaaaw.com','INSTAGRAM  @naaw_official',w/2-.15,2.85,-5.5,6.5,1.35,-Math.PI/2,'#20352c','#f4eadb');
+   indoorMark(g,r.points,s.id+'-online','NAAW online','Website & Instagram',5.2,-5.5,'brand');
    indoorMark(g,r.points,s.id+'-experience','Experience table','Try a sneaker, explore materials',0,2.0,'experience');
    indoorMark(g,r.points,s.id+'-try','Try-on lounge','Choose your sneaker size',-3.5,-2.5,'try');
   }else indoorMark(g,r.points,s.id+'-try','Sneaker display','Inspect and try a pair',0,-2.3,'try');
