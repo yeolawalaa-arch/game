@@ -35,6 +35,46 @@ function naawWindow(parent,items,x,z,rot){const g=new THREE.Group();g.position.s
  items.forEach((it,k)=>{const px=k?.4:-.4;const plinth=new THREE.Mesh(new THREE.CylinderGeometry(.2,.22,k?.32:.18,24),std(0xf2ece3,{roughness:.6}));plinth.position.set(px,.6+(k?.16:.09),-.02);g.add(plinth);if(it?.[3]){const pr=naawPair(it[3],.3);pr.position.set(px,.6+(k?.32:.18),-.02);pr.rotation.y=Math.PI/2+(k?-.5:.5);g.add(pr)}});
  const logo=photoPlane(g,'assets/naaw/logo-red.png',0,1.85,-.30,.7,.7*429/853,0,true,.2);
  return g}
+
+// ---------- Homes: each life has its own furnished home (sofa, bed, kitchen, TV with a PlayBox 5) ----------
+function buildHome(scene,world,spot,i){
+ const style=spot.path,big=style==='lux',small=style==='poor',w=big?14:small?8:11,d=big?12:small?8:10;
+ const H={id:'home-'+spot.id,homeOf:spot.id,x:spot.x,z:spot.z,label:spot.label+' · Your home',sub:'Home',kind:'homeRoom',type:'home',district:spot.district,from:0,to:24,width:w,depth:d,items:[],theme:0x6b4e3a,staff:''};
+ const cx=-260-i*40,cz=0,g=new THREE.Group();g.position.set(cx,0,cz);scene.add(g);g.visible=false;
+ H.room={group:g,cx,cz,w,d,rects:[],points:[],shoppers:[],enter:{x:cx,z:cz-d/2+1.4}};
+ const r=H.room,wood=roughTexture(big?'#d9d2c6':'#9c7a5a',big?'tile':'dirt');wood.repeat.set(4,4);
+ box(g,std(big?0xe2dbcf:0xa98563,{map:wood,roughness:big?.35:.7}),0,-.06,0,w,.12,d,false);box(g,mat(0xf1ece3),0,3.06,0,w,.12,d,false);
+ const paint=mat(big?0xe9e1d3:small?0x9fb3a8:0xd8c3a5,.9);for(const [x,z,ww,dd] of [[0,d/2,w,.2],[-w/2,0,.2,d],[w/2,0,.2,d]])box(g,paint,x,1.5,z,ww,3,dd);
+ box(g,paint,-w/4-.6,1.5,-d/2,w/2-1.2,3,.2);box(g,paint,w/4+.6,1.5,-d/2,w/2-1.2,3,.2);box(g,paint,0,2.6,-d/2,2.4,.8,.2);
+ // window with the city view
+ const view=canvasTexture(512,256,(c,W,Hh)=>{const gr=c.createLinearGradient(0,0,0,Hh);gr.addColorStop(0,'#8fc0e0');gr.addColorStop(1,'#f3d9b5');c.fillStyle=gr;c.fillRect(0,0,W,Hh);for(let k=0;k<26;k++){const bw=14+Math.random()*30,bh=40+Math.random()*150;c.fillStyle='rgba(60,70,85,'+(0.5+Math.random()*.4)+')';c.fillRect(k*20,Hh-bh,bw,bh)}if(big){c.fillStyle='#5a969b';c.fillRect(0,Hh-30,W,30)}});
+ const win=new THREE.Mesh(new THREE.PlaneGeometry(big?4.2:2.2,1.5),new THREE.MeshBasicMaterial({map:view}));win.position.set(0,1.7,d/2-.11);win.rotation.y=Math.PI;g.add(win);box(g,mat(0x3b3b3b),0,1.7,d/2-.12,(big?4.2:2.2)+.12,1.62,.04,false);
+ const lamp=new THREE.PointLight(0xffe6c4,big?40:24,16,1.4);lamp.position.set(0,2.8,0);g.add(lamp);
+ // sofa + coffee table + rug
+ const fab=std(big?0x8a8178:small?0x7b5e45:0x4f6a7a,{roughness:.95});const sx=-w/2+2.2,sz=.5;
+ mesh(g,rounded,fab,sx,.25,sz,2.4,.5,.95);mesh(g,rounded,fab,sx,.72,sz-.38,2.4,.6,.25);for(const k of [-1,1])mesh(g,rounded,fab,sx+k*1.12,.5,sz,.22,.5,.95);for(const k of [-.55,.55])mesh(g,rounded,std(0xdcd3c3),sx+k,.58,sz+.05,1.0,.16,.75);
+ addRect(r.rects,cx+sx,cz+sz,2.7,1.1);indoorMark(g,r.points,H.id+'-sofa','Sofa','Chill karo, aaram',sx,sz+1.25,'sofa');
+ const rug=new THREE.Mesh(new THREE.PlaneGeometry(3,2),std(0x8c2424,{roughness:1}));rug.rotation.x=-Math.PI/2;rug.position.set(sx,.005,sz+1.6);g.add(rug);
+ // TV unit, TV and PlayBox 5 console with controller
+ const tvz=d/2-.5;box(g,std(0x2b2622,{roughness:.6}),sx,.3,tvz,2.2,.6,.45);const tv=box(g,std(0x0d0f12,{roughness:.2,metalness:.4}),sx,1.3,tvz+.05,1.9,1.1,.06);
+ const screen=new THREE.Mesh(new THREE.PlaneGeometry(1.82,1.02),new THREE.MeshBasicMaterial({map:canvasTexture(512,288,(c,W,Hh)=>{const gr=c.createLinearGradient(0,0,W,Hh);gr.addColorStop(0,'#14324a');gr.addColorStop(1,'#521f2a');c.fillStyle=gr;c.fillRect(0,0,W,Hh);c.fillStyle='#fff';c.font='bold 44px system-ui';c.textAlign='center';c.fillText('PlayBox 5',W/2,Hh/2);c.font='22px system-ui';c.fillText('Press E to play Mumbai Rush',W/2,Hh/2+42)})}));screen.position.set(sx,1.3,tvz+.02);screen.rotation.y=Math.PI;g.add(screen);
+ const ps=new THREE.Group();ps.position.set(sx+.75,.66,tvz-.02);g.add(ps);mesh(ps,rounded,std(0xf3f3f3,{roughness:.3}),0,.14,0,.1,.32,.24);mesh(ps,rounded,std(0x111111,{roughness:.3}),0,.14,0,.06,.3,.2);
+ const pad=new THREE.Group();pad.position.set(sx,.47,sz+1.2);g.add(pad);mesh(pad,rounded,std(0x1a1a1a,{roughness:.4}),0,0,0,.16,.04,.09);for(const k of [-1,1])mesh(pad,rounded,std(0x1a1a1a,{roughness:.4}),k*.07,-.005,.03,.05,.04,.08);
+ box(g,std(0x6b4e3a,{roughness:.5}),sx,.22,sz+1.2,1.1,.44,.6);addRect(r.rects,cx+sx,cz+sz+1.2,1.2,.7);addRect(r.rects,cx+sx,cz+tvz,2.3,.6);
+ indoorMark(g,r.points,H.id+'-console','PlayBox 5','Game khelo: Mumbai Rush',sx+1.3,tvz-1.1,'console');
+ // bed
+ const bx=w/2-1.6,bz=d/2-1.8;box(g,std(0x5b4636),bx,.25,bz,1.8,.5,2.1);mesh(g,rounded,std(0xf2efe8),bx,.58,bz,1.7,.18,2.0);mesh(g,rounded,std(big?0x8c2424:0x5d7f96),bx,.68,bz-.25,1.74,.08,1.3);for(const k of [-.42,.42])mesh(g,rounded,std(0xffffff),bx+k,.75,bz+.75,.6,.14,.36);box(g,std(0x5b4636),bx,.75,bz+1.03,1.8,1.0,.08);
+ addRect(r.rects,cx+bx,cz+bz,1.9,2.2);indoorMark(g,r.points,H.id+'-bed','Bed','So jao, subah tak',bx-1.3,bz-.4,'bed');
+ // kitchen
+ const kx=w/2-.6,kz=-d/2+2.2;box(g,std(0xe8e3da),kx,.45,kz,1.0,.9,2.6);box(g,std(0x3b3b3b,{roughness:.3}),kx,.91,kz,1.02,.04,2.62);cyl(g,std(0x222222),kx,.95,kz-.5,.12,.04);cyl(g,std(0x222222),kx,.95,kz-.05,.12,.04);box(g,std(0xd9d9d9,{metalness:.5,roughness:.3}),kx,.95,kz+.9,.9,1.9,.7);
+ addRect(r.rects,cx+kx,cz+kz,1.1,2.8);indoorMark(g,r.points,H.id+'-kitchen','Kitchen','Khaana banao (₹60)',kx-1.2,kz,'kitchen');
+ // plants + wall art + NAAW shoe rack by the door
+ for(const [px,pz] of [[-w/2+.5,d/2-.6],[w/2-.5,-d/2+.6]]){cyl(g,std(0x7a5a44),px,.25,pz,.22,.5);for(let k=0;k<7;k++)ball(g,pick2(leafMats),px+Math.sin(k)*.18,.7+k*.08,pz+Math.cos(k)*.18,.18,.22,.18)}
+ const rack=new THREE.Group();rack.position.set(-w/2+.5,0,-d/2+1.2);g.add(rack);box(rack,std(0x6b4e3a),0,.35,0,.4,.7,1.1);NAAW_PRODUCTS.slice(0,3).forEach((it,k)=>{const o=naawShoe(it[3],.3);o.rotation.y=Math.PI/2;o.position.set(0,.72,-.35+k*.35);rack.add(o)});addRect(r.rects,cx-w/2+.5,cz-d/2+1.2,.5,1.2);
+ indoorMark(g,r.points,H.id+'-exit','Exit home','Bahar jao',0,-d/2+.9,'exit');
+ const staff={g:new THREE.Group()};g.add(staff.g);H.room.staff=staff;
+ return H}
+const pick2=a=>a[Math.floor(Math.random()*a.length)];
 const stores=[
  {id:'naawSneakers',x:-25,z:-10.4,label:'NAAW Sneakers',sub:'Sneaker retail store',kind:'store',district:'Bandra West',type:'shoe',from:10,to:22,width:16,depth:19,brand:'NAAW',theme:0x8c2424,staff:'Zoya',items:NAAW_PRODUCTS},
  {id:'naawExperience',x:52,z:-10.4,label:'NAAW Experience Centre',sub:'Try · design · discover',kind:'store',district:'BKC',type:'experience',from:10,to:22,width:21,depth:24,brand:'NAAW EXPERIENCE',theme:0x8c2424,staff:'Aisha',items:NAAW_PRODUCTS},
@@ -163,6 +203,7 @@ export function extendWorld(scene,world){
  // Give each outdoor civilian a home, workplace, and clock-driven routine.
  world.npcs.filter(n=>!n.indoor).forEach((n,i)=>{const p=routineProfiles[i];n.profile=p?[p[1],p[2],p[3],p[4],p[5],p[6]]:[homeList[i%3],'poorWork',8,17,'coffee2','mall1'];n.activity='Out and about';n.path=[];n.targetId=null;n.idle=0;});
  for(let i=0;i<extraNames.length;i++){let h=homeList[i%3],home=lookup(h),p=human(city,{shirt:[0x987f5c,0x657b90,0x718268,0x9e7068,0x8a8d87][i%5],pants:[0x45535a,0x393e43,0x716657][i%3],skin:[0xa36a4d,0xb4805a,0xc38b68,0x946344][i%4],hairLong:i%3===1,bag:i%4===0,height:.95+(i%4)*.033});const x=home.x+(i%5-2)*1.2,z=home.z+(home.z>0?-1:1)*.6;p.g.position.set(x,.24,z);world.npcs.push({...p,id:'living-'+i,name:extraNames[i],role:['Student','Retail assistant','Office worker','Designer','Resident'][i%5],profile:[h,['station','poorWork','midWork','luxWork'][i%4],8+i%3,15+i%5,['coffee1','coffee2','coffee3'][i%3],['naawExperience','naawSneakers','mall1','mall2','bazaarCentre'][i%5]],baseX:x,baseZ:z,seed:30+i,activity:'Out and about',path:[],targetId:null,say:'',sayUntil:0,idle:0});}
+ ['luxHome','midHome','poorHome'].forEach((id,i)=>{const sp=spots.find(x=>x.id===id);if(sp)stores.push(buildHome(scene,world,sp,i))});
  world.stores=stores;world.vehicles=vehicles;world.indoor=null;return world;
 }
 export function activateRoom(world,id){for(let s of stores){const active=s.id===id;s.room.group.visible=active;s.room.staff.g.visible=active;s.room.shoppers.forEach(n=>n.g.visible=active)}world.indoor=id?storeById(id):null;world.city.visible=!id;return world.indoor}

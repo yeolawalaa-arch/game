@@ -22,3 +22,4 @@
 .shoe-card b{font-size:13px;line-height:1.2}.shoe-card span{font-size:12px;color:#8c2424;font-weight:700}
 @media (max-width:600px){.shoe-grid{grid-template-columns:repeat(2,1fr);max-height:46vh}.shoe-card img{height:48px}}
 .shoe-card small{font-size:11px;color:#5c4a40}.shoe-card.short{opacity:.62}.shoe-card.short small{color:#a32b2b;font-weight:700}
+.feed{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px}.post{background:#fbf7f1;color:#2a1d17;border-radius:12px;padding:10px 12px}.post.me{border:2px solid #8c2424}.post p{margin:4px 0;font-size:14px}.post small{color:#7a6a60}
