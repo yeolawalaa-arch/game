@@ -1,0 +1,152 @@
+import * as THREE from 'three';
+import {spots, mat, std, mesh, box, ball, cyl, sign, human, car, rounded, geoBox, rail, white, glass, darkGlass, cement, leafMats, canvasTexture, roughTexture, walkHuman, canWalk} from './world.js';
+const gold=0xe7b969, dark=mat(0x212823), oak=mat(0xa68158), cream=mat(0xece3cc), steel=mat(0xa5a39a,.35,.65), wall=mat(0xc2b7a4);
+const stores=[
+ {id:'naawSneakers',x:-25,z:-10.4,label:'NAAW Sneakers',sub:'Sneaker retail store',kind:'store',district:'Bandra West',type:'shoe',from:10,to:22,width:16,depth:19,brand:'NAAW',theme:0x24302c,staff:'Zoya',items:[['NAAW City Runner',2499,0xf1e8d9],['NAAW Street Low',2999,0x566c82],['NAAW Monochrome',3499,0x2f3430]]},
+ {id:'naawExperience',x:52,z:-10.4,label:'NAAW Experience Centre',sub:'Try · design · discover',kind:'store',district:'BKC',type:'experience',from:10,to:22,width:21,depth:24,brand:'NAAW EXPERIENCE',theme:0x1b2724,staff:'Aisha',items:[['NAAW Experience Edition',3999,0xe8e7de],['NAAW Red Street',3299,0xa64943],['NAAW Sea Blue',3499,0x34677b]]},
+ {id:'coffee1',x:-66,z:-10.6,label:'Arabian Bean Coffee',sub:'Espresso & speciality coffee',kind:'store',district:'Bandra West',type:'cafe',from:7,to:23,width:14,depth:16,brand:'ARABIAN BEAN',theme:0x6c5345,staff:'Ananya',items:[['Espresso',110,0x665045],['Cappuccino',180,0xbd8f60],['Iced coffee',210,0xcbb39c],['Veg sandwich',160,0xaea074]]},
+ {id:'coffee2',x:14.5,z:11.4,label:'Local Grounds Café',sub:'Filter coffee · breakfast',kind:'store',district:'Dadar',type:'cafe',from:6,to:22,width:14,depth:15,brand:'LOCAL GROUNDS',theme:0x466c56,staff:'Riya',items:[['Filter coffee',65,0x553827],['Masala chai',30,0x816043],['Idli plate',95,0xe2d4b6],['Cold brew',175,0x847059]]},
+ {id:'coffee3',x:70,z:-10.5,label:'Harbour Roast',sub:'Coffee & bakery',kind:'store',district:'Lower Parel',type:'cafe',from:7,to:23,width:14,depth:16,brand:'HARBOUR ROAST',theme:0x425c67,staff:'Dev',items:[['Americano',135,0x5b4635],['Latte',190,0xd9bc94],['Croissant',135,0xdba669],['Mocha',210,0x84614a]]},
+ {id:'mall1',x:70,z:11.1,label:'Mumbai Central Plaza',sub:'Shopping mall · food court',kind:'store',district:'Lower Parel',type:'mall',from:10,to:22,width:28,depth:30,brand:'MUMBAI CENTRAL PLAZA',theme:0x557176,staff:'Kunal',items:[['Casual T-shirt',599,0x8598aa],['Jeans',1499,0x54758b],['Sunglasses',499,0x41413e],['Food court meal',250,0xcaa365]]},
+ {id:'mall2',x:-65,z:11.4,label:'Westside Galleria Mall',sub:'Fashion · lifestyle · cinema',kind:'store',district:'Mumbai seafront',type:'mall',from:10,to:22,width:28,depth:30,brand:'WESTSIDE GALLERIA',theme:0x665b80,staff:'Mira',items:[['Cotton shirt',999,0xc7bdab],['Canvas bag',749,0x969479],['Cinema ticket',280,0xd8c9a5],['Food court thali',160,0xd8a967]]},
+ {id:'bazaarCentre',x:-25,z:11.25,label:'Dadar Shopping Centre',sub:'Everyday essentials · local shops',kind:'store',district:'Dadar',type:'market',from:8,to:22,width:22,depth:21,brand:'DADAR SHOPPING CENTRE',theme:0x8e6a45,staff:'Nilesh',items:[['Grocery bag',320,0xa79a6f],['Cotton socks',120,0xd9d1c5],['Umbrella',250,0x767e8e],['Phone charger',399,0xc9c0ad]]}
+];
+spots.push(...stores);
+export const storeById=id=>stores.find(s=>s.id===id);
+export const storeOpen=(s,time)=>time/60>=s.from&&time/60<s.to;
+export const mumbaiNow=()=>{let n=new Date(Date.now()+19800000);return {minutes:n.getUTCHours()*60+n.getUTCMinutes()+n.getUTCSeconds()/60,date:n.toISOString().slice(0,10)}};
+export function clockHour(time){return time/60%24}
+function routeWalker(world,n,x,z){ // A* pedestrian routes through the city, with costs favoring footpaths.
+ const g=2, key=(a,b)=>a+','+b, snap=(a,b)=>[Math.round(a/g),Math.round(b/g)];
+ let [sx,sz]=snap(n.g.position.x,n.g.position.z),[tx,tz]=snap(x,z);
+ const clear=(a,b)=>canWalk(world.buildingRects,a*g,b*g);
+ function nearest(a,b){for(let r=0;r<=4;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(clear(a+i,b+j))return [a+i,b+j];return [a,b]}
+ [sx,sz]=nearest(sx,sz);[tx,tz]=nearest(tx,tz);
+ let open=[{a:sx,b:sz,c:0,f:Math.hypot(tx-sx,tz-sz)}],best=new Map([[key(sx,sz),0]]),parents=new Map(),seen=new Set();let finish=null,limit=0;
+ while(open.length&&limit++<5000){open.sort((a,b)=>b.f-a.f);let cur=open.pop(),k=key(cur.a,cur.b);if(seen.has(k))continue;seen.add(k);if(cur.a===tx&&cur.b===tz){finish=k;break}
+  for(let [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){let a=cur.a+dx,b=cur.b+dz;if(!clear(a,b))continue;let nk=key(a,b),road=(Math.abs(a*g)<7||Math.abs(b*g)<7)?1.4:1,c=cur.c+road;if(c>=(best.get(nk)??Infinity))continue;best.set(nk,c);parents.set(nk,k);open.push({a,b,c,f:c+Math.hypot(a-tx,b-tz)})}
+ }
+ if(!finish)return [{x,z}];let p=[],k=finish;while(k&&k!==key(sx,sz)){let [a,b]=k.split(',').map(Number);p.push({x:a*g,z:b*g});k=parents.get(k)}p.reverse();p.push({x,z});return p;
+}
+const homeList=['luxHome','midHome','poorHome'];
+const routineProfiles=[
+ ['Anita Tai','poorHome','chai',6,15,'bazaarCentre','park'],['Rafiq','poorHome','poorWork',8,18,'coffee2','bazaarCentre'],['Meera','luxHome','luxWork',9,18,'coffee1','naawExperience'],['Vikram','midHome','station',8,17,'coffee2','mall1'],['Kabir','poorHome','poorWork',9,17,'chai','mall2'],['Neha','midHome','midWork',9,18,'coffee3','naawSneakers'],['Sameer','poorHome','poorWork',8,16,'coffee2','bazaarCentre'],['Pooja','luxHome','luxWork',10,18,'coffee1','naawExperience'],['Aarav','luxHome','luxWork',9,17,'coffee1','mall2'],['Sana','midHome','station',8,15,'coffee3','naawSneakers'],['Deepak','poorHome','station',7,19,'chai','mall1'],['Reena','midHome','midWork',10,19,'coffee3','mall1'],['Ishaan','poorHome','poorWork',8,17,'coffee2','bazaarCentre'],['Arjun','midHome','midWork',9,18,'coffee3','mall1'],['Farah','midHome','station',8,15,'coffee2','naawExperience']
+];
+const extraNames=['Nikhil','Priya','Omkar','Mansi','Zain','Tara','Sahil','Nisha','Aman','Ira','Yusuf','Simran','Jay','Avni','Rohan','Zara'];
+const activityLabels={home:'At home',commute:'On the way to work',breakfast:'Getting breakfast',work:'Working',lunch:'Lunch break',shopping:'Visiting shops',evening:'Evening walk',return:'Heading home'};
+const lookup=id=>spots.find(s=>s.id===id);
+function routine(n,time){
+ const [home,work,start,end,food,shop]=n.profile,hr=clockHour(time),offset=(n.seed%5)*.11;
+ if(hr<6+offset||hr>22.3+offset)return {id:home,activity:'home'};
+ if(hr<start-1.0)return {id:food,activity:'breakfast'};
+ if(hr<start)return {id:work,activity:'commute'};
+ if(hr>=12+(n.seed%4)*.32&&hr<13.1+(n.seed%4)*.32)return {id:food,activity:'lunch'};
+ if(hr<end){if(n.seed%5===0&&hr>=14&&hr<16)return {id:shop,activity:'shopping'};return {id:work,activity:'work'}}
+ if(hr<end+1.7)return {id:shop,activity:'shopping'};
+ if(hr<21.25)return {id:n.seed%3===0?'seafront':'park',activity:'evening'};
+ return {id:home,activity:'return'};
+}
+// Curved sneaker silhouette extruded in real 3D, with sole, uppers, laces and heel accent.
+function shoe(parent,x,y,z,color=0xe4ded0,rot=0,scale=1){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;g.scale.setScalar(scale);parent.add(g);const upper=mat(color,.7),sole=mat(0xf0ede2,.85),accent=mat(color===0xe4ded0?0x3f554c:0xeee7d7);
+ const shape=new THREE.Shape();shape.moveTo(-.32,.11);shape.lineTo(-.33,.25);shape.quadraticCurveTo(-.29,.39,-.19,.39);shape.quadraticCurveTo(-.115,.35,-.08,.285);shape.quadraticCurveTo(.08,.24,.18,.20);shape.quadraticCurveTo(.34,.19,.35,.12);shape.lineTo(-.32,.11);
+ const geom=new THREE.ExtrudeGeometry(shape,{depth:.185,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.038,bevelThickness:.035,curveSegments:12});geom.translate(0,0,-.0925);geom.rotateY(-Math.PI/2);mesh(g,geom,upper,0,0,0);
+ mesh(g,rounded,sole,0,.072,0,.29,.144,.73);mesh(g,rounded,dark,0,.018,0,.27,.032,.69);mesh(g,rounded,accent,0,.195,-.295,.263,.06,.08);mesh(g,rounded,dark,0,.365,-.17,.14,.022,.14);
+ for(let i=0;i<5;i++)box(g,cream,0,.29-i*.019,-.075+i*.047,.16,.013,.018,false);
+ for(let sign of [-1,1]){let tag=box(g,accent,sign*.128,.196,.025,.013,.034,.14,false);tag.rotation.x=-.25*sign};return g}
+function propTable(p,x,z,r=.76){cyl(p,oak,x,.74,z,r,.09);cyl(p,rail,x,.34,z,.09,.65);cyl(p,rail,x,.03,z,.34,.06)}
+function chair(p,x,z,rot=0){let g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;p.add(g);mesh(g,rounded,oak,0,.46,0,.53,.11,.52);mesh(g,rounded,mat(0x60705c),0,.83,-.21,.5,.52,.08);for(let a of [-.19,.19])for(let b of [-.18,.18])cyl(g,rail,a,.22,b,.025,.42)}
+function shelf(p,x,z,w=2.8,h=2.2,depth=.52,rot=0){let g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;p.add(g);for(let y=.25;y<h;y+=.57)box(g,oak,0,y,0,w,.08,depth);for(let a of [-w/2,w/2])box(g,steel,a,h/2,0,.06,h,depth);return g}
+function addRect(list,x,z,w,d){list.push({x,z,w,d})}
+function indoorMark(parent,points,id,label,sub,x,z,kind){let ring=new THREE.Mesh(new THREE.RingGeometry(.47,.61,28),new THREE.MeshBasicMaterial({color:kind==='exit'?0xffd59c:0xa6e6b9,transparent:true,opacity:.8,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.022,z);parent.add(ring);points.push({id,label,sub,x,z,kind})}
+function buildInterior(scene,world,s,i){
+ let cx=230+i*45,cz=0,g=new THREE.Group();g.position.set(cx,0,cz);scene.add(g);g.visible=false;s.room={group:g,cx,cz,w:s.width,d:s.depth,rects:[],points:[],shoppers:[]};const r=s.room, w=r.w,d=r.d,theme=mat(s.theme), floorTex=roughTexture('#c6bda8','tile');floorTex.repeat.set(5,6);const floor=std(0xcfc7b4,{map:floorTex});
+ box(g,floor,0,-.06,0,w,.12,d,false);box(g,mat(0xe1dacb),0,4.06,0,w,.13,d,false);
+ // Fully modeled store rooms with doors, display walls, pilasters, lighting fixtures, and furniture.
+ box(g,theme,0,2.0,d/2,w,4,.22);box(g,wall,-w/2,2,0,.22,4,d);box(g,wall,w/2,2,0,.22,4,d);
+ let entrance=d/-2;box(g,wall,-w/4-.7,2,entrance,w/2-1.4,4,.22);box(g,wall,w/4+.7,2,entrance,w/2-1.4,4,.22);box(g,theme,0,3.65,entrance,3,0.7,.25);
+ const brandColor=s.type==='experience'||s.type==='shoe'?'#edf2e6':'#f3e6c8';
+ sign(g,s.brand,s.type==='experience'?'DESIGN • TRY • FEEL THE CITY':s.type==='shoe'?'ORIGINAL SNEAKER RETAIL':s.type==='mall'?'FASHION · LIFESTYLE · FOOD':s.type==='cafe'?'FRESHLY BREWED':'LOCAL EVERYDAY ESSENTIALS',0,2.85,d/2-.16,Math.min(w-2,12),1.45,Math.PI,'#273a32',brandColor);
+ // track lights / visual ceiling beams
+ for(let x of [-w*.27,0,w*.27])for(let z=-d*.33;z<d*.48;z+=4){box(g,steel,x,3.83,z,.75,.10,.20,false);box(g,std(0xfff4d9,{emissive:0xffdf9e,emissiveIntensity:.8}),x,3.73,z,.30,.13,.18,false)}
+ let amb=new THREE.PointLight(0xffecd6,22,22,1.25);amb.position.set(0,3.5,0);g.add(amb);
+ const counterX=w/2-2.7,counterZ=d/2-3;
+ mesh(g,rounded,theme,counterX,.6,counterZ,3.6,1.2,1.1);mesh(g,rounded,oak,counterX,1.23,counterZ,3.8,.15,1.25);
+ box(g,dark,counterX-.65,1.52,counterZ,.55,.45,.12);box(g,steel,counterX-.65,1.3,counterZ,.45,.08,.4);box(g,dark,counterX+.65,1.34,counterZ,.24,.13,.38);
+ addRect(r.rects,cx+counterX,cz+counterZ,3.8,1.3);
+ indoorMark(g,r.points,s.id+'-counter','Checkout','Browse items or buy with game cash',counterX,counterZ-1.9,'counter');
+ indoorMark(g,r.points,s.id+'-exit','Exit to street','Return to the neighbourhood',0,entrance+1.1,'exit');
+ const staff=human(g,{shirt:s.type==='experience'?0x24352d:0x708379,pants:0x3c403c,skin:0xb47c57,hairLong:true,height:1.03});staff.g.position.set(counterX,0,counterZ+1.15);staff.g.rotation.y=Math.PI;const npc={...staff,name:s.staff,role:s.type==='cafe'?'Barista':s.type==='experience'?'NAAW experience guide':s.type==='shoe'?'NAAW sneaker specialist':'Retail associate',id:s.id+'-staff',indoor:s.id,baseX:cx+counterX,baseZ:cz+counterZ+1.15,seed:100+i,say:'',sayUntil:0,local:true,activity:'Assisting customers'};
+ // Store NPCs are parented in scene coordinates, not the room group, so dialogue positioning stays accurate.
+ scene.attach(staff.g);npc.g.visible=false;world.npcs.push(npc);s.room.staff=npc;
+ if(s.type==='shoe'||s.type==='experience'){
+  for(let side of [-1,1])for(let zz=-d*.34;zz<d*.35;zz+=3.5){let sh=shelf(g,side*(w/2-1),zz,2.9,2.45,.62,Math.PI/2);for(let y of [.38,.95,1.52,2.08])for(let x of [-.93,0,.93])shoe(sh,x,y+.04,0,s.items[(Math.round((y+x)*10)+30)%s.items.length][2],Math.PI*.5,.85);addRect(r.rects,cx+side*(w/2-1),cz+zz,.75,3.0)}
+  for(let x of [-2.7,2.7]){mesh(g,rounded,theme,x,.61,0,2.6,1.22,2.2);box(g,cream,x,1.25,0,2.7,.08,2.3);shoe(g,x-.62,1.29,0,s.items[0][2],.2,1.45);shoe(g,x+.52,1.29,0,s.items[1][2],-.3,1.45);addRect(r.rects,cx+x,cz,2.8,2.4);}
+  if(s.type==='experience'){
+   mesh(g,rounded,cream,-3.5,.4,-4.5,3.7,.8,1.2);box(g,dark,-3.5,.77,-5.05,3.7,.42,.18);addRect(r.rects,cx-3.5,cz-4.5,3.8,1.3);
+   const pedestal=mesh(g,rounded,theme,0,.65,4.5,2.9,1.3,2.9);shoe(g,0,1.33,4.5,s.items[2][2],Math.PI/6,2.25);addRect(r.rects,cx,cz+4.5,3,3);
+   sign(g,'NAAW STUDIO','MATERIAL • COMFORT • PERSONAL STYLE',-w/2+.15,2.6,3.8,7,1.4,Math.PI/2,'#21352c','#eee6cf');
+   sign(g,'TRY-ON LOUNGE','Find your everyday fit',-2.8,2.2,d/2-.18,5,1,Math.PI,'#24392c','#e3d5af');
+   indoorMark(g,r.points,s.id+'-experience','Experience table','Try a sneaker, explore materials',0,2.0,'experience');
+   indoorMark(g,r.points,s.id+'-try','Try-on lounge','Choose your sneaker size',-3.5,-2.5,'try');
+  }else indoorMark(g,r.points,s.id+'-try','Sneaker display','Inspect and try a pair',0,-2.3,'try');
+ }else if(s.type==='cafe'){
+  for(let x of [-w*.26,w*.13])for(let z of [-3.8,.4,4.6]){propTable(g,x,z,.70);chair(g,x-.95,z,Math.PI/2);chair(g,x+.95,z,-Math.PI/2);cyl(g,cream,x,.87,z,.1,.22);addRect(r.rects,cx+x,cz+z,1.5,1.45);}
+  for(let k=0;k<3;k++){cyl(g,steel,counterX-.7+k*.38,1.55,counterZ+.23,.13,.48)}
+  mesh(g,rounded,dark,counterX-.5,1.73,counterZ+.38,1.35,.85,.57);for(let k=-.45;k<=.45;k+=.45)cyl(g,steel,counterX+k,1.3,counterZ-.1,.065,.2);
+  sign(g,'COFFEE BAR','Espresso · filter · cold brew',counterX,2.2,d/2-.18,4.8,.85,Math.PI,'#233a30','#f5e4c8');
+  indoorMark(g,r.points,s.id+'-seat','Window seating','Sit and enjoy a coffee',-w*.26,-1.8,'seat');
+ }else{
+  // Walkable central mall corridor and multiple retail bays.
+  for(let side of [-1,1])for(let zz=-d*.36;zz<d*.38;zz+=6.4){let x=side*(w/2-3.15);box(g,theme,x,1.2,zz,.18,2.4,5.5,false);let sh=shelf(g,x-side*1.0,zz,4.7,2.3,.85,Math.PI/2);for(let y of [.35,.93,1.51,2.07])for(let a of [-1.7,-.53,.55,1.62]){const item=s.items[Math.abs(Math.floor(a*4+y*10))%s.items.length];mesh(sh,rounded,mat(item[2]),a,y+.13,0,.56,.24,.47,false)}addRect(r.rects,cx+x-side,cz+zz,1.0,4.9);
+   sign(g,side===1?'LIFESTYLE':'FASHION',s.type==='market'?'LOCAL GOODS':'RETAIL BAY',x-side*.3,2.9,zz,4.2,1.0,-side*Math.PI/2,'#e1c99d','#26382d');}
+  for(let z of [-3,4]){mesh(g,rounded,cream,0,.48,z,3.4,.96,2.1);cyl(g,mat(0x55764d),0,1.35,z,.44,.8);ball(g,leafMats[0],0,1.80,z,.68,.65,.68);addRect(r.rects,cx,cz+z,3.5,2.2);}
+  indoorMark(g,r.points,s.id+'-browse','Shopping aisle','Browse shops and products',0,-5,'browse');
+ }
+ for(let j=0;j<(s.type==='mall'?5:3);j++){let q=human(scene,{shirt:[0x9f9278,0x4c7772,0x9e6d68,0x6582a2,0xbca786][j],pants:0x39423f,skin:[0xa76b46,0xb9815c,0xc18b63][j%3],hairLong:j%2===0,build:.95});let x=cx+(j%2?1.65:-1.65),z=cz-d/2+3+j*2.2;q.g.position.set(x,0,z);q.g.visible=false;let shopper={...q,name:['Isha','Ved','Anika','Nirav','Rohan'][j],role:'Customer',id:s.id+'-customer'+j,indoor:s.id,baseX:x,baseZ:z,seed:150+j,activity:'Browsing',say:'',sayUntil:0,local:true,walkDir:j%2?1:-1};world.npcs.push(shopper);r.shoppers.push(shopper)}
+ // Local coordinates -> global coordinates for markers.
+ r.points.forEach(p=>{p.x+=cx;p.z+=cz;p.store=s.id});
+ r.enter={x:cx,z:cz-d/2+2.4};r.exit={x:cx,z:cz-d/2+1.1};
+ return r;
+}
+export function extendWorld(scene,world){
+ const city=world.city;
+ // Alleys: narrow paved lanes behind the commercial streets and vertical lanes between buildings.
+ let alley=std(0x8c8071,{map:roughTexture('#8b8378','tile')});let edge=mat(0x777a6c);
+ for(let x of [-43,56])for(let z of [-38.5,37]){box(city,alley,x,.05,z,x<0?73:51,.10,4.3,false);box(city,edge,x,.12,z-2.2,x<0?73:51,.14,.2,false);box(city,edge,x,.12,z+2.2,x<0?73:51,.14,.2,false)}
+ for(let x of [-36.5,42.0,-12.7]){box(city,alley,x,.045,-25,3.5,.09,38,false);box(city,alley,x,.045,25,3.5,.09,32,false);}
+ for(let z of [-38,37])for(let x of [-66,-36,-14,35,58,77]){cyl(city,rail,x,2.2,z-1.9,.055,4.4);box(city,rail,x,4.36,z-1.45,.13,.1,.93);box(city,std(0xffebbb,{emissive:0xffd080,emissiveIntensity:.15}),x,4.25,z-1.02,.36,.11,.6,false)}
+ // Shopfront signs and walkable entrance markers on the public street, not photo overlays.
+ for(let s of stores){let z=s.z+(s.z<0?-1.1:1.1),front=s.z<0?1:-1;let facade=mat(s.theme);box(city,facade,s.x,1.55,z,6.2,3.1,.4);box(city,darkGlass,s.x,1.08,z+front*.25,1.75,2.16,.09);for(let signX of [-2.02,2.02])box(city,glass,s.x+signX,1.17,z+front*.255,2.05,2.12,.08);sign(city,s.brand,s.type==='experience'?'EXPERIENCE CENTRE':s.type==='shoe'?'SNEAKER STORE':s.type==='cafe'?'COFFEE SHOP':s.type==='mall'?'MALL & FOOD COURT':'SHOPPING CENTRE',s.x,2.77,z+front*.265,5.95,.76,front===1?0:Math.PI,'#23392f','#f2e7d0');
+  let ring=new THREE.Mesh(new THREE.RingGeometry(.52,.66,30),new THREE.MeshBasicMaterial({color:0xffce8b,side:THREE.DoubleSide,transparent:true,opacity:.85}));ring.rotation.x=-Math.PI/2;ring.position.set(s.x,.27,s.z);city.add(ring);buildInterior(scene,world,s,stores.indexOf(s));
+ }
+ // Luxury vehicles: generic original premium sedan and SUV, fully 3D, drivable.
+ const vehicles=[];
+ for(let [id,x,z,color,kind,owner] of [['car-lux',-48,-5.2,0x202b34,'Premium sedan','lux'],['car-rental',48,5.3,0xd8dedb,'Luxury SUV','rental'],['car-sport',-66,5.4,0x984c39,'Sport saloon','rental']]){
+  let g=car(city,1,color);g.position.set(x,.045,z);g.rotation.y=Math.PI/2;if(kind.includes('SUV')){g.scale.set(1.16,1.26,1.13)}else if(kind.includes('Sport')){g.scale.set(1.03,.86,1.13)}box(g,steel,0,.52,1.84,1.1,.27,.05,false);for(let k=-.41;k<=.42;k+=.17)box(g,dark,k,.52,1.87,.055,.24,.045,false);box(g,glass,0,1.49,-.2,1.08,.025,1.3,false);vehicles.push({id,g,label:kind,owner,heading:Math.PI/2,speed:0});
+ }
+ // Give each outdoor civilian a home, workplace, and clock-driven routine.
+ world.npcs.filter(n=>!n.indoor).forEach((n,i)=>{const p=routineProfiles[i];n.profile=p?[p[1],p[2],p[3],p[4],p[5],p[6]]:[homeList[i%3],'poorWork',8,17,'coffee2','mall1'];n.activity='Out and about';n.path=[];n.targetId=null;n.idle=0;});
+ for(let i=0;i<extraNames.length;i++){let h=homeList[i%3],home=lookup(h),p=human(city,{shirt:[0x987f5c,0x657b90,0x718268,0x9e7068,0x8a8d87][i%5],pants:[0x45535a,0x393e43,0x716657][i%3],skin:[0xa36a4d,0xb4805a,0xc38b68,0x946344][i%4],hairLong:i%3===1,bag:i%4===0,height:.95+(i%4)*.033});const x=home.x+(i%5-2)*1.2,z=home.z+(home.z>0?-1:1)*.6;p.g.position.set(x,.24,z);world.npcs.push({...p,id:'living-'+i,name:extraNames[i],role:['Student','Retail assistant','Office worker','Designer','Resident'][i%5],profile:[h,['station','poorWork','midWork','luxWork'][i%4],8+i%3,15+i%5,['coffee1','coffee2','coffee3'][i%3],['naawExperience','naawSneakers','mall1','mall2','bazaarCentre'][i%5]],baseX:x,baseZ:z,seed:30+i,activity:'Out and about',path:[],targetId:null,say:'',sayUntil:0,idle:0});}
+ world.stores=stores;world.vehicles=vehicles;world.indoor=null;return world;
+}
+export function activateRoom(world,id){for(let s of stores){const active=s.id===id;s.room.group.visible=active;s.room.staff.g.visible=active;s.room.shoppers.forEach(n=>n.g.visible=active)}world.indoor=id?storeById(id):null;world.city.visible=!id;return world.indoor}
+export function walkable(world,x,z){if(!world.indoor)return canWalk(world.buildingRects,x,z);const r=world.indoor.room;if(Math.abs(x-r.cx)>r.w/2-.45||Math.abs(z-r.cz)>r.d/2-.45)return false;return !r.rects.some(v=>Math.abs(x-v.x)<v.w/2+.35&&Math.abs(z-v.z)<v.d/2+.35)}
+export function currentSpots(world){return world.indoor?world.indoor.room.points:spots}
+export function pathRoutine(world,n,time,dt,playerPos,talking,now){
+ if(n.indoor){if(world.indoor?.id!==n.indoor){n.g.visible=false;return 0}let shop=storeById(n.indoor);n.g.visible=!n.walkDir||storeOpen(shop,time)&&(Math.floor(time/75)+n.seed)%5!==0;if(!n.g.visible)return 0;if(talking){n.activity='Talking to you';return 0}if(n.local&&n.walkDir&&n.sayUntil<now){let next=n.g.position.z+n.walkDir*.54*dt;if(walkable(world,n.g.position.x,next)&&Math.abs(next-n.baseZ)<2.8){n.g.position.z=next;n.g.rotation.y=n.walkDir>0?0:Math.PI;return .54}else n.walkDir*=-1}return 0}
+ if(!n.profile){n.g.visible=true;return 0}
+ const r=routine(n,time);
+ if(talking){n.g.visible=true;n.activity='Talking to you';return 0}
+ const dest=lookup(r.id);if(!dest)return 0;
+ n.activity=activityLabels[r.activity];
+ let x=dest.x+((n.seed%5)-2)*.65,z=dest.z+(dest.z>=0?-1:1)*.55;const p=n.g.position;
+ if(n.targetId!==r.id){n.targetId=r.id;n.path=routeWalker(world,n,x,z);n.lastRoutine=r.activity;n.idle=0}
+ let distance=Math.hypot(p.x-x,p.z-z);
+ if(distance<1.05||!n.path.length){n.g.visible=r.activity!=='home';if(r.activity==='home')return 0;const a=now*.12+n.seed;if(r.activity==='shopping'||r.activity==='lunch'){let tx=x+Math.sin(a)*1.02,tz=z+Math.cos(a)*.55;if(canWalk(world.buildingRects,tx,tz)){let dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d>.08){p.x+=dx/d*Math.min(d,dt*.37);p.z+=dz/d*Math.min(d,dt*.37);n.g.rotation.y=Math.atan2(dx,dz);return .37}}}return 0}
+ n.g.visible=true;if(n.sayUntil>now)return 0;
+ let point=n.path[0],dx=point.x-p.x,dz=point.z-p.z,dist=Math.hypot(dx,dz);if(dist<.30){n.path.shift();return 0}
+ let speed=.9+(n.seed%4)*.10,step=Math.min(dist,dt*speed),nx=p.x+dx/dist*step,nz=p.z+dz/dist*step;
+ if(canWalk(world.buildingRects,nx,nz)){p.x=nx;p.z=nz;n.g.rotation.y=Math.atan2(dx,dz);return speed}
+ n.idle+=dt;if(n.idle>2){n.path=routeWalker(world,n,x,z);n.idle=0}return 0;
+}
+export function vehicleWalkable(world,x,z){return !world.indoor&&[-.85,.85].every(dx=>[-1.4,1.4].every(dz=>canWalk(world.buildingRects,x+dx,z+dz)))}

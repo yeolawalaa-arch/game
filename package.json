@@ -1,0 +1,19 @@
+{
+  "name": "mumbai-life-3d",
+  "version": "1.0.0",
+  "description": "Original interactive Mumbai-inspired 3D life simulator",
+  "scripts": {
+    "build": "esbuild src/game.js --bundle --minify --outfile=bundle.js",
+    "serve": "python3 -m http.server 8000"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "three": "^0.183.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1"
+  },
+  "private": true
+}

@@ -1,2 +1,34 @@
-# game
-Mumbai Life 3D — an original realtime neighborhood life simulator.
+# Mumbai Life 3D — Living Mumbai
+
+Original free-roaming browser life game, with a compact **fictional Mumbai-inspired neighbourhood**. Walk connected roads and narrow lanes, meet people following independent daily schedules, drive original premium cars, and explore walkable retail interiors.
+
+## Play
+
+GitHub Pages serves the static game from the main branch at its root. Local development:
+
+```bash
+npm ci
+npm run build
+npm run serve
+```
+
+- WASD / arrow keys: walk
+- Shift: run
+- Drag mouse: camera
+- E: talk, enter/exit stores, interact with displays and checkout
+- F: enter / exit nearby premium vehicle, W/S accelerator/brake and A/D steering
+- V: first-person / third-person view
+- M: map and destination directory
+- Menu: real Mumbai (IST) clock or 90× accelerated gameplay time
+
+## Living world
+
+NPCs have homes, occupations, commuting paths, meal breaks, shopping and evening destinations. The game uses the actual Mumbai clock, or an accelerated clock on request; store opening hours follow game time. Life costs, job shifts, inventory and purchases are simulated using in-game rupees.
+
+Explore NAAW Sneakers and the separate NAAW Experience Centre, three cafes, two malls and Dadar Shopping Centre. Browse modelled interiors, meet staff/customers, try sample sneakers, purchase items, and see your inventory. These are original concept designs; official NAAW brand assets, catalog, website and Instagram links have not been supplied yet. No real purchases or external accounts are involved.
+
+## Limitations
+
+This is a playable stylized WebGL prototype, not a photoreal AAA game or an accurate map of Mumbai. Buildings and store interiors use real geometry and procedural materials, not static scene images. Local contextual dialogue is rule-based; speech uses only suitable installed natural-quality Indian voices where available. There are no human-recorded lines yet. Real time follows IST; routine transitions are simulated locally and resume from the current clock after reopening. It is not a continuously-running multiplayer server.
+
+Three.js is MIT licensed (see THREE-LICENSE.txt). Game values are illustrative.
