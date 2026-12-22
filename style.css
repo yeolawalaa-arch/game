@@ -24,3 +24,10 @@
 .shoe-card small{font-size:11px;color:#5c4a40}.shoe-card.short{opacity:.62}.shoe-card.short small{color:#a32b2b;font-weight:700}
 .feed{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px}.post{background:#fbf7f1;color:#2a1d17;border-radius:12px;padding:10px 12px}.post.me{border:2px solid #8c2424}.post p{margin:4px 0;font-size:14px}.post small{color:#7a6a60}
 #runButton.on{background:#8c2424;color:#fff}
+#cashPop{position:fixed;top:118px;left:18px;z-index:40;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(78vw,380px)}
+#cashPop .pop{background:rgba(17,28,24,.9);border:1px solid #76917a55;border-radius:10px;padding:7px 11px;font-size:13px;color:#f5f8ef;transition:opacity .8s,transform .8s;animation:popin .35s ease-out}
+#cashPop .pop b{margin-right:6px}#cashPop .pop.in b{color:#a1e8b7}#cashPop .pop.out b{color:#f4a195}#cashPop .pop.fade{opacity:0;transform:translateY(-8px)}
+@keyframes popin{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.slip{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:4px}.slip li{display:flex;justify-content:space-between;gap:12px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05);font-size:14px}
+.slip li small{opacity:.65;margin-right:4px}.slip b.pos{color:#a1e8b7}.slip b.neg{color:#f4a195}.slip li.net{background:rgba(161,232,183,.13);font-weight:700}.slip.log{max-height:260px;overflow:auto}.slip-h{margin:12px 0 2px;font-size:13px;letter-spacing:.06em;opacity:.8}
+@media (max-width:700px){#cashPop{top:96px;left:10px}}
