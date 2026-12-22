@@ -3,6 +3,7 @@ import {model,hasModel} from './assets.js';
 import {sneaker} from './sneaker.js';
 import {catalog} from './catalog.js';
 import {naawShoe,naawPair} from './naawShoe.js';
+import {scooter} from './lifeApps.js';
 import {spots, mat, std, mesh, box, ball, cyl, sign, human, car, rounded, geoBox, rail, white, glass, darkGlass, cement, leafMats, canvasTexture, roughTexture, walkHuman, canWalk} from './world.js';
 const gold=0xe7b969, dark=mat(0x212823), oak=mat(0xa68158), cream=mat(0xece3cc), steel=mat(0xa5a39a,.35,.65), wall=mat(0xc2b7a4);
 const NAAW_PRODUCTS=[['NAAW Zari Red',3299,0xa83a33,'naaw-zari-red'],['NAAW Neelkanth',3499,0x1e2843,'naaw-neelkanth'],['NAAW Rooh',3299,0xc08d72,'naaw-rooh'],['NAAW Kantha Blue',2999,0x1f2a44,'naaw-kantha-blue'],['NAAW Kantha Tan',2999,0x955b3c,'naaw-kantha-tan'],['NAAW Kantha Olive Green',2999,0x3f4123,'naaw-kantha-olive-green'],['NAAW Kantha Chocolate Brown',2999,0x48352d,'naaw-kantha-chocolate-brown'],['NAAW Zari Denim',3299,0x314052,'naaw-zari-denim'],['NAAW Zari Mocha Brown',3299,0x5a4034,'naaw-zari-mocha-brown'],['NAAW Chikankari Purple',3299,0x3d2a6b,'naaw-chikenkadi-purple']];
@@ -197,7 +198,9 @@ export function extendWorld(scene,world){
  }
  // Luxury vehicles: generic original premium sedan and SUV, fully 3D, drivable.
  const vehicles=[];
- for(let [id,x,z,color,kind,owner] of [['car-lux',-48,-5.2,0x202b34,'Premium sedan','lux'],['car-rental',48,5.3,0xd8dedb,'Luxury SUV','rental'],['car-sport',-66,5.4,0x984c39,'Sport saloon','rental']]){
+ // Every life has its own ride parked near home (no real brands): plus rentable cars and scooters around town.
+ for(let [id,x,z,color,kind,owner] of [['bike-poor',-40,5.6,0x2f6db5,'Scooter','poor'],['bike-rent1',22,-5.6,0xd64534,'Scooter','rental'],['bike-rent2',-58,-5.6,0xf2f2f2,'Scooter','rental'],['bike-rent3',62,5.6,0x2b2b2b,'Scooter','rental']]){let g=scooter(color);city.add(g);g.position.set(x,.045,z);g.rotation.y=Math.PI/2;vehicles.push({id,g,label:kind,owner,heading:Math.PI/2,speed:0,len:1.9,bike:true})}
+ for(let [id,x,z,color,kind,owner] of [['car-lux',-48,-5.2,0x202b34,'Premium sedan','lux'],['car-rental',48,5.3,0xd8dedb,'Luxury SUV','rental'],['car-sport',-66,5.4,0x984c39,'Sport saloon','rental'],['car-mid',36,-5.3,0x5d6d7e,'Family hatchback','mid'],['car-rent4',-20,5.3,0x8c2424,'Sport coupe','rental'],['car-rent5',70,-5.3,0x1f3d2b,'Luxury SUV','rental'],['car-rent6',-74,-5.3,0xc9c4b8,'Executive sedan','rental'],['car-rent7',4,-5.3,0x2c2c2c,'Grand tourer','rental']]){
   let g=car(city,kind.includes('SUV')?2:1,color);g.position.set(x,.045,z);g.rotation.y=Math.PI/2;if(kind.includes('SUV')){g.scale.set(1.08,1.06,1.12)}else if(kind.includes('Sport')){g.scale.set(1.03,.86,1.13)}if(!g.userData.assetName){box(g,steel,0,.52,1.84,1.1,.27,.05,false);for(let k=-.41;k<=.42;k+=.17)box(g,dark,k,.52,1.87,.055,.24,.045,false);box(g,glass,0,1.49,-.2,1.08,.025,1.3,false);}vehicles.push({id,g,label:kind,owner,heading:Math.PI/2,speed:0,len:3.85});
  }
  // Give each outdoor civilian a home, workplace, and clock-driven routine.
