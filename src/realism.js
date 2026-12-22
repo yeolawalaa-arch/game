@@ -81,8 +81,8 @@ export function enhanceWorld(scene,world){world.rail=buildRail(world.city);world
  // Rain is local precipitation in real 3D, attached to the player instead of a full-screen image.
  const count=750,pos=new Float32Array(count*6);for(let i=0;i<count;i++){let x=(Math.random()-.5)*28,y=Math.random()*15,z=(Math.random()-.5)*28;pos.set([x,y,z,x+.065,y+.48,z+.025],i*6)}const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(pos,3));const rain=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0xbad2e5,transparent:true,opacity:.35}));rain.frustumCulled=false;rain.visible=false;scene.add(rain);world.rain=rain;
  cafeDetails(world);const exp=world.stores.find(s=>s.id==='naawExperience'),g=exp.room.group;
- sign(g,'NAAW MATERIAL STUDIO','HOLD • ROTATE • INSPECT',0,2.6,7.2,5.6,.86,Math.PI,'#1d2826','#f3e3bf');
- for(let i=0;i<3;i++){let model=sneaker(exp.items[i][2],1.4,false);model.position.set(-1.14+i*1.14,1.37,4.5);g.add(model)}
+ sign(g,'NAAW MATERIAL STUDIO','HOLD • ROTATE • INSPECT',0,.62,3.02,2.7,.42,Math.PI,'#8c2424','#fbf3e8');
+ for(let i=0;i<3;i++){if(exp.items[i][3])continue;let model=sneaker(exp.items[i][2],1.4,false);model.position.set(-1.14+i*1.14,1.37,4.5);g.add(model)}
  // Official catalog: all product listing photos saved locally from wearnaaw.com.
  const loader=new THREE.TextureLoader();for(let i=0;i<catalog.length;i++){const p=catalog[i],x=-7.65+(i%5)*3.82,y=i<5?2.83:1.18,z=exp.room.d/2-.23;
   let back=box(g,wood,x,y,z-.035,1.6,1.45,.08);back.userData.noCollider=true;const tex=loader.load(p.photos[0]);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;const picture=new THREE.Mesh(new THREE.PlaneGeometry(1.34,1.30),new THREE.MeshBasicMaterial({map:tex}));picture.position.set(x,y,z-.089);picture.rotation.y=Math.PI;picture.userData.noCollider=true;g.add(picture);

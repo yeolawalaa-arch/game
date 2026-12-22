@@ -117,7 +117,7 @@ function buildInterior(scene,world,s,i){
   for(let x of [-2.7,2.7]){mesh(g,rounded,theme,x,.61,0,2.6,1.22,2.2);box(g,cream,x,1.25,0,2.7,.08,2.3);if(s.items[0][3]){for(const [k,dx,ry] of [[x<0?0:2,-.62,.5],[x<0?1:3,.55,-.7]]){const pr=naawPair(s.items[k][3],.5);pr.position.set(x+dx,1.29,0);pr.rotation.y=ry;g.add(pr)}}else{shoe(g,x-.62,1.29,0,s.items[0][2],.2,1.45);shoe(g,x+.52,1.29,0,s.items[1][2],-.3,1.45);}addRect(r.rects,cx+x,cz,2.8,2.4);}
   if(s.type==='experience'){
    mesh(g,rounded,cream,-3.5,.4,-4.5,3.7,.8,1.2);box(g,dark,-3.5,.77,-5.05,3.7,.42,.18);addRect(r.rects,cx-3.5,cz-4.5,3.8,1.3);
-   const pedestal=model('ShoeDisplay',g,0,0,4.5,1,0);if(pedestal)pedestal.scale.set(2.1,1,2.4);else mesh(g,rounded,theme,0,.65,4.5,2.9,1.3,2.9);if(s.items[2][3]){const hero=naawShoe(s.items[0][3],1.25);hero.position.set(0,1.33,4.5);hero.rotation.y=Math.PI/2+Math.PI/6;g.add(hero)}else shoe(g,0,1.33,4.5,s.items[2][2],Math.PI/6,2.25);addRect(r.rects,cx,cz+4.5,3,3);
+   const pedestal=model('ShoeDisplay',g,0,0,4.5,1,0);if(pedestal)pedestal.scale.set(2.1,1,2.4);else mesh(g,rounded,theme,0,.65,4.5,2.9,1.3,2.9);if(s.items[2][3]){for(let i=0;i<3;i++){const pr=naawPair(s.items[i*3][3],.42);pr.position.set(-1.0+i*1.0,1.33,4.5);pr.rotation.y=Math.PI/2+(i-1)*.35;g.add(pr)}}else shoe(g,0,1.33,4.5,s.items[2][2],Math.PI/6,2.25);addRect(r.rects,cx,cz+4.5,3,3);
    sign(g,'NAAW STUDIO','MATERIAL • COMFORT • PERSONAL STYLE',-w/2+.15,2.6,3.8,7,1.4,Math.PI/2,'#21352c','#eee6cf');
    sign(g,'TRY-ON LOUNGE','Find your everyday fit',-2.8,2.2,d/2-.18,5,1,Math.PI,'#24392c','#e3d5af');
    sign(g,'wearnaaw.com','INSTAGRAM  @naaw_official',w/2-.15,2.85,-5.5,6.5,1.35,-Math.PI/2,'#20352c','#f4eadb');
