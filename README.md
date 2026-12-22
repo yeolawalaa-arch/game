@@ -32,3 +32,10 @@ Explore NAAW Sneakers and the separate NAAW Experience Centre, three cafes, two 
 This is a playable stylized WebGL prototype, not a photoreal AAA game or an accurate map of Mumbai. Buildings and store interiors use real geometry and procedural materials, not static scene images. Local contextual dialogue is rule-based; speech uses only suitable installed natural-quality Indian voices where available. There are no human-recorded lines yet. Real time follows IST; routine transitions are simulated locally and resume from the current clock after reopening. It is not a continuously-running multiplayer server.
 
 Three.js is MIT licensed (see THREE-LICENSE.txt). Game values are illustrative.
+
+### Realism update
+- Original 3D Mumbai-inspired local train with Dadar / Andheri platform stops, animated doors and an in-carriage journey. Board from the Dadar marker and select a district; after the simulated railway ride the destination is reached on the compact game map.
+- Auto-rickshaws, red city bus, signal-controlled road traffic, pedestrian personal space, sequential NPC conversations and animated birds.
+- Environment-reflected PBR materials, dynamic IST lighting, simulated wet-weather mode, and optional synthesized traffic / horn / bird / train / café ambience. Weather is a game simulation, not a weather forecast. Voice uses local device speech synthesis only; human recordings are not included.
+- NAAW sample inspection in 3D: articulated stylized hands, mesh, stitching, laces and outsole; drag, zoom, examine sole and try on. These are original demonstration models, not verified official product models. The official website catalog was inaccessible while developing this release; catalog data is intentionally empty rather than substituting invented photos. See `src/sneaker.js` for the verified catalog manifest; official links remain available, without a physical address.
+- Responsive touch joystick, mobile render budget and static mesh instancing. The world remains a stylized browser simulation rather than a photogrammetric or full-scale digital twin.

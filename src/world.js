@@ -32,7 +32,8 @@ export const spots=[
  {id:'chai',x:-22,z:11.2,label:'Anita Tai’s Chai',sub:'Chai · vada pav · thali',kind:'food',district:'Dadar'},
  {id:'park',x:20,z:-33,label:'Community Park',sub:'Rest and fresh air',kind:'park',district:'Andheri'},
  {id:'seafront',x:-76,z:3,label:'Sea promenade',sub:'Marine Drive-inspired',kind:'park',district:'Mumbai seafront'},
- {id:'station',x:12,z:35,label:'Mumbai Local',sub:'Fast travel · ₹15',kind:'travel',district:'Dadar'}
+ {id:'station',x:12,z:35,label:'Dadar Local Station',sub:'Board a local · ₹15',kind:'travel',district:'Dadar'},
+ {id:'andheriStation',x:10.8,z:-36,label:'Andheri Local Station',sub:'Board a local · ₹15',kind:'travel',district:'Andheri'}
 ];
 const buildingRects=[];
 function facade(parent, x,z,w,d,h, style,label,sub,front=1){
@@ -71,9 +72,9 @@ function human(parent,opts={}){
  let haircap=mesh(head,new THREE.SphereGeometry(1,14,8,0,Math.PI*2,0,Math.PI*.58),hair,0,.045,-.007,.123,.12,.122);haircap.rotation.y=.4;
  if(opts.hairLong){ball(head,hair,0,-.02,-.075,.13,.18,.069);ball(head,hair,0,-.17,-.086,.10,.17,.062);}
  for(let x of [-.105,.105])ball(head,skin,x,-.01,0,.031,.051,.029);
- for(let x of [-.045,.045]){ball(head,whiteEye,x,.01,.103,.025,.013,.013,false);ball(head,iris,x,.01,.115,.011,.012,.006,false);box(head,hair,x,.036,.108,.043,.008,.006,false)}
+ const eyes=[];for(let x of [-.045,.045]){eyes.push(ball(head,whiteEye,x,.01,.103,.025,.013,.013,false));eyes.push(ball(head,iris,x,.01,.115,.011,.012,.006,false));box(head,hair,x,.036,.108,.043,.008,.006,false)}
  ball(head,skin,0,-.021,.12,.023,.033,.032,false);
- ball(head,mat(0x794838),0,-.067,.105,.041,.009,.011,false);
+ const mouth=ball(head,mat(0x794838),0,-.067,.105,.041,.009,.011,false);
  if(opts.beard)ball(head,hair,0,-.09,.025,.083,.047,.08,false);
  const legs=[],arms=[];
  for(let side of [-1,1]){
@@ -91,9 +92,9 @@ function human(parent,opts={}){
  }
  if(opts.bag){mesh(hip,rounded,mat(0x35392b),0,.32,-.16,.26,.38,.17);for(let s of [-1,1])mesh(hip,rounded,rail,s*.12,.32,.12,.035,.42,.024,false)}
  let h=opts.height||rand(.94,1.09);g.scale.setScalar(h);
- return {g,hip,head,legs,arms,shoeMat:shoe,phase:rand(0,6),walk:0,opts};
+ return {g,hip,head,legs,arms,shoeMat:shoe,eyes,mouth,phase:rand(0,6),walk:0,opts};
 }
-export function walkHuman(person,speed,dt,talking=false){let target=Math.min(1,speed/2.1);person.walk+=(target-person.walk)*Math.min(1,dt*8);person.phase+=dt*(3.3+speed*2.6);let a=Math.sin(person.phase)*.63*person.walk;for(let i=0;i<2;i++){let s=i?-1:1;person.legs[i].thigh.rotation.x=a*s;person.legs[i].knee.rotation.x=Math.max(0,-a*s)*.73;person.arms[i].shoulder.rotation.x=-a*s*.8+(talking&&i===1?-.21+Math.sin(person.phase*0.65)*.16:0);person.arms[i].elbow.rotation.x=-.12-(talking&&i===1?.35:Math.max(0,a*s)*.3)}person.hip.position.y=.92+Math.abs(Math.sin(person.phase))*person.walk*.035;person.head.rotation.z=talking?Math.sin(person.phase*.3)*.035:0;}
+export function walkHuman(person,speed,dt,talking=false){let target=Math.min(1,speed/2.1);person.walk+=(target-person.walk)*Math.min(1,dt*8);person.phase+=dt*(3.3+speed*2.6);let a=Math.sin(person.phase)*.63*person.walk;for(let i=0;i<2;i++){let s=i?-1:1;person.legs[i].thigh.rotation.x=a*s;person.legs[i].knee.rotation.x=Math.max(0,-a*s)*.73;person.arms[i].shoulder.rotation.x=-a*s*.8+(talking&&i===1?-.21+Math.sin(person.phase*0.65)*.16:0);person.arms[i].elbow.rotation.x=-.12-(talking&&i===1?.35:Math.max(0,a*s)*.3)}person.hip.position.y=.92+Math.abs(Math.sin(person.phase))*person.walk*.035;person.head.rotation.z=talking?Math.sin(person.phase*.38)*.044:Math.sin(person.phase*.09)*.009;person.head.rotation.x=talking?Math.sin(person.phase*.69)*.033:0;person.hip.rotation.y=a*.10;person.hip.position.x=Math.sin(person.phase)*person.walk*.017;if(person.mouth)person.mouth.scale.y=talking?.009+Math.abs(Math.sin(person.phase*3.7))*.016:.009;for(let e of person.eyes||[]){const blink=person.phase%13.9<.33;e.visible=!blink}person.arms[1].shoulder.rotation.z=talking?.18+Math.sin(person.phase*.54)*.09:.045;}
 const names=[
  ['Anita Tai','Tea stall owner',-22,10.2,0xc7a45c,0x5c5d50,0xa86b49,true],
  ['Rafiq','General store owner',22,10.1,0xe1d6be,0x515c53,0x966543,false],
@@ -146,7 +147,7 @@ export function createWorld(scene){
  for(let z of [-29,-35,-43,-49]){tree(city,14,z,1.05);tree(city,23,z,.85)}
  bench(city,19,-31,Math.PI/2);bench(city,19,-45,-Math.PI/2);
  // Railway entrance and train platform model.
- const stationM=mat(0xbcaa88);box(city,stationM,12,.45,36,6,.9,9);for(let z of [32,40])for(let x of [9.4,14.6])cyl(city,rail,x,2.0,z,.09,3.2);
+ const stationM=mat(0xbcaa88);box(city,stationM,12,.09,36,6,.18,9);for(let z of [32,40])for(let x of [9.4,14.6])cyl(city,rail,x,2.0,z,.09,3.2);
  box(city,mat(0x835c46),12,3.7,36,7,.19,10);
  sign(city,'MUMBAI LOCAL','SUBURBAN RAILWAY',12,3.3,31.0,5.8,1,Math.PI,'#f0d5a0','#2d3327');
  // Seafront hint and low wall.
