@@ -23,6 +23,18 @@ function naawPoster(parent,item,x,y,z,rot){const c=document.createElement('canva
  const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;parent.add(g);
  const frame=new THREE.Mesh(new THREE.BoxGeometry(1.42,2.05,.06),new THREE.MeshStandardMaterial({color:0x2a2a2a,metalness:.6,roughness:.35}));frame.userData.noCollider=true;g.add(frame);
  const face=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.95),new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.35,roughness:.5}));face.position.z=.035;face.userData.noCollider=true;g.add(face);return g}
+
+// Real shop window: framed glass box with depth, lit white back wall, red plinths and real 3D NAAW pairs.
+function naawWindow(parent,items,x,z,rot){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;parent.add(g);
+ const red=std(0x8c2424,{roughness:.5}),whiteLit=std(0xfbf7f0,{emissive:0xfff3dc,emissiveIntensity:.55,roughness:.9}),frameM=std(0x1d1d1d,{metalness:.7,roughness:.3});
+ const glassM=new THREE.MeshStandardMaterial({color:0xcfe3e8,transparent:true,opacity:.16,roughness:.05,metalness:.2,depthWrite:false});
+ const add=(m,x,y,z,w,h,d)=>{const o=new THREE.Mesh(geoBox,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
+ add(red,0,.3,0,1.7,.6,.7);add(whiteLit,0,1.35,-.33,1.62,1.5,.04);add(whiteLit,0,2.1,0,1.7,.06,.7);
+ for(const sx of [-.84,.84])add(frameM,sx,1.35,0,.04,1.55,.7);add(frameM,0,2.13,.34,1.72,.05,.04);add(frameM,0,.6,.34,1.72,.04,.04);
+ const glass=new THREE.Mesh(new THREE.PlaneGeometry(1.64,1.5),glassM);glass.position.set(0,1.35,.35);glass.userData.noCollider=true;g.add(glass);
+ items.forEach((it,k)=>{const px=k?.4:-.4;const plinth=new THREE.Mesh(new THREE.CylinderGeometry(.2,.22,k?.32:.18,24),std(0xf2ece3,{roughness:.6}));plinth.position.set(px,.6+(k?.16:.09),-.02);g.add(plinth);if(it?.[3]){const pr=naawPair(it[3],.3);pr.position.set(px,.6+(k?.32:.18),-.02);pr.rotation.y=Math.PI/2+(k?-.5:.5);g.add(pr)}});
+ const logo=photoPlane(g,'assets/naaw/logo-red.png',0,1.85,-.30,.7,.7*429/853,0,true,.2);
+ return g}
 const stores=[
  {id:'naawSneakers',x:-25,z:-10.4,label:'NAAW Sneakers',sub:'Sneaker retail store',kind:'store',district:'Bandra West',type:'shoe',from:10,to:22,width:16,depth:19,brand:'NAAW',theme:0x8c2424,staff:'Zoya',items:NAAW_PRODUCTS},
  {id:'naawExperience',x:52,z:-10.4,label:'NAAW Experience Centre',sub:'Try · design · discover',kind:'store',district:'BKC',type:'experience',from:10,to:22,width:21,depth:24,brand:'NAAW EXPERIENCE',theme:0x8c2424,staff:'Aisha',items:NAAW_PRODUCTS},
@@ -140,7 +152,7 @@ export function extendWorld(scene,world){
  for(let x of [-36.5,42.0,-12.7]){box(city,alley,x,.045,-25,3.5,.09,38,false);box(city,alley,x,.045,25,3.5,.09,32,false);}
  for(let z of [-38,37])for(let x of [-66,-36,-14,35,58,77]){cyl(city,rail,x,2.2,z-1.9,.055,4.4);box(city,rail,x,4.36,z-1.45,.13,.1,.93);box(city,std(0xffebbb,{emissive:0xffd080,emissiveIntensity:.15}),x,4.25,z-1.02,.36,.11,.6,false)}
  // Shopfront signs and walkable entrance markers on the public street, not photo overlays.
- for(let s of stores){let z=s.z+(s.z<0?-1.1:1.1),front=s.z<0?1:-1;let facade=mat(s.theme),shopModel=model(s.type==='cafe'?'CafeFront':s.type==='shoe'||s.type==='experience'?'NaawFront':'MallFront',city,s.x,0,z,1,front===1?0:Math.PI);if(!shopModel){box(city,facade,s.x,1.55,z,6.2,3.1,.4);box(city,darkGlass,s.x,1.08,z+front*.25,1.75,2.16,.09);for(let signX of [-2.02,2.02])box(city,glass,s.x+signX,1.17,z+front*.255,2.05,2.12,.08);}const naawFront=s.type==='shoe'||s.type==='experience';sign(city,s.brand,s.type==='experience'?'EXPERIENCE CENTRE':s.type==='shoe'?'SNEAKER STORE':s.type==='cafe'?'COFFEE SHOP':s.type==='mall'?'MALL & FOOD COURT':'SHOPPING CENTRE',s.x,2.77,z+front*.43,5.95,.52,front===1?0:Math.PI,naawFront?'#8c2424':'#23392f',naawFront?'#fbf6ee':'#f2e7d0');if(naawFront){photoPlane(city,'assets/naaw/logo-patch.jpg',s.x,3.75,z+front*.5,1.9,1.9*578/1024,front===1?0:Math.PI,false,.3);for(const [k,i2] of [[-2.25,0],[2.25,1]])naawPoster(city,s.items[i2],s.x+k,1.55,z+front*.47,front===1?0:Math.PI)}
+ for(let s of stores){let z=s.z+(s.z<0?-1.1:1.1),front=s.z<0?1:-1;let facade=mat(s.theme),shopModel=model(s.type==='cafe'?'CafeFront':s.type==='shoe'||s.type==='experience'?'NaawFront':'MallFront',city,s.x,0,z,1,front===1?0:Math.PI);if(!shopModel){box(city,facade,s.x,1.55,z,6.2,3.1,.4);box(city,darkGlass,s.x,1.08,z+front*.25,1.75,2.16,.09);for(let signX of [-2.02,2.02])box(city,glass,s.x+signX,1.17,z+front*.255,2.05,2.12,.08);}const naawFront=s.type==='shoe'||s.type==='experience';sign(city,s.brand,s.type==='experience'?'EXPERIENCE CENTRE':s.type==='shoe'?'SNEAKER STORE':s.type==='cafe'?'COFFEE SHOP':s.type==='mall'?'MALL & FOOD COURT':'SHOPPING CENTRE',s.x,2.77,z+front*.43,5.95,.52,front===1?0:Math.PI,naawFront?'#8c2424':'#23392f',naawFront?'#fbf6ee':'#f2e7d0');if(naawFront){photoPlane(city,'assets/naaw/logo-patch.jpg',s.x,3.75,z+front*.5,1.9,1.9*578/1024,front===1?0:Math.PI,false,.3);for(const [k,i2] of [[-2.3,0],[2.3,1]])naawWindow(city,[s.items[i2],s.items[i2+2]],s.x+k,z+front*.62,front===1?0:Math.PI)}
   let ring=new THREE.Mesh(new THREE.RingGeometry(.52,.66,30),new THREE.MeshBasicMaterial({color:0xffce8b,side:THREE.DoubleSide,transparent:true,opacity:.85}));ring.rotation.x=-Math.PI/2;ring.position.set(s.x,.27,s.z);city.add(ring);buildInterior(scene,world,s,stores.indexOf(s));
  }
  // Luxury vehicles: generic original premium sedan and SUV, fully 3D, drivable.
