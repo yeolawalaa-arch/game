@@ -36,6 +36,21 @@ export function backpack(color=BAG_COLORS[(bagPick++)%BAG_COLORS.length]){
  patchTex||=(()=>{const t=new THREE.TextureLoader().load('assets/naaw/logo-patch.jpg');t.colorSpace=THREE.SRGBColorSpace;return t})();
  const patch=add(new THREE.PlaneGeometry(.11,.062),new THREE.MeshStandardMaterial({map:patchTex,roughness:.8}),0,.21,-.3155);patch.rotation.y=Math.PI;
  return g}
+// Other bag styles so no two people carry the same thing.
+const BAG_STYLES=['backpack','sling','tote','messenger','backpack','tote'];let stylePick=0;
+function sideBag(style,color){const g=new THREE.Group(),body=new THREE.MeshStandardMaterial({color:0xffffff,map:fabric(color),roughness:.85}),trim=new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.5),roughness:.65}),metal=new THREE.MeshStandardMaterial({color:0xc9c2b0,metalness:.8,roughness:.3});
+ const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.userData.noCollider=true;g.add(o);return o};
+ const strap=(pts,r=.012)=>add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),24,r,6,false),trim,0,0,0);
+ if(style==='sling'){add(new RoundedBoxGeometry(.24,.15,.07,3,.03),body,-.13,.28,.13);add(new THREE.BoxGeometry(.2,.006,.004),metal,-.13,.33,.166);strap([[-.24,.26,.12],[-.18,.42,.13],[0,.54,.12],[.13,.58,.02],[.12,.55,-.1],[-.02,.4,-.14],[-.2,.26,-.02]],.014)}
+ else if(style==='tote'){add(new RoundedBoxGeometry(.34,.36,.11,3,.03),body,.27,.06,0);for(const dz of [-.035,.035])strap([[.27,.23,dz],[.24,.42,dz],[.21,.55,dz*.6],[.18,.57,0]],.011);add(new THREE.PlaneGeometry(.12,.068),new THREE.MeshStandardMaterial({map:patchTex,roughness:.8}),.441,.08,0).rotation.y=Math.PI/2}
+ else{add(new RoundedBoxGeometry(.32,.25,.1,3,.03),body,.24,.1,0);add(new RoundedBoxGeometry(.33,.16,.025,3,.012),trim,.24,.16,.06).rotation.x=-.05;add(new THREE.BoxGeometry(.04,.05,.006),metal,.24,.1,.075);strap([[.11,.18,0],[.06,.4,.06],[0,.58,.04],[-.12,.56,-.02],[-.16,.4,-.12],[-.05,.22,-.1],[.11,.18,-.02]],.013)}
+ return g}
+export function anyBag(style=BAG_STYLES[(stylePick++)%BAG_STYLES.length],color){patchTex||=(()=>{const t=new THREE.TextureLoader().load('assets/naaw/logo-patch.jpg');t.colorSpace=THREE.SRGBColorSpace;return t})();return style==='backpack'?backpack(color):sideBag(style,color??BAG_COLORS[(bagPick++)%BAG_COLORS.length])}
+// Small accessories for variety.
+const frameM=new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.4,metalness:.3});
+function glasses(head){const g=new THREE.Group();for(const sx of [-1,1]){const r=new THREE.Mesh(new THREE.TorusGeometry(.019,.0035,6,16),frameM);r.position.set(sx*.039,.009,.094);g.add(r)}const b=new THREE.Mesh(new THREE.BoxGeometry(.03,.004,.004),frameM);b.position.set(0,.012,.096);g.add(b);head.add(g)}
+function cap(head,color){const m=new THREE.MeshStandardMaterial({color,roughness:.8});const c=new THREE.Mesh(new THREE.SphereGeometry(.1,18,10,0,Math.PI*2,0,Math.PI/2),m);c.position.set(0,.075,-.01);c.scale.set(1,.75,1.05);head.add(c);const v=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.01,18,1,false,-Math.PI/2,Math.PI),m);v.position.set(0,.078,.07);v.scale.set(1,1,.9);head.add(v)}
+let varietySeed=7;const vr=()=>((varietySeed=Math.imul(varietySeed,1664525)+1013904223>>>0)/4294967296);
 export const NAAW_SHOE_COLORS=[0x1e2843,0xa83a33,0x955b3c,0x4b3470,0x4a4a26,0x48352d,0x314052,0x8f7a66,0xd9cdb6,0xc08d72];
 let shoeSeed=0;
 export function blenderHuman(parent,opts,phase,height){
@@ -45,7 +60,10 @@ export function blenderHuman(parent,opts,phase,height){
  if(!hip||!head){g.removeFromParent();return null}
  const arms=[0,1].map(i=>({shoulder:find('Shoulder'+i),elbow:find('Elbow'+i)})),legs=[0,1].map(i=>({thigh:find('Thigh'+i),knee:find('Knee'+i)}));
  if(arms.some(a=>!a.shoulder||!a.elbow)||legs.some(a=>!a.thigh||!a.knee)){g.removeFromParent();return null}
- for(const [n,on] of [['LongHair',opts.hairLong],['Beard',opts.beard],['Bag',opts.bag]]){let o=find(n);if(o)o.visible=!!on}{const bag=find('Bag');if(bag&&opts.bag){bag.children.forEach(c=>c.visible=false);bag.add(backpack(opts.bagColor))}}
+ for(const [n,on] of [['LongHair',opts.hairLong],['Beard',opts.beard],['Bag',opts.bag]]){let o=find(n);if(o)o.visible=!!on}{const bag=find('Bag');const wantBag=opts.bag||vr()<.55;if(bag){bag.visible=wantBag;bag.children.forEach(c=>c.visible=false);if(wantBag)bag.add(anyBag(opts.bagStyle,opts.bagColor))}
+ // hair colour, glasses, caps and body build differ from person to person
+ const hairTint=[0x16130f,0x1f1a14,0x2d2218,0x3b2a1c,0x6d6a66,0x1a1410][Math.floor(vr()*6)];g.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach((m,i)=>{if(/hair/i.test(m.name||'')&&!m.userData.varied){const c=m.clone();c.color.setHex(hairTint);c.userData.varied=true;if(Array.isArray(o.material))o.material[i]=c;else o.material=c}})}});
+ if(vr()<.22)glasses(head);if(!opts.hairLong&&vr()<.16)cap(head,[0x8c2424,0x1f2a3a,0xe8e2d4,0x3d4a2f][Math.floor(vr()*4)]);opts.build??=.93+vr()*.18;}
  let shoeMat=null;g.traverse(o=>{if(o.isMesh){const cv=m=>{if(m.name.startsWith('Shoe tint')){shoeMat||=tintMaterial(m,opts.shoe??NAAW_SHOE_COLORS[(shoeSeed++)%NAAW_SHOE_COLORS.length],true);return shoeMat}return m};o.material=Array.isArray(o.material)?o.material.map(cv):cv(o.material)}});
  g.scale.set(height*(opts.build||1),height,height);
  return {g,hip,head,arms,legs,shoeMat:shoeMat||new THREE.MeshStandardMaterial({color:0x323432}),eyes:[find('EyeL'),find('EyeR')].filter(Boolean),mouth:find('Mouth'),phase,walk:0,opts,blender:true};
