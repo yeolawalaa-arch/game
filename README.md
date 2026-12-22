@@ -25,7 +25,7 @@ npm run serve
 
 NPCs have homes, occupations, commuting paths, meal breaks, shopping and evening destinations. The game uses the actual Mumbai clock, or an accelerated clock on request; store opening hours follow game time. Life costs, job shifts, inventory and purchases are simulated using in-game rupees.
 
-Explore NAAW Sneakers and the separate NAAW Experience Centre, three cafes, two malls and Dadar Shopping Centre. Browse modelled interiors, meet staff/customers, try sample sneakers, purchase items, and see your inventory. These are original concept designs; official NAAW brand assets and catalog have not been supplied yet. The Experience Centre links to [wearnaaaw.com](https://wearnaaaw.com/) and [@naaw_official](https://www.instagram.com/naaw_official/). No real purchases or external accounts are involved.
+Explore NAAW Sneakers and the separate NAAW Experience Centre, three cafes, two malls and Dadar Shopping Centre. Browse modelled interiors, meet staff/customers, try sample sneakers, purchase items, and see your inventory. These are original fictional interiors, featuring the official public catalog photos for 10 NAAW products and 78 product-gallery photographs. The Experience Centre links to [wearnaaw.com](https://wearnaaw.com/) and [@naaw_official](https://www.instagram.com/naaw_official/). No real purchases or external accounts are involved.
 
 ## Limitations
 
@@ -37,5 +37,10 @@ Three.js is MIT licensed (see THREE-LICENSE.txt). Game values are illustrative.
 - Original 3D Mumbai-inspired local train with Dadar / Andheri platform stops, animated doors and an in-carriage journey. Board from the Dadar marker and select a district; after the simulated railway ride the destination is reached on the compact game map.
 - Auto-rickshaws, red city bus, signal-controlled road traffic, pedestrian personal space, sequential NPC conversations and animated birds.
 - Environment-reflected PBR materials, dynamic IST lighting, simulated wet-weather mode, and optional synthesized traffic / horn / bird / train / café ambience. Weather is a game simulation, not a weather forecast. Voice uses local device speech synthesis only; human recordings are not included.
-- NAAW sample inspection in 3D: articulated stylized hands, mesh, stitching, laces and outsole; drag, zoom, examine sole and try on. These are original demonstration models, not verified official product models. The official website catalog was inaccessible while developing this release; catalog data is intentionally empty rather than substituting invented photos. See `src/sneaker.js` for the verified catalog manifest; official links remain available, without a physical address.
+- NAAW sample inspection in 3D: articulated stylized hands, mesh, stitching, laces and outsole; drag, zoom, examine sole and try on. These are original demonstration models, not verified official product models. Official product thumbnails and galleries come from wearnaaw.com; source URLs are recorded in `src/catalog.js`. The sneaker meshes are approximations, not official product scans. No physical address is displayed.
 - Responsive touch joystick, mobile render budget and static mesh instancing. The world remains a stylized browser simulation rather than a photogrammetric or full-scale digital twin.
+
+### Blender release
+- Original modular assets are generated using Blender 4.x and its Python API: `blender -b -t 2 -P scripts/build_models.py`. Packed glTF materials include albedo, tiled normal textures and roughness/metalness.
+- A spatial collision index and swept camera boom constrain third-person movement against geometry. First-person fallback, safe start/exit positions and vehicle obstacle checks are included.
+- The browser QA harness in `scripts/qa-playable.cjs` checks the GLB load, camera collision sweep, train, catalog, inspection, mobile viewport and vehicle controls. It needs Playwright and a compatible Chromium executable (the local QA environment used @sparticuz/chromium).
