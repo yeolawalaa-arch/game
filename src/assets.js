@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {loadPeople,realPerson,peopleReady} from './people.js';
 // Blender templates are authored with reusable mesh & articulated nodes. All GLBs are same-origin.
 const versions='blender-20261222-v2';
 const names=['architecture','storefronts','road-cars','road-transit','rail','people-wildlife','street-props','sneaker','interior-props'];
 const templates=new Map(),materials=new Map(),errors=[];
 export async function loadAssets(onProgress=()=>{}){
- const loader=new GLTFLoader();let done=0;
+ const loader=new GLTFLoader();let done=0;const peopleP=loadPeople().catch(e=>console.warn('people',e));
  await Promise.all(names.map(async name=>{try{const gltf=await loader.loadAsync('assets/'+name+'.glb?v='+versions);for(const root of gltf.scene.children){root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.anisotropy=4;if(o.material?.normalMap)o.material.normalMap.anisotropy=4;}});templates.set(root.name,root)}}catch(e){errors.push(name);console.error('GLB unavailable:',name,e)}finally{onProgress(++done,names.length)}}));
- return {loaded:[...templates.keys()],errors:[...errors]};
+ await peopleP;return {loaded:[...templates.keys()],errors:[...errors]};
 }
 export function assetStatus(){return {loaded:[...templates.keys()],errors:[...errors]}}
 export const hasModel=name=>templates.has(name);
@@ -65,6 +66,7 @@ let varietySeed=7;const vr=()=>((varietySeed=Math.imul(varietySeed,1664525)+1013
 export const NAAW_SHOE_COLORS=[0x1e2843,0xa83a33,0x955b3c,0x4b3470,0x4a4a26,0x48352d,0x314052,0x8f7a66,0xd9cdb6,0xc08d72];
 let shoeSeed=0;
 export function blenderHuman(parent,opts,phase,height){
+ if(peopleReady()){const p=realPerson(parent,opts,height);if(p){if((opts.bag||vr()<.55)&&p.bagAnchor)p.bagAnchor.add(anyBag(opts.bagStyle,opts.bagColor));if(vr()<.2)glasses(p.headAnchor);if(!opts.hairLong&&vr()<.14)cap(p.headAnchor,[0x8c2424,0x1f2a3a,0xe8e2d4,0x3d4a2f][Math.floor(vr()*4)]);return p}}
  const g=model('Civilian',parent,0,0,0,1,0,{'Clothing tint':opts.shirt||0x47636b,'Trouser tint':opts.pants||0x3d4748,'Skin tint':opts.skin||0xb47751});
  if(!g)return null;
  const find=n=>g.getObjectByName(n);const hip=find('Hip'),head=find('Head');

@@ -1,0 +1,6 @@
+People models (M1-M4, F1-F4)
+
+Built with tools/people/build.py from the MakeHuman base mesh, targets, rig and weights shipped in MPFB2
+(https://github.com/makehumancommunity/mpfb2). Those assets are released under CC0 1.0 Universal,
+and so are these models. Clothing, hair, brows and eye shading were made in the build script.
+Compressed with meshopt (gltf-transform).

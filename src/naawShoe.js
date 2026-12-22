@@ -46,10 +46,10 @@ export function naawPair(slug,length=.34){const g=new THREE.Group();const a=naaw
 // Put NAAW shoes on a person: replaces the plain shoe meshes on both feet.
 export function wearNaaw(h,slug){
  if(!h?.legs)return;
- for(const [k,leg] of h.legs.entries()){const knee=leg.knee;if(!knee)continue;
+ for(const [k,leg] of h.legs.entries()){const knee=leg.shoeAnchor||leg.knee;if(!knee)continue;const real=!!leg.shoeAnchor;
   if(knee.userData.naawShoe){const old=knee.userData.naawShoe,n=naawShoe(slug,.27);n.position.copy(old.position);n.scale.x*=Math.sign(old.scale.x);knee.remove(old);knee.add(n);knee.userData.naawShoe=n;continue}
   knee.traverse(o=>{if(o.isMesh&&o!==knee.userData.naawShoe){const ms=Array.isArray(o.material)?o.material:[o.material];if(ms.some(m=>/Shoe tint|EVA sole/i.test(m.name||'')))o.visible=false}});
-  const s=naawShoe(slug,.27);s.position.set(0,-.456,.044);if(k===1)s.scale.x*=-1;knee.add(s);knee.userData.naawShoe=s;
+  const s=naawShoe(slug,.27);if(real)s.position.set(0,.036,.05);else s.position.set(0,-.456,.044);if(k===1)s.scale.x*=-1;knee.add(s);knee.userData.naawShoe=s;
  }
  h.naawSlug=slug;
 }
