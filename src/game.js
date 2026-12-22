@@ -114,7 +114,7 @@ function update(dt){
  const pos=p.g.position,sidewalk=(Math.abs(Math.abs(pos.z)-9)<2.15)||(Math.abs(Math.abs(pos.x)-9)<2.15);p.g.position.y+=( (world.indoor?0:sidewalk?.24:.065)-p.g.position.y)*Math.min(1,dt*12);
  walkHuman(p,moving?currentSpeed:0,dt,!!dialog);
  stepDetail(world,dt,animTime,state?.time??720,p.g.position);ambience.step(dt,world,p.g.position,ride);
- updateNPCs(dt);for(let n of world.npcs)if(!n.indoor&&n.g.visible&&n!==dialog?.npc&&n.g.position.distanceToSquared(p.g.position)>(phone?29:42)**2)n.g.visible=false;
+ updateNPCs(dt);for(let n of world.npcs)if(!n.indoor&&n.g.visible&&n!==dialog?.npc&&n.g.position.distanceToSquared(p.g.position)>(phone?50:80)**2)n.g.visible=false;
  if(started){if(state.clockMode==='live'){syncLive()}else{dynamicClock+=dt*1.5;if(dynamicClock>=1){advance(Math.floor(dynamicClock));dynamicClock%=1;}}lastSave+=dt;if(lastSave>5){lastSave=0;persist()}if(!paused&&!dialog&&!inspecting&&!ride)checkNear();}
  let target=p.g.position;
  if(!ride||ride.phase==='waiting')cameraRig(world,camera,yaw,pitch,view,driving,dt,boom);stepCrashFx(dt);
