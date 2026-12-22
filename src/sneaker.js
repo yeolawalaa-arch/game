@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {model} from './assets.js';
+import {naawShoe} from './naawShoe.js';
 export {catalog} from './catalog.js';
 // Original unbranded demonstration geometry. A real catalog requires verified imagery / assets.
 
@@ -41,6 +42,6 @@ export function sneaker(color=0xe0d8c7,scale=1,detailed=true){const glb=model('C
 // Palm and joints wrap underneath the object rather than intersecting its upper.
 function hand(parent,side){const g=new THREE.Group();parent.add(g);g.position.set(side*.17,-.14,.04);g.rotation.z=side*.35;ellipsoid(g,skin,0,0,0,.070,.045,.109);ellipsoid(g,skin,side*.016,-.13,.05,.055,.17,.058);for(let i=0;i<4;i++){let z=-.075+i*.042;let curve=[[0,.008,z],[-side*.064,.013,z],[-side*.101,.046,z],[-side*.088,.091,z]];tube(g,curve,.017,skin,12);ellipsoid(g,nail,-side*.084,.093,z,.015,.009,.013)}tube(g,[[side*.02,.01,-.059],[side*.035,.048,-.118],[-side*.02,.101,-.122],[-side*.054,.109,-.09]],.023,skin,14);return g}
 export function makeInspection(env){const scene=new THREE.Scene();scene.background=new THREE.Color(0x252a28);scene.environment=env;scene.environmentIntensity=.35;scene.add(new THREE.HemisphereLight(0xe4edf6,0x817367,1.1));const key=new THREE.DirectionalLight(0xffebd5,2.0);key.position.set(3,5,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-2;key.shadow.camera.right=2;key.shadow.camera.top=2;key.shadow.camera.bottom=-2;scene.add(key);const rim=new THREE.DirectionalLight(0xb8d7ff,.95);rim.position.set(-3,2,-3);scene.add(rim);const holder=new THREE.Group();scene.add(holder);let product=null;const hands=new THREE.Group();holder.add(hands);hand(hands,-1);hand(hands,1);const camera=new THREE.PerspectiveCamera(35,1,.01,10);let zoom=1.95,rx=.18,ry=-.72,drag=null,lift=0;
- function set(color){if(product){if(!product.userData.assetName)product.traverse(o=>{if(o.isMesh)o.geometry.dispose()});holder.remove(product)}product=sneaker(color,1,true);holder.add(product);lift=0;rx=.18;ry=-.72;zoom=1.95;hands.visible=true;}
+ function set(color,slug){if(product){if(!product.userData.assetName&&!product.userData.naaw)product.traverse(o=>{if(o.isMesh)o.geometry.dispose()});holder.remove(product)}if(slug){product=new THREE.Group();const s=naawShoe(slug,.82);s.position.y=-.02;product.add(s);product.userData.naaw=slug}else product=sneaker(color,1,true);holder.add(product);lift=0;rx=.18;ry=-.72;zoom=1.95;hands.visible=true;}
  return {scene,camera,set,rotate(dx,dy){ry+=dx*.009;rx=Math.max(-2.8,Math.min(2.8,rx+dy*.009))},zoom(value){zoom=Math.max(.78,Math.min(2.8,value));return zoom},getZoom(){return zoom},sole(){rx=2.45;ry=-.6;hands.visible=false},grip(){rx=.18;ry=-.72;hands.visible=true},step(dt,w,h){lift=Math.min(1,lift+dt*2.5);holder.rotation.set(rx,ry,0);holder.position.y=(1-lift)*-.37;camera.aspect=w/h;camera.updateProjectionMatrix();camera.position.set(0,.24,zoom);camera.lookAt(0,.08,0)}};
 }

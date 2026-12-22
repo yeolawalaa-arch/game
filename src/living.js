@@ -101,7 +101,7 @@ function buildInterior(scene,world,s,i){
  // Store NPCs are parented in scene coordinates, not the room group, so dialogue positioning stays accurate.
  scene.attach(staff.g);npc.g.visible=false;world.npcs.push(npc);s.room.staff=npc;
  if(s.type==='shoe'||s.type==='experience'){let shelfK=0;
-  for(let side of [-1,1])for(let zz=-d*.34;zz<d*.35;zz+=3.5){let sh=shelf(g,side*(w/2-1),zz,2.9,2.45,.62,Math.PI/2);for(let y of [.38,.95,1.52,2.08])for(let x of [-.93,0,.93]){const it=s.items[(shelfK++)%s.items.length];if(it[3]){const o=naawShoe(it[3],.6);o.rotation.y=Math.PI/2+.32;o.position.set(x,y+.045,0);sh.add(o)}else shoe(sh,x,y+.04,0,it[2],Math.PI*.5,.85)}addRect(r.rects,cx+side*(w/2-1),cz+zz,.75,3.0)}
+  for(let side of [-1,1])for(let zz=-d*.34;zz<d*.35;zz+=3.5){let sh=shelf(g,side*(w/2-1),zz,2.9,2.45,.62,Math.PI/2);for(let y of [.38,.95,1.52,2.08])for(let x of [-.93,0,.93]){const it=s.items[(shelfK++)%s.items.length];if(it[3]){const o=naawShoe(it[3],.6);o.rotation.y=Math.PI/2+.32;o.position.set(x,y+.012,0);sh.add(o)}else shoe(sh,x,y+.04,0,it[2],Math.PI*.5,.85)}addRect(r.rects,cx+side*(w/2-1),cz+zz,.75,3.0)}
   for(let x of [-2.7,2.7]){mesh(g,rounded,theme,x,.61,0,2.6,1.22,2.2);box(g,cream,x,1.25,0,2.7,.08,2.3);if(s.items[0][3]){for(const [k,dx,ry] of [[x<0?0:2,-.62,.5],[x<0?1:3,.55,-.7]]){const pr=naawPair(s.items[k][3],.5);pr.position.set(x+dx,1.29,0);pr.rotation.y=ry;g.add(pr)}}else{shoe(g,x-.62,1.29,0,s.items[0][2],.2,1.45);shoe(g,x+.52,1.29,0,s.items[1][2],-.3,1.45);}addRect(r.rects,cx+x,cz,2.8,2.4);}
   if(s.type==='experience'){
    mesh(g,rounded,cream,-3.5,.4,-4.5,3.7,.8,1.2);box(g,dark,-3.5,.77,-5.05,3.7,.42,.18);addRect(r.rects,cx-3.5,cz-4.5,3.8,1.3);
