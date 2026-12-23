@@ -116,7 +116,7 @@ export function walkHuman(person,speed,dt,talking=false){
  // counter-swinging arms with relaxed elbows, double vertical bob, forward lean when running,
  // breathing and weight shift when idle, and a real handshake when greeting.
  const target=Math.min(1.35,speed/2.1);person.walk+=(target-person.walk)*Math.min(1,dt*7);const w=Math.min(1,person.walk),run=Math.max(0,person.walk-1)/.35;
- person.phase+=dt*(speed>.05?3.0+speed*2.2:1.6);person.idle=(person.idle||0)+dt;const ph=person.phase;
+ {const amp=Math.max(.14,(.48+.22*run)*w),stride=4*.86*Math.sin(amp)*(person.g.scale.y||1);person.phase+=dt*(speed>.05?Math.min(16,Math.max(2.2,Math.PI*2*speed/stride)):1.6)}person.idle=(person.idle||0)+dt;const ph=person.phase;
  for(let i=0;i<2;i++){const s=i?-1:1,f=ph+(i?Math.PI:0),sw=Math.sin(f);
   person.legs[i].thigh.rotation.x=sw*(.48+.22*run)*w-.04*run;
   person.legs[i].knee.rotation.x=w*(.08+(.62+.5*run)*Math.max(0,Math.sin(f-1.2)))+(1-w)*.03;
