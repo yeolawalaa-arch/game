@@ -6,12 +6,12 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 // CC0 MakeHuman base mesh (MPFB2) in Blender and skinned to a game skeleton. The game keeps animating the
 // same simple joints as before (hip, head, thighs, knees, shoulders, elbows); each frame those joint
 // rotations are copied onto the real skeleton, so every walk, run, handshake and rider pose carries over.
-const VERSION='people-20261224-4';
+const VERSION='people-20261224-5';
 const MALE=['M1','M2','M3','M4'],FEMALE=['F1','F2','F3','F4'];
 const templates=new Map();
 export async function loadPeople(){
  const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
- await Promise.all([...MALE,...FEMALE].map(async id=>{try{const g=await loader.loadAsync('assets/people/'+id+'.glb?v='+VERSION);const root=g.scene.getObjectByName('Person_'+id)||g.scene;templates.set(id,prepare(root,id))}catch(e){console.warn('person',id,e)}}));
+ await Promise.all([...MALE,...FEMALE].map(async id=>{try{const g=await loader.loadAsync('assets/people-v5/'+id+'.glb?v='+VERSION);const root=g.scene.getObjectByName('Person_'+id)||g.scene;templates.set(id,prepare(root,id))}catch(e){console.warn('person',id,e)}}));
  return templates.size;
 }
 export const peopleReady=()=>templates.size>0;

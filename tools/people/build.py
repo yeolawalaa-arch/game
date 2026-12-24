@@ -7,7 +7,7 @@ import bpy
 
 OUT = sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '/home/claude/humans/people-hd.glb'
 ONLY = sys.argv[sys.argv.index('--')+2] if '--' in sys.argv and len(sys.argv) > sys.argv.index('--')+2 else None
-DECIMATE = float(os.environ.get('DECIMATE', '0.4'))
+DECIMATE = float(os.environ.get('DECIMATE', '0.28'))
 
 # name, gender, age, weight, muscle, height, (african, asian, caucasian), outfit, hair, extras
 PEOPLE = [
@@ -306,21 +306,47 @@ def build(spec):
     # Lighter meshes for a city full of people
     # keep the face and hands detailed; thin out the rest of the body
     names = {g.index: g.name for g in h.vertex_groups}
+    HANDS = ('hand_', 'thumb_', 'index_', 'middle_', 'ring_', 'pinky_')
     keep = [v.index for v in h.data.vertices if any(names[e.group] in ('head', 'neck_01') and e.weight > .5 for e in v.groups)]
-    pg = h.vertex_groups.new(name='protect'); pg.add(keep, 1.0, 'REPLACE')
+    handv = [v.index for v in h.data.vertices if v.index not in set(keep) and any(names[e.group].startswith(HANDS) and e.weight > .5 for e in v.groups)]
+    pg = h.vertex_groups.new(name='protect'); pg.add(keep, 1.0, 'REPLACE'); pg.add(handv, .55, 'REPLACE')
+    # The protected face and hands keep all their detail, so the overall ratio must leave room for them;
+    # a flat ratio made Blender collapse the arms and feet away entirely (people had no arms).
+    nk, nall = len(keep), len(h.data.vertices)
+    nh = len(handv); body_ratio = min(1.0, (nk + .45 * nh + DECIMATE * (nall - nk - nh)) / max(1, nall))
+    print('DECIMATE body', nall, 'protected', nk, 'ratio', round(body_ratio, 3))
     for o in [h] + [parts[k] for k in ('shirt', 'pants', 'skirt') if k in parts]:
         activate(o); dm = o.modifiers.new('Dec', 'DECIMATE'); dm.ratio = DECIMATE
-        if o == h: dm.vertex_group = 'protect'; dm.invert_vertex_group = True; dm.vertex_group_factor = 1.0
+        if o == h: dm.ratio = body_ratio; dm.vertex_group = 'protect'; dm.invert_vertex_group = True; dm.vertex_group_factor = 1.0
         bpy.ops.object.modifier_move_to_index(modifier='Dec', index=0); bpy.ops.object.modifier_apply(modifier='Dec')
     h.vertex_groups.remove(h.vertex_groups['protect'])
-    for k, th in (('shirt', .0035), ('pants', .0035), ('skirt', .003), ('hair', .004)):
+    for k, th in (() if os.environ.get('SOLID','0')=='0' else (('shirt', .0035), ('pants', .0035), ('skirt', .003), ('hair', .004))):
         if k in parts:
             o = parts[k]; activate(o); sm = o.modifiers.new('Sol', 'SOLIDIFY'); sm.thickness = th; sm.offset = -1; sm.use_rim = True
             bpy.ops.object.modifier_move_to_index(modifier='Sol', index=0); bpy.ops.object.modifier_apply(modifier='Sol')
     for o in [h] + list(parts.values()):
         activate(o); bpy.ops.object.shade_smooth()
         o.parent = rig
-    return rig, h, parts
+    # One mesh, one material per person: each face carries its part (skin, lips, shirt...) in a second UV
+    # channel so the game can colour every part in a single draw call.
+    PART = {'Skin': 0, 'Lips': 1, 'Nails': 2, 'Shirt': 3, 'Pants': 4, 'Hair': 5, 'Brows': 6, 'EyeWhite': 7, 'Iris': 8, 'Pupil': 9}
+    objs = [h] + list(parts.values())
+    for o in objs:
+        me = o.data
+        while len(me.uv_layers) < 1: me.uv_layers.new(name='UVMap')
+        pl = me.uv_layers.new(name='Part')
+        for poly in me.polygons:
+            mn = me.materials[poly.material_index].name.split('.')[0] if me.materials else 'Skin'
+            v = (PART.get(mn, 0) + .5) / 16
+            for li in poly.loop_indices: pl.data[li].uv = (v, .5)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = h
+    bpy.ops.object.join()
+    h.name = name + '_Person'; h.data.name = h.name
+    h.data.materials.clear(); h.data.materials.append(mat('Person', (1, 1, 1), .6))
+    for poly in h.data.polygons: poly.material_index = 0
+    return rig, h, {}
 
 if __name__ == '__main__':
     rigs = []
