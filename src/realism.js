@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {model,vehicleModel,spinWheels,hasModel} from './assets.js';
 import {prepareCollision} from './collision.js';
 import {mat,std,mesh,box,ball,cyl,sign,rounded,rail,glass,darkGlass,white,cement,roughTexture,spots} from './world.js';
@@ -164,3 +165,18 @@ export function stepDetail(world,dt,seconds,time,player){stepRail(world.rail,dt)
   for(let k=0;k<2;k++)if(b.wings[k])b.wings[k].rotation.z=(k?1:-1)*flap*.75}
  let mode=world.weather.mode,raining=mode==='rain'||(mode==='auto'&&Math.floor(seconds/75)%4===2);world.weather.wet+=(Number(raining)-world.weather.wet)*Math.min(1,dt*.65);for(let road of world.roadSurfaces){road.roughness=.77-world.weather.wet*.45;road.metalness=world.weather.wet*.17}let rain=world.rain;rain.visible=world.weather.wet>.1&&!world.indoor;rain.material.opacity=world.weather.wet*.38;if(rain.visible){rain.position.set(player.x,.18,player.z);let p=rain.geometry.attributes.position;for(let i=0;i<p.count;i+=2){let y=p.getY(i)-dt*11;if(y<0)y+=15;p.setY(i,y);p.setY(i+1,y+.48)}p.needsUpdate=true}
 }
+// Monsoon gear: when it rains, people on the street open umbrellas or wear raincoats (and the player opens one too).
+const GEAR_COLS=[0x1f2733,0x6b1f2a,0x24476b,0x2d5a3c,0x5a3e6b,0xb8862b];const COAT_COLS=[0xd9b23a,0x2c4f7c,0x9b2f2f,0x3f6b4a];
+let gearGeo=null;
+function umbrellaGeo(){if(gearGeo)return gearGeo;const parts=[];const can=new THREE.ConeGeometry(.6,.26,10,1,true);can.translate(0,.13,0);parts.push([can,0]);const tip=new THREE.CylinderGeometry(.012,.012,.12,5);tip.translate(0,.32,0);parts.push([tip,1]);const shaft=new THREE.CylinderGeometry(.012,.012,1.02,5);shaft.translate(0,-.48,0);parts.push([shaft,1]);const handle=new THREE.TorusGeometry(.045,.012,5,8,Math.PI);handle.rotateZ(Math.PI);handle.translate(.045,-.99,0);parts.push([handle,1]);
+ const coat=new THREE.CylinderGeometry(.2,.34,.98,12,1,true);const hood=new THREE.SphereGeometry(.15,10,6,0,Math.PI*2,0,Math.PI*.55);hood.translate(0,.62,-.03);
+ const mk=list=>{const gs=list.map(([g,k])=>{g=g.toNonIndexed();const n=g.attributes.position.count,c=new Float32Array(n);c.fill(k);g.setAttribute('shade',new THREE.BufferAttribute(c,1));g.deleteAttribute('uv');return g});return mergeGeometries(gs)};
+ gearGeo={umb:mk(parts),coat:mk([[coat,0],[hood,0]])};return gearGeo}
+const gearMat=new Map();function gearMaterial(col,dark=0x222222){const k=col+':'+dark;if(!gearMat.has(k)){const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.55,side:THREE.DoubleSide});const a=new THREE.Color(col),b=new THREE.Color(dark);m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float shade;varying float vShade;').replace('#include <begin_vertex>','#include <begin_vertex>\nvShade=shade;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShade;uniform vec3 gA;uniform vec3 gB;').replace('vec4 diffuseColor = vec4( diffuse, opacity );','vec4 diffuseColor = vec4( mix(gA,gB,vShade), opacity );');sh.uniforms.gA={value:a};sh.uniforms.gB={value:b}};m.customProgramCacheKey=()=>'mumbai-gear';gearMat.set(k,m)}return gearMat.get(k)}
+function gearFor(person,i,isPlayer){if(person.gear!==undefined)return person.gear;const G=umbrellaGeo();const style=isPlayer?'umb':(i%5===4?'none':i%3===0?'coat':'umb');let mesh=null;
+ if(style==='umb'){mesh=new THREE.Mesh(G.umb,gearMaterial(GEAR_COLS[i%GEAR_COLS.length]));mesh.position.set(-.13,2.02,.16);mesh.rotation.set(-.12,0,.1)}
+ else if(style==='coat'){mesh=new THREE.Mesh(G.coat,gearMaterial(COAT_COLS[i%COAT_COLS.length]));mesh.position.set(0,1.08,0);mesh.scale.set(1.05,1,.82)}
+ if(mesh){mesh.userData.noCollider=true;mesh.castShadow=false;mesh.visible=false;person.g.add(mesh)}person.gear=mesh?{mesh,style}:null;return person.gear}
+export function rainGear(world,player,driving){const wet=world.weather?.wet||0,on=wet>.35&&!world.indoor;const list=[...world.npcs.map((n,i)=>[n,i,false]),[world.player,7,true]];
+ for(const [n,i,isP] of list){if(!n.g)continue;if(!on&&!n.gear)continue;if(!isP&&(n.indoor||!n.g.visible)){if(n.gear)n.gear.mesh.visible=false;continue}const g=gearFor(n,i,isP);if(!g)continue;const show=on&&!(isP&&driving)&&!(n.seated);g.mesh.visible=show;
+  if(show&&g.style==='umb'&&n.arms?.[0]){const a=n.arms[0];a.shoulder.rotation.x=-.42;a.shoulder.rotation.z=.08;if(a.elbow)a.elbow.rotation.x=-1.55}}}

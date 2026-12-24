@@ -108,6 +108,9 @@ const routineProfiles=[
  ['Anita Tai','poorHome','chai',6,15,'bazaarCentre','park'],['Rafiq','poorHome','poorWork',8,18,'coffee2','bazaarCentre'],['Meera','luxHome','luxWork',9,18,'coffee1','naawExperience'],['Vikram','midHome','station',8,17,'coffee2','mall1'],['Kabir','poorHome','poorWork',9,17,'chai','mall2'],['Neha','midHome','midWork',9,18,'coffee3','naawSneakers'],['Sameer','poorHome','poorWork',8,16,'coffee2','bazaarCentre'],['Pooja','luxHome','luxWork',10,18,'coffee1','naawExperience'],['Aarav','luxHome','luxWork',9,17,'coffee1','mall2'],['Sana','midHome','station',8,15,'coffee3','naawSneakers'],['Deepak','poorHome','station',7,19,'chai','mall1'],['Reena','midHome','midWork',10,19,'coffee3','mall1'],['Ishaan','poorHome','poorWork',8,17,'coffee2','bazaarCentre'],['Arjun','midHome','midWork',9,18,'coffee3','mall1'],['Farah','midHome','station',8,15,'coffee2','naawExperience']
 ];
 const extraNames=['Nikhil','Priya','Omkar','Mansi','Zain','Tara','Sahil','Nisha','Aman','Ira','Yusuf','Simran','Jay','Avni','Rohan','Zara'];
+// Girls' names get a woman's body and voice, boys' names a man's.
+const FEMALE_NAMES=new Set(['Priya','Mansi','Tara','Nisha','Ira','Simran','Avni','Zara','Isha','Anika','Riya','Aisha','Ananya','Mira','Zoya','Anita Tai','Meera','Neha','Pooja','Sana','Reena','Farah']);
+export const isFemaleName=n=>FEMALE_NAMES.has(n)||FEMALE_NAMES.has(String(n).split(' ')[0]);
 const activityLabels={home:'At home',commute:'On the way to work',breakfast:'Getting breakfast',work:'Working',lunch:'Lunch break',shopping:'Visiting shops',evening:'Evening walk',return:'Heading home'};
 const lookup=id=>spots.find(s=>s.id===id);
 function routine(n,time){
@@ -150,7 +153,7 @@ function buildInterior(scene,world,s,i){
  addRect(r.rects,cx+counterX,cz+counterZ,3.8,1.3);
  indoorMark(g,r.points,s.id+'-counter','Checkout','Browse items or buy with game cash',counterX,counterZ-1.9,'counter');
  indoorMark(g,r.points,s.id+'-exit','Exit to street','Return to the neighbourhood',0,entrance+1.1,'exit');
- const staff=human(g,{shirt:s.type==='experience'?0x24352d:0x708379,pants:0x3c403c,skin:0xb47c57,hairLong:true,height:1.03});staff.g.position.set(counterX,0,counterZ+1.15);staff.g.rotation.y=Math.PI;const npc={...staff,name:s.staff,role:s.type==='cafe'?'Barista':s.type==='experience'?'NAAW experience guide':s.type==='shoe'?'NAAW sneaker specialist':'Retail associate',id:s.id+'-staff',indoor:s.id,baseX:cx+counterX,baseZ:cz+counterZ+1.15,seed:100+i,say:'',sayUntil:0,local:true,activity:'Assisting customers'};
+ const staff=human(g,{shirt:s.type==='experience'?0x24352d:0x708379,pants:0x3c403c,skin:0xb47c57,hairLong:isFemaleName(s.staff),height:1.03});staff.g.position.set(counterX,0,counterZ+1.15);staff.g.rotation.y=Math.PI;const npc={...staff,name:s.staff,role:s.type==='cafe'?'Barista':s.type==='experience'?'NAAW experience guide':s.type==='shoe'?'NAAW sneaker specialist':'Retail associate',id:s.id+'-staff',indoor:s.id,baseX:cx+counterX,baseZ:cz+counterZ+1.15,seed:100+i,say:'',sayUntil:0,local:true,activity:'Assisting customers'};
  // Store NPCs are parented in scene coordinates, not the room group, so dialogue positioning stays accurate.
  scene.attach(staff.g);npc.g.visible=false;world.npcs.push(npc);s.room.staff=npc;
  if(s.type==='shoe'||s.type==='experience'){let shelfK=0;
@@ -179,7 +182,7 @@ function buildInterior(scene,world,s,i){
   for(let z of [-3,4]){if(!model('MallPlanter',g,0,0,z)){mesh(g,rounded,cream,0,.48,z,3.4,.96,2.1);cyl(g,mat(0x55764d),0,1.35,z,.44,.8);ball(g,leafMats[0],0,1.80,z,.68,.65,.68);}addRect(r.rects,cx,cz+z,3.5,2.2);}
   indoorMark(g,r.points,s.id+'-browse','Shopping aisle','Browse shops and products',0,-5,'browse');
  }
- for(let j=0;j<(s.type==='mall'?5:3);j++){let q=human(scene,{shirt:[0x9f9278,0x4c7772,0x9e6d68,0x6582a2,0xbca786][j],pants:0x39423f,skin:[0xa76b46,0xb9815c,0xc18b63][j%3],hairLong:j%2===0,build:.95});let x=cx+(j%2?1.65:-1.65),z=cz-d/2+3+j*2.2;q.g.position.set(x,0,z);q.g.visible=false;let shopper={...q,name:['Isha','Ved','Anika','Nirav','Rohan'][j],role:'Customer',id:s.id+'-customer'+j,indoor:s.id,baseX:x,baseZ:z,seed:150+j,activity:'Browsing',say:'',sayUntil:0,local:true,walkDir:j%2?1:-1};world.npcs.push(shopper);r.shoppers.push(shopper)}
+ for(let j=0;j<(s.type==='mall'?5:3);j++){let q=human(scene,{shirt:[0x9f9278,0x4c7772,0x9e6d68,0x6582a2,0xbca786][j],pants:0x39423f,skin:[0xa76b46,0xb9815c,0xc18b63][j%3],hairLong:j%2===0,build:.95});let x=cx+(j%2?1.65:-1.65),z=cz-d/2+3+j*2.2;q.g.position.set(x,0,z);q.g.visible=false;let shopper={...q,name:['Isha','Ved','Anika','Nirav','Riya'][j],role:'Customer',id:s.id+'-customer'+j,indoor:s.id,baseX:x,baseZ:z,seed:150+j,activity:'Browsing',say:'',sayUntil:0,local:true,walkDir:j%2?1:-1};world.npcs.push(shopper);r.shoppers.push(shopper)}
  // Local coordinates -> global coordinates for markers.
  r.points.forEach(p=>{p.x+=cx;p.z+=cz;p.store=s.id});
  r.enter={x:cx,z:cz-d/2+2.4};r.exit={x:cx,z:cz-d/2+1.1};
@@ -205,7 +208,7 @@ export function extendWorld(scene,world){
  }
  // Give each outdoor civilian a home, workplace, and clock-driven routine.
  world.npcs.filter(n=>!n.indoor).forEach((n,i)=>{const p=routineProfiles[i];n.profile=p?[p[1],p[2],p[3],p[4],p[5],p[6]]:[homeList[i%3],'poorWork',8,17,'coffee2','mall1'];n.activity='Out and about';n.path=[];n.targetId=null;n.idle=0;});
- for(let i=0;i<extraNames.length;i++){let h=homeList[i%3],home=lookup(h),p=human(city,{shirt:[0x987f5c,0x657b90,0x718268,0x9e7068,0x8a8d87][i%5],pants:[0x45535a,0x393e43,0x716657][i%3],skin:[0xa36a4d,0xb4805a,0xc38b68,0x946344][i%4],hairLong:i%3===1,bag:i%4===0,height:.95+(i%4)*.033});const x=home.x+(i%5-2)*1.2,z=home.z+(home.z>0?-1:1)*.6;p.g.position.set(x,.24,z);world.npcs.push({...p,id:'living-'+i,name:extraNames[i],role:['Student','Retail assistant','Office worker','Designer','Resident'][i%5],profile:[h,['station','poorWork','midWork','luxWork'][i%4],8+i%3,15+i%5,['coffee1','coffee2','coffee3'][i%3],['naawExperience','naawSneakers','mall1','mall2','bazaarCentre'][i%5]],baseX:x,baseZ:z,seed:30+i,activity:'Out and about',path:[],targetId:null,say:'',sayUntil:0,idle:0});}
+ for(let i=0;i<extraNames.length;i++){let h=homeList[i%3],home=lookup(h),p=human(city,{shirt:[0x987f5c,0x657b90,0x718268,0x9e7068,0x8a8d87][i%5],pants:[0x45535a,0x393e43,0x716657][i%3],skin:[0xa36a4d,0xb4805a,0xc38b68,0x946344][i%4],hairLong:isFemaleName(extraNames[i]),bag:i%4===0,height:.95+(i%4)*.033});const x=home.x+(i%5-2)*1.2,z=home.z+(home.z>0?-1:1)*.6;p.g.position.set(x,.24,z);world.npcs.push({...p,id:'living-'+i,name:extraNames[i],role:['Student','Retail assistant','Office worker','Designer','Resident'][i%5],profile:[h,['station','poorWork','midWork','luxWork'][i%4],8+i%3,15+i%5,['coffee1','coffee2','coffee3'][i%3],['naawExperience','naawSneakers','mall1','mall2','bazaarCentre'][i%5]],baseX:x,baseZ:z,seed:30+i,activity:'Out and about',path:[],targetId:null,say:'',sayUntil:0,idle:0});}
  ['luxHome','midHome','poorHome'].forEach((id,i)=>{const sp=spots.find(x=>x.id===id);if(sp)stores.push(buildHome(scene,world,sp,i))});
  world.stores=stores;world.vehicles=vehicles;world.indoor=null;return world;
 }

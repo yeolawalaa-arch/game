@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {loadAssets,assetStatus,spinWheels} from './assets.js';
 import {cameraRig,standClear,safeSpawn,driveClear,activeGrid,solveBoom,checkCamera,overlapDepth} from './collision.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {enhanceWorld,stepDetail} from './realism.js';
+import {rainGear,enhanceWorld,stepDetail} from './realism.js';
 import {makeInspection,catalog} from './sneaker.js';
 import {makeAudio} from './audio.js';
 import {wearNaaw} from './naawShoe.js';
@@ -127,7 +127,7 @@ function update(dt){
  const pos=p.g.position,sidewalk=(Math.abs(Math.abs(pos.z)-9)<2.15)||(Math.abs(Math.abs(pos.x)-9)<2.15);baseY+=((world.indoor?0:sidewalk?.24:.065)-baseY)*Math.min(1,dt*12);if(jumpY>0||jumpV>0){jumpY+=jumpV*dt;jumpV-=9.8*dt;if(jumpY<=0){jumpY=0;jumpV=0}}p.g.position.y=baseY+jumpY;
  walkHuman(p,moving?currentSpeed:0,dt,!!dialog);if(jumpY>0){const t=Math.min(1,jumpY*4);p.legs.forEach((l,i)=>{l.thigh.rotation.x=-.55*t+(i?.15:-.1);l.knee.rotation.x=.9*t});p.arms.forEach(a=>{a.shoulder.rotation.x=-.6*t;a.shoulder.rotation.z*=1+t})}
  stepDetail(world,dt,animTime,state?.time??720,p.g.position);ambience.step(dt,world,p.g.position,ride);
- updateNPCs(dt);for(let n of world.npcs)if(!n.indoor&&n.g.visible&&n!==dialog?.npc&&n.g.position.distanceToSquared(p.g.position)>(phone?45:62)**2)n.g.visible=false;if(!world.indoor)for(const v of world.vehicles)if(v!==driving)v.g.visible=v.g.position.distanceToSquared(p.g.position)<4900;
+ updateNPCs(dt);rainGear(world,p.g.position,driving);for(let n of world.npcs)if(!n.indoor&&n.g.visible&&n!==dialog?.npc&&n.g.position.distanceToSquared(p.g.position)>(phone?45:62)**2)n.g.visible=false;if(!world.indoor)for(const v of world.vehicles)if(v!==driving)v.g.visible=v.g.position.distanceToSquared(p.g.position)<4900;
  if(started){if(state.clockMode==='live'){syncLive()}else{dynamicClock+=dt*1.5;if(dynamicClock>=1){advance(Math.floor(dynamicClock));dynamicClock%=1;}}lastSave+=dt;if(lastSave>5){lastSave=0;persist()}if(!paused&&!dialog&&!inspecting&&!ride)checkNear();}
  let target=p.g.position;
  if(!ride||ride.phase==='waiting')cameraRig(world,camera,yaw,pitch,view,driving,dt,boom);if(driving&&driving.bike){const P=world.player;P.g.visible=true;P.g.position.set(driving.g.position.x+Math.sin(driving.heading)*-.15,.33,driving.g.position.z+Math.cos(driving.heading)*-.15);P.g.rotation.y=driving.heading;P.legs.forEach(l=>{l.thigh.rotation.x=-1.25;l.knee.rotation.x=1.25});P.arms.forEach(a=>{a.shoulder.rotation.x=-1.05;a.elbow.rotation.x=-.35})}
