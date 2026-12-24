@@ -16,3 +16,8 @@ export function mergeGroup(root,skip=()=>false){const list=[];const visit=o=>{if
  mergeInto(root,list,o=>o.material.uuid+':'+o.castShadow+':'+o.receiveShadow);return root}
 export function mergeSectors(root,exclude,size=32){const list=[];const visit=o=>{if(exclude.has(o)||o.visible===false)return;if(mergeable(o))list.push(o);for(const c of o.children)visit(c)};visit(root);
  root.updateMatrixWorld(true);const v=new THREE.Vector3();return mergeInto(root,list,o=>{o.getWorldPosition(v);return Math.floor(v.x/size)+','+Math.floor(v.z/size)+':'+o.material.uuid+':'+o.castShadow+':'+o.receiveShadow})}
+// Share one material between all meshes that look the same, so they can be merged into one draw call.
+export function dedupeMaterials(root,exclude=new Set(),keep=new Set()){const canon=new Map();let n=0;
+ const key=m=>[m.type,m.color?.getHexString(),m.roughness,m.metalness,m.map?.uuid,m.normalMap?.uuid,m.bumpMap?.uuid,m.bumpScale,m.emissive?.getHexString(),m.emissiveIntensity,m.emissiveMap?.uuid,m.transparent,m.opacity,m.side,m.vertexColors,m.alphaTest,m.alphaMap?.uuid,m.roughnessMap?.uuid,m.depthWrite,m.flatShading,m.clearcoat,m.transmission].join('|');
+ const fix=m=>{if(!m||keep.has(m)||m.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile)return m;const k=key(m);const c=canon.get(k);if(c){if(c!==m)n++;return c}canon.set(k,m);return m};
+ const visit=o=>{if(exclude.has(o))return;if(o.isMesh&&!o.isSkinnedMesh)o.material=Array.isArray(o.material)?o.material.map(fix):fix(o.material);for(const c of o.children)visit(c)};visit(root);return n}

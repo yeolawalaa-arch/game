@@ -6,7 +6,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 // CC0 MakeHuman base mesh (MPFB2) in Blender and skinned to a game skeleton. The game keeps animating the
 // same simple joints as before (hip, head, thighs, knees, shoulders, elbows); each frame those joint
 // rotations are copied onto the real skeleton, so every walk, run, handshake and rider pose carries over.
-const VERSION='people-20261223-3';
+const VERSION='people-20261224-4';
 const MALE=['M1','M2','M3','M4'],FEMALE=['F1','F2','F3','F4'];
 const templates=new Map();
 export async function loadPeople(){
@@ -31,7 +31,7 @@ function prepare(root,id){
 // shirt, trousers, hair, brows, eye white, iris, pupil) and the shader picks that part's colour and finish.
 const ROUGH=[.52,.34,.24,.9,.86,.5,.6,.14,.2,.1];
 function personMaterial(pal){
- const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:0});const cols=pal.map(h=>new THREE.Color(h));
+ const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:0,side:THREE.DoubleSide});const cols=pal.map(h=>new THREE.Color(h));
  m.onBeforeCompile=sh=>{sh.uniforms.uPal={value:cols};sh.uniforms.uRgh={value:ROUGH};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float part;\nvarying float vPart;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPart=part;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uPal[10];\nuniform float uRgh[10];\nvarying float vPart;').replace('#include <color_fragment>','#include <color_fragment>\nint pid=int(vPart+.5);vec3 pc=uPal[0];float pr=uRgh[0];for(int i=0;i<10;i++){if(i==pid){pc=uPal[i];pr=uRgh[i];}}diffuseColor.rgb*=pc;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=pr;')};
