@@ -37,6 +37,48 @@ function naawWindow(parent,items,x,z,rot){const g=new THREE.Group();g.position.s
  const logo=photoPlane(g,'assets/naaw/logo-red.png',0,1.85,-.30,.7,.7*429/853,0,true,.2);
  return g}
 
+// ---------- Building lobby with a working lift (stairs in the chawl) ----------
+const FLOORS={luxHome:18,midHome:7,poorHome:2};
+function floorTexture(){const c=document.createElement('canvas');c.width=128;c.height=64;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.draw=(txt,arrow)=>{const x=c.getContext('2d');x.fillStyle='#0b0b0b';x.fillRect(0,0,128,64);x.fillStyle='#ff6a3d';x.font='bold 40px monospace';x.textAlign='center';x.textBaseline='middle';x.fillText((arrow||'')+txt,64,34);t.needsUpdate=true};t.draw('G');return t}
+function buildLobby(scene,world,spot,i){
+ const lift=spot.path!=='poor',w=12,d=10,floor=FLOORS[spot.id]||3;
+ const L={id:'lobby-'+spot.id,lobbyOf:spot.id,x:spot.x,z:spot.z,label:spot.label+' · '+(lift?'Lobby':'Seedhi'),sub:'Building',kind:'lobbyRoom',type:'lobby',district:spot.district,from:0,to:24,width:w,depth:d,items:[],theme:0x6b4e3a,staff:'',floor,lift};
+ const cx=-260-i*40,cz=60,g=new THREE.Group();g.position.set(cx,0,cz);scene.add(g);g.visible=false;
+ L.room={group:g,cx,cz,w,d,rects:[],points:[],shoppers:[],enter:{x:cx,z:cz-d/2+1.4}};const r=L.room;
+ const marble=roughTexture(spot.path==='lux'?'#e9e4da':'#b9b1a2','tile');marble.repeat.set(5,4);
+ box(g,std(spot.path==='lux'?0xf0ebe2:0xb9b1a2,{map:marble,roughness:spot.path==='lux'?.25:.7}),0,-.06,0,w,.12,d,false);box(g,mat(0xf3efe8),0,3.4,0,w,.12,d,false);
+ const paint=mat(spot.path==='lux'?0xd9cbb5:spot.path==='mid'?0xc9d3c6:0x9fb3a8,.9);
+ for(const [x,z,ww,dd] of [[-w/2,0,.2,d],[w/2,0,.2,d],[0,-d/2,w,.2]])box(g,paint,x,1.7,z,ww,3.4,dd);
+ box(g,paint,-w/4-.45,1.7,d/2,w/2-.9,3.4,.2);box(g,paint,w/4+.45,1.7,d/2,w/2-.9,3.4,.2);box(g,paint,0,2.95,d/2,1.8,.9,.2);
+ for(let k=0;k<4;k++){const lamp=new THREE.Mesh(new THREE.BoxGeometry(1.2,.05,.3),new THREE.MeshStandardMaterial({color:0xfff6e0,emissive:0xfff1d0,emissiveIntensity:.9}));lamp.position.set(-3+k*2,3.33,0);g.add(lamp)}
+ const steel=std(0xb8bcc0,{metalness:.85,roughness:.28}),dark=mat(0x222428),brass=std(0xc9a45a,{metalness:.8,roughness:.3});
+ L.doors=[];L.liftTex=floorTexture();
+ if(lift){
+  // lift car behind the back wall: steel walls, handrail, light
+  const car=new THREE.Group();car.position.set(0,0,d/2+.95);g.add(car);box(car,mat(0x6b6f72,.5,.5),0,-.04,0,1.7,.08,1.7,false);box(car,steel,0,1.25,.85,1.7,2.5,.06,false);for(const sx of [-.85,.85])box(car,steel,sx,1.25,0,.06,2.5,1.7,false);box(car,std(0xfff3dc,{emissive:0xfff3dc,emissiveIntensity:.7}),0,2.5,0,1.7,.06,1.7,false);box(car,brass,0,.95,.78,1.4,.05,.05,false);
+  const inner=new THREE.Mesh(new THREE.PlaneGeometry(.42,.21),new THREE.MeshBasicMaterial({map:L.liftTex}));inner.position.set(.55,2.2,-.82);car.add(inner);
+  for(const sx of [-1,1]){const dr=box(g,steel,sx*.3,1.1,d/2-.05,.6,2.2,.05,false);L.doors.push({m:dr,base:sx*.3,side:sx})}
+  box(g,brass,0,2.27,d/2-.08,1.35,.06,.06,false);for(const sx of [-.66,.66])box(g,brass,sx,1.13,d/2-.08,.06,2.3,.06,false);
+  const disp=new THREE.Mesh(new THREE.PlaneGeometry(.5,.25),new THREE.MeshBasicMaterial({map:L.liftTex}));disp.position.set(0,2.55,d/2-.11);disp.rotation.y=Math.PI;g.add(disp);
+  box(g,dark,.95,1.2,d/2-.1,.14,.3,.04,false);box(g,std(0xffb84d,{emissive:0xffa62b,emissiveIntensity:.8}),.95,1.25,d/2-.13,.05,.05,.02,false);
+  sign(g,'LIFT','FLOORS G–'+floor,0,2.95,d/2-.12,1.6,.32,Math.PI,'#2b2f33','#f1e7d5');
+  indoorMark(g,r.points,L.id+'-lift','Lift','Upar apne ghar (floor '+floor+')',0,d/2-1.4,'lift');
+ }else{
+  // chawl: a narrow stair up to the gallery
+  for(let k=0;k<10;k++)box(g,mat(0x8c8174),2.5,.12+k*.3,d/2-1-k*.32,1.6,.24+k*.3*0,.32);box(g,mat(0x5a4a3a),3.35,1.6,d/2-2.6,.06,1.2,3.4,false);
+  box(g,paint,0,1.25,d/2,1.8,2.5,.2);
+  indoorMark(g,r.points,L.id+'-stairs','Seedhi','Upar apne kamre tak (floor '+floor+')',2.5,d/2-.6-3.6,'stairs');addRect(r.rects,cx+2.5,cz+d/2-2.6,1.6,3.4);
+ }
+ // mailboxes, notice board, plant, watchman desk
+ for(let k=0;k<12;k++)box(g,std(0x7a6a50,{metalness:.3,roughness:.5}),-w/2+.15,1.1+(k%4)*.32,-1.2+Math.floor(k/4)*.55,.08,.28,.5,false);
+ sign(g,'SOCIETY NOTICE','Maintenance due · water 6–9 AM',-w/2+.12,1.9,1.4,1.6,.7,Math.PI/2,'#f5efdc','#3b2f22');
+ cyl(g,std(0x7a5a44),w/2-.6,.3,-d/2+.7,.25,.6);for(let k=0;k<7;k++)ball(g,leafMats[k%leafMats.length],w/2-.6+Math.sin(k)*.2,.8+k*.09,-d/2+.7+Math.cos(k)*.2,.2,.24,.2);
+ box(g,mat(0x6b4e3a),w/2-1.6,.5,1,1.4,1,.6);addRect(r.rects,cx+w/2-1.6,cz+1,1.6,.8);
+ const guard=human(g,{shirt:0x2e4053,pants:0x1c2833,skin:0x9b6545,hairLong:false,height:1.02});guard.g.position.set(w/2-1.6,0,1.6);guard.g.rotation.y=Math.PI;
+ indoorMark(g,r.points,L.id+'-exit','Bahar jao','Road pe',0,-d/2+.9,'exit');
+ r.staff={g:new THREE.Group()};g.add(r.staff.g);L.room.staff=r.staff;
+ r.points.forEach(p=>{p.x+=cx;p.z+=cz;p.store=L.id});
+ return L}
 // ---------- Homes: each life has its own furnished home (sofa, bed, kitchen, TV with a PlayBox 5) ----------
 function buildHome(scene,world,spot,i){
  const style=spot.path,big=style==='lux',small=style==='poor',w=big?14:small?8:11,d=big?12:small?8:10;
@@ -72,8 +114,9 @@ function buildHome(scene,world,spot,i){
  // plants + wall art + NAAW shoe rack by the door
  for(const [px,pz] of [[-w/2+.5,d/2-.6],[w/2-.5,-d/2+.6]]){cyl(g,std(0x7a5a44),px,.25,pz,.22,.5);for(let k=0;k<7;k++)ball(g,pick2(leafMats),px+Math.sin(k)*.18,.7+k*.08,pz+Math.cos(k)*.18,.18,.22,.18)}
  const rack=new THREE.Group();rack.position.set(-w/2+.5,0,-d/2+1.2);g.add(rack);box(rack,std(0x6b4e3a),0,.35,0,.4,.7,1.1);NAAW_PRODUCTS.slice(0,3).forEach((it,k)=>{const o=naawShoe(it[3],.3);o.rotation.y=Math.PI/2;o.position.set(0,.72,-.35+k*.35);rack.add(o)});addRect(r.rects,cx-w/2+.5,cz-d/2+1.2,.5,1.2);
- indoorMark(g,r.points,H.id+'-exit','Exit home','Bahar jao',0,-d/2+.9,'exit');
+ indoorMark(g,r.points,H.id+'-exit','Bahar jao',spot.path==='poor'?'Seedhi se neeche':'Lift se neeche',0,-d/2+.9,'exitHome');
  const staff={g:new THREE.Group()};g.add(staff.g);H.room.staff=staff;
+ r.points.forEach(p=>{p.x+=cx;p.z+=cz;p.store=H.id});
  return H}
 const pick2=a=>a[Math.floor(Math.random()*a.length)];
 const stores=[
@@ -209,7 +252,7 @@ export function extendWorld(scene,world){
  // Give each outdoor civilian a home, workplace, and clock-driven routine.
  world.npcs.filter(n=>!n.indoor).forEach((n,i)=>{const p=routineProfiles[i];n.profile=p?[p[1],p[2],p[3],p[4],p[5],p[6]]:[homeList[i%3],'poorWork',8,17,'coffee2','mall1'];n.activity='Out and about';n.path=[];n.targetId=null;n.idle=0;});
  for(let i=0;i<extraNames.length;i++){let h=homeList[i%3],home=lookup(h),p=human(city,{shirt:[0x987f5c,0x657b90,0x718268,0x9e7068,0x8a8d87][i%5],pants:[0x45535a,0x393e43,0x716657][i%3],skin:[0xa36a4d,0xb4805a,0xc38b68,0x946344][i%4],hairLong:isFemaleName(extraNames[i]),bag:i%4===0,height:.95+(i%4)*.033});const x=home.x+(i%5-2)*1.2,z=home.z+(home.z>0?-1:1)*.6;p.g.position.set(x,.24,z);world.npcs.push({...p,id:'living-'+i,name:extraNames[i],role:['Student','Retail assistant','Office worker','Designer','Resident'][i%5],profile:[h,['station','poorWork','midWork','luxWork'][i%4],8+i%3,15+i%5,['coffee1','coffee2','coffee3'][i%3],['naawExperience','naawSneakers','mall1','mall2','bazaarCentre'][i%5]],baseX:x,baseZ:z,seed:30+i,activity:'Out and about',path:[],targetId:null,say:'',sayUntil:0,idle:0});}
- ['luxHome','midHome','poorHome'].forEach((id,i)=>{const sp=spots.find(x=>x.id===id);if(sp)stores.push(buildHome(scene,world,sp,i))});
+ ['luxHome','midHome','poorHome'].forEach((id,i)=>{const sp=spots.find(x=>x.id===id);if(sp){stores.push(buildHome(scene,world,sp,i));stores.push(buildLobby(scene,world,sp,i))}});
  world.stores=stores;world.vehicles=vehicles;world.indoor=null;return world;
 }
 export function activateRoom(world,id){for(let s of stores){const active=s.id===id;s.room.group.visible=active;s.room.staff.g.visible=active;s.room.shoppers.forEach(n=>n.g.visible=active)}world.indoor=id?storeById(id):null;world.city.visible=!id;return world.indoor}
