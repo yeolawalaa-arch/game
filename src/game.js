@@ -335,14 +335,16 @@ function unstickCar(car){const p=car.g.position;for(const r of [1.2,2.2,3.4,4.8,
 let carAnim=null;const _cv=new THREE.Vector3();
 function carLocal(car,x,y,z){const h=car.heading,c=Math.cos(h),s=Math.sin(h),sc=car.g.scale.x||1;return _cv.set(car.g.position.x+(x*c+z*s)*sc,car.g.position.y+y*sc,car.g.position.z+(-x*s+z*c)*sc)}
 function carDoor(car){if(car.door)return car.door;let half=.9;car.g.traverse(o=>{if(o.isMesh&&o.userData.merged&&o.geometry){o.geometry.computeBoundingBox();half=Math.max(half,Math.min(1.0,o.geometry.boundingBox.max.x-.05))}});half=Math.min(half,.98);
- const paint=new THREE.MeshStandardMaterial({color:car.color??0x6b7478,roughness:.32,metalness:.45}),dark=new THREE.MeshStandardMaterial({color:0x151719,roughness:.9}),glassM=new THREE.MeshStandardMaterial({color:0x22313a,roughness:.1,metalness:.2,transparent:true,opacity:.55}),chrome=new THREE.MeshStandardMaterial({color:0xc9c9c9,metalness:.9,roughness:.25});
+ // paint the door with the colour the body really has next to it
+ let col=null,best=1e9;car.g.traverse(o=>{const c=o.isMesh&&o.userData.merged&&o.geometry.attributes.color,p=o.isMesh&&o.geometry.attributes.position;if(!c)return;for(let i=0;i<p.count;i+=3){const d=(p.getX(i)+half)**2+(p.getY(i)-.78)**2*.5+(p.getZ(i)-.35)**2*.2;if(d<best){best=d;col=[c.getX(i),c.getY(i),c.getZ(i)]}}});
+ const paint=new THREE.MeshStandardMaterial({roughness:.32,metalness:.45});if(col)paint.color.setRGB(col[0],col[1],col[2]);else paint.color.set(car.color??0x6b7478),dark=new THREE.MeshStandardMaterial({color:0x151719,roughness:.9}),glassM=new THREE.MeshStandardMaterial({color:0x22313a,roughness:.1,metalness:.2,transparent:true,opacity:.55}),chrome=new THREE.MeshStandardMaterial({color:0xc9c9c9,metalness:.9,roughness:.25});
  const hinge=new THREE.Group();hinge.position.set(-half,0,.92);car.g.add(hinge);const add=(m,x,y,z,w,h,d)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.userData.noCollider=true;hinge.add(b);return b};
  add(paint,-.03,.7,-.56,.07,.62,1.1);add(glassM,-.02,1.2,-.6,.04,.4,.96);add(paint,-.03,1.43,-.6,.06,.06,1.0);add(paint,-.03,1.2,-.11,.06,.42,.06);add(chrome,-.075,.86,-.95,.03,.04,.16);
  const hole=new THREE.Mesh(new THREE.BoxGeometry(.02,.86,1.04),dark);hole.position.set(-half-.012,.9,.38);hole.userData.noCollider=true;car.g.add(hole);
  hinge.visible=false;hole.visible=false;car.door={hinge,hole};return car.door}
 function setDoor(car,open){const d=carDoor(car);const show=open>.02;d.hinge.visible=show;d.hole.visible=show;d.hinge.rotation.y=open*1.05}
 function startCarAnim(car,mode,safe){const P=world.player.g.position;carAnim={car,mode,t:0,from:{x:P.x,z:P.z},safe};if(mode==='out'){driving=null;snapCamera()}}
-function stepCarAnim(dt){const a=carAnim,car=a.car,P=world.player,pos=P.g.position;a.t+=dt;const t=a.t,door=carLocal(car,-1.55,0,.35).clone(),seat=carLocal(car,-.42,-.36,.05).clone(),face=car.heading;
+function stepCarAnim(dt){const a=carAnim,car=a.car,P=world.player,pos=P.g.position;a.t+=dt;const t=a.t,door=carLocal(car,-1.55,0,.35).clone(),seat=carLocal(car,-.4,-.5,.0).clone(),face=car.heading;
  const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);P.g.visible=view!=='first'||a.mode==='in'&&t<1.0;
  if(a.mode==='in'){
   if(t<.6){const k=ease(t/.6);pos.x=a.from.x+(door.x-a.from.x)*k;pos.z=a.from.z+(door.z-a.from.z)*k;pos.y=.24;P.g.rotation.y=angleLerp(P.g.rotation.y,Math.atan2(door.x-a.from.x,door.z-a.from.z)||face,Math.min(1,dt*10));walkHuman(P,2.2,dt,false)}
@@ -357,7 +359,7 @@ function stepCarAnim(dt){const a=carAnim,car=a.car,P=world.player,pos=P.g.positi
   setDoor(car,t<.4?ease(t/.4):t<1.2?1:1-ease((t-1.2)/.35));
   if(t>1.6){setDoor(car,0);pos.set(a.safe.x,.24,a.safe.z);P.g.visible=view!=='first';carAnim=null}}}
 function sitPose(P,k){P.legs.forEach(l=>{l.thigh.rotation.x=-1.45*k;l.knee.rotation.x=1.35*k});P.arms.forEach((a,i)=>{a.shoulder.rotation.x=-1.05*k;if(a.elbow)a.elbow.rotation.x=-.55*k})}
-function seatPlayer(car){const P=world.player;P.g.position.copy(carLocal(car,-.42,-.36,.05));P.g.rotation.y=car.heading;sitPose(P,1);P.g.visible=view!=='first'}
+function seatPlayer(car){const P=world.player;P.g.position.copy(carLocal(car,-.4,-.5,.0));P.g.rotation.y=car.heading;sitPose(P,1);P.g.visible=view!=='first'}
 function enterVehicle(car,instant){if(!car.bike&&!instant&&!carAnim){startCarAnim(car,'in');return}fuelDist=0;driving=car;driveSpeed=0;yaw=car.heading;world.player.g.position.copy(car.g.position);snapCamera();note('Driving '+car.label);updateHUD();checkNear();toast('W/S accelerator · A/D steering · F exit');}
 function exitVehicle(){if(!driving)return;const c=driving,p=c.g.position;let safe=null;for(let r of [2.0,2.35,2.7,3.3]){for(let i=0;i<12;i++){let t=c.heading+Math.PI/2+i*Math.PI/6,x=p.x+Math.sin(t)*r,z=p.z+Math.cos(t)*r;if(standClear(world,walkable,x,z,.32,true)){safe={x,z};break}}if(safe)break}if(!safe){toast('Move car away from the obstacle before exiting.');return}if(!c.bike&&!carAnim){driveSpeed=0;startCarAnim(c,'out',safe)}else world.player.g.position.set(safe.x,.24,safe.z);const km=fuelDist/18,fuel=Math.round(km*(c.bike?2.6:8.5));fuelDist=0;driving=null;driveSpeed=0;snapCamera();if(fuel>=1&&state.cash>=fuel)changeCash(-fuel,'Petrol · '+c.label+' · '+km.toFixed(1)+' km','travel');updateHUD();persist();toast('Vehicle parked'+(fuel>=1?' · petrol '+fmt(fuel):''));}
 function installQA(){
