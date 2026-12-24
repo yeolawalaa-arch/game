@@ -40,7 +40,7 @@ function shoeGeometry(slug,lo=false){
 const collarMat=new THREE.MeshStandardMaterial({color:0x2b2521,roughness:.9});const collarGeo=new THREE.CircleGeometry(1,28);
 // A single shoe, toe pointing +z, sole resting on y=0, centred on x.
 export function naawShoe(slug,length=.3,lo=false){const geo=shoeGeometry(slug,lo);const m=new THREE.Mesh(geo,photoMaterial(slug));m.scale.setScalar(length);m.castShadow=true;m.receiveShadow=true;m.userData.naaw=slug;
- const c=geo.userData.collar,o=new THREE.Mesh(collarGeo,collarMat);o.rotation.x=-Math.PI/2;o.position.set(0,c.y,c.z);o.scale.set(c.w,c.len/2,1);o.userData.noCollider=true;if(!lo)m.add(o);return m}
+ const c=geo.userData.collar,o=new THREE.Mesh(collarGeo,collarMat);o.rotation.x=-Math.PI/2;o.position.set(0,c.y,c.z);o.scale.set(c.w,c.len/2,1);o.userData.noCollider=true;if(!lo)m.add(o);else m.castShadow=false;return m}
 // A displayed pair (left shoe slightly ahead), as on a shelf or plinth.
 export function naawPair(slug,length=.34){const g=new THREE.Group();const a=naawShoe(slug,length),b=naawShoe(slug,length);a.position.set(-length*.2,0,length*.06);b.position.set(length*.2,0,-length*.06);b.scale.x*=-1;g.add(a,b);g.userData.naaw=slug;return g}
 // Put NAAW shoes on a person: replaces the plain shoe meshes on both feet.

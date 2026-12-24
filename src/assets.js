@@ -67,7 +67,7 @@ let varietySeed=7;const vr=()=>((varietySeed=Math.imul(varietySeed,1664525)+1013
 export const NAAW_SHOE_COLORS=[0x1e2843,0xa83a33,0x955b3c,0x4b3470,0x4a4a26,0x48352d,0x314052,0x8f7a66,0xd9cdb6,0xc08d72];
 let shoeSeed=0;
 export function blenderHuman(parent,opts,phase,height){
- if(peopleReady()){const p=realPerson(parent,opts,height);if(p){if((opts.bag||vr()<.55)&&p.bagAnchor)p.bagAnchor.add(anyBag(opts.bagStyle,opts.bagColor));if(vr()<.2)glasses(p.headAnchor);if(!opts.hairLong&&vr()<.14)cap(p.headAnchor,[0x8c2424,0x1f2a3a,0xe8e2d4,0x3d4a2f][Math.floor(vr()*4)]);return p}}
+ if(peopleReady()){const p=realPerson(parent,opts,height);if(p){if((opts.bag||vr()<.55)&&p.bagAnchor){const b=anyBag(opts.bagStyle,opts.bagColor);b.traverse(o=>{if(o.isMesh)o.castShadow=false});p.bagAnchor.add(b)}if(vr()<.2)glasses(p.headAnchor);if(!opts.hairLong&&vr()<.14)cap(p.headAnchor,[0x8c2424,0x1f2a3a,0xe8e2d4,0x3d4a2f][Math.floor(vr()*4)]);return p}}
  const g=model('Civilian',parent,0,0,0,1,0,{'Clothing tint':opts.shirt||0x47636b,'Trouser tint':opts.pants||0x3d4748,'Skin tint':opts.skin||0xb47751});
  if(!g)return null;
  const find=n=>g.getObjectByName(n);const hip=find('Hip'),head=find('Head');
