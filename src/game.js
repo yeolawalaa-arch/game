@@ -124,8 +124,8 @@ function update(dt){
  if(moving){const didMove=movePlayer(p.g.position,dx*Math.max(currentSpeed,.6)*dt,dz*Math.max(currentSpeed,.6)*dt);if(!didMove)currentSpeed=Math.min(currentSpeed,.6);
  p.g.rotation.y=angleLerp(p.g.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*10));if(state){state.energy=clamp(state.energy-dt*(run?.25:.045));if(state.energy<10)state.mood=clamp(state.mood-dt*.04)}}
  // Follow terrain raised sidewalks; road crossing happens at street level.
- const pos=p.g.position,sidewalk=(Math.abs(Math.abs(pos.z)-9)<2.15)||(Math.abs(Math.abs(pos.x)-9)<2.15);baseY+=((world.indoor?0:sidewalk?.24:.065)-baseY)*Math.min(1,dt*12);if(jumpY>0||jumpV>0){jumpY+=jumpV*dt;jumpV-=9.8*dt;if(jumpY<=0){jumpY=0;jumpV=0}}p.g.position.y=baseY+jumpY;
- walkHuman(p,moving?currentSpeed:0,dt,!!dialog);if(jumpY>0){const t=Math.min(1,jumpY*4);p.legs.forEach((l,i)=>{l.thigh.rotation.x=-.55*t+(i?.15:-.1);l.knee.rotation.x=.9*t});p.arms.forEach(a=>{a.shoulder.rotation.x=-.6*t;a.shoulder.rotation.z*=1+t})}
+ const pos=p.g.position,sidewalk=(Math.abs(Math.abs(pos.z)-9)<2.15)||(Math.abs(Math.abs(pos.x)-9)<2.15);baseY+=((world.indoor?0:sidewalk?.24:.065)-baseY)*Math.min(1,dt*12);if(jumpY>0||jumpV>0){jumpY+=jumpV*dt;jumpV-=9.8*dt;if(jumpY<=0){jumpY=0;jumpV=0}}if(!carAnim)p.g.position.y=baseY+jumpY;
+ walkHuman(p,carAnim?(carAnim.walk||0):moving?currentSpeed:0,dt,!!dialog);if(carAnim&&carAnim.sitK)sitPose(p,carAnim.sitK);if(jumpY>0){const t=Math.min(1,jumpY*4);p.legs.forEach((l,i)=>{l.thigh.rotation.x=-.55*t+(i?.15:-.1);l.knee.rotation.x=.9*t});p.arms.forEach(a=>{a.shoulder.rotation.x=-.6*t;a.shoulder.rotation.z*=1+t})}
  stepDetail(world,dt,animTime,state?.time??720,p.g.position);ambience.step(dt,world,p.g.position,ride);
  updateNPCs(dt);rainGear(world,p.g.position,driving);for(let n of world.npcs)if(!n.indoor&&n.g.visible&&n!==dialog?.npc&&n.g.position.distanceToSquared(p.g.position)>(phone?45:62)**2)n.g.visible=false;if(!world.indoor)for(const v of world.vehicles)if(v!==driving)v.g.visible=v.g.position.distanceToSquared(p.g.position)<4900;
  if(started){if(state.clockMode==='live'){syncLive()}else{dynamicClock+=dt*1.5;if(dynamicClock>=1){advance(Math.floor(dynamicClock));dynamicClock%=1;}}lastSave+=dt;if(lastSave>5){lastSave=0;persist()}if(!paused&&!dialog&&!inspecting&&!ride)checkNear();}
@@ -335,9 +335,9 @@ function unstickCar(car){const p=car.g.position;for(const r of [1.2,2.2,3.4,4.8,
 let carAnim=null;const _cv=new THREE.Vector3();
 function carLocal(car,x,y,z){const h=car.heading,c=Math.cos(h),s=Math.sin(h),sc=car.g.scale.x||1;return _cv.set(car.g.position.x+(x*c+z*s)*sc,car.g.position.y+y*sc,car.g.position.z+(-x*s+z*c)*sc)}
 function carDoor(car){if(car.door)return car.door;let half=.9;car.g.traverse(o=>{if(o.isMesh&&o.userData.merged&&o.geometry){o.geometry.computeBoundingBox();half=Math.max(half,Math.min(1.0,o.geometry.boundingBox.max.x-.05))}});half=Math.min(half,.98);
- // paint the door with the colour the body really has next to it
- let col=null,best=1e9;car.g.traverse(o=>{const c=o.isMesh&&o.userData.merged&&o.geometry.attributes.color,p=o.isMesh&&o.geometry.attributes.position;if(!c)return;for(let i=0;i<p.count;i+=3){const d=(p.getX(i)+half)**2+(p.getY(i)-.78)**2*.5+(p.getZ(i)-.35)**2*.2;if(d<best){best=d;col=[c.getX(i),c.getY(i),c.getZ(i)]}}});
- const paint=new THREE.MeshStandardMaterial({roughness:.32,metalness:.45});if(col)paint.color.setRGB(col[0],col[1],col[2]);else paint.color.set(car.color??0x6b7478),dark=new THREE.MeshStandardMaterial({color:0x151719,roughness:.9}),glassM=new THREE.MeshStandardMaterial({color:0x22313a,roughness:.1,metalness:.2,transparent:true,opacity:.55}),chrome=new THREE.MeshStandardMaterial({color:0xc9c9c9,metalness:.9,roughness:.25});
+ // paint the door with the colour the body most often has on that side at door height
+ let col=null;{const hist=new Map();car.g.traverse(o=>{const c=o.isMesh&&o.userData.merged&&o.geometry.attributes.color,p=o.isMesh&&o.geometry.attributes.position;if(!c)return;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);const z=p.getZ(i);if(x>-half+.2||y<.55||y>.98||z<-.1||z>.75)continue;const k=c.getX(i).toFixed(3)+','+c.getY(i).toFixed(3)+','+c.getZ(i).toFixed(3);hist.set(k,(hist.get(k)||0)+1)}});const want=new THREE.Color(car.color??0x6b7478);let bestD=1e9;for(const [k,v] of hist){if(v<4)continue;const c=k.split(',').map(Number),d=(c[0]-want.r)**2+(c[1]-want.g)**2+(c[2]-want.b)**2-v*1e-5;if(d<bestD){bestD=d;col=c}}}
+ const paint=new THREE.MeshStandardMaterial({roughness:.32,metalness:.45});if(col)paint.color.setRGB(col[0],col[1],col[2]);else paint.color.set(car.color??0x6b7478);const dark=new THREE.MeshStandardMaterial({color:0x151719,roughness:.9}),glassM=new THREE.MeshStandardMaterial({color:0x22313a,roughness:.1,metalness:.2,transparent:true,opacity:.55}),chrome=new THREE.MeshStandardMaterial({color:0xc9c9c9,metalness:.9,roughness:.25});
  const hinge=new THREE.Group();hinge.position.set(-half,0,.92);car.g.add(hinge);const add=(m,x,y,z,w,h,d)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.userData.noCollider=true;hinge.add(b);return b};
  add(paint,-.03,.7,-.56,.07,.62,1.1);add(glassM,-.02,1.2,-.6,.04,.4,.96);add(paint,-.03,1.43,-.6,.06,.06,1.0);add(paint,-.03,1.2,-.11,.06,.42,.06);add(chrome,-.075,.86,-.95,.03,.04,.16);
  const hole=new THREE.Mesh(new THREE.BoxGeometry(.02,.86,1.04),dark);hole.position.set(-half-.012,.9,.38);hole.userData.noCollider=true;car.g.add(hole);
@@ -347,15 +347,15 @@ function startCarAnim(car,mode,safe){const P=world.player.g.position;carAnim={ca
 function stepCarAnim(dt){const a=carAnim,car=a.car,P=world.player,pos=P.g.position;a.t+=dt;const t=a.t,door=carLocal(car,-1.55,0,.35).clone(),seat=carLocal(car,-.4,-.5,.0).clone(),face=car.heading;
  const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);P.g.visible=view!=='first'||a.mode==='in'&&t<1.0;
  if(a.mode==='in'){
-  if(t<.6){const k=ease(t/.6);pos.x=a.from.x+(door.x-a.from.x)*k;pos.z=a.from.z+(door.z-a.from.z)*k;pos.y=.24;P.g.rotation.y=angleLerp(P.g.rotation.y,Math.atan2(door.x-a.from.x,door.z-a.from.z)||face,Math.min(1,dt*10));walkHuman(P,2.2,dt,false)}
-  else if(t<1.25){const k=ease((t-.75)/.5);pos.x=door.x+(seat.x-door.x)*k;pos.z=door.z+(seat.z-door.z)*k;pos.y=.24+(seat.y-.24)*k;P.g.rotation.y=angleLerp(P.g.rotation.y,face,Math.min(1,dt*8));walkHuman(P,0,dt,false);if(t>.85)sitPose(P,ease((t-.85)/.4))}
-  else{pos.copy(seat);P.g.rotation.y=face;sitPose(P,1)}
+  if(t<.6){const k=ease(t/.6);pos.x=a.from.x+(door.x-a.from.x)*k;pos.z=a.from.z+(door.z-a.from.z)*k;pos.y=.24;P.g.rotation.y=angleLerp(P.g.rotation.y,Math.atan2(door.x-a.from.x,door.z-a.from.z)||face,Math.min(1,dt*10));a.walk=2.2;a.sitK=0}
+  else if(t<1.25){const k=ease((t-.75)/.5);pos.x=door.x+(seat.x-door.x)*k;pos.z=door.z+(seat.z-door.z)*k;pos.y=.24+(seat.y-.24)*k;P.g.rotation.y=angleLerp(P.g.rotation.y,face,Math.min(1,dt*8));a.walk=0;a.sitK=t>.85?ease((t-.85)/.4):0}
+  else{pos.copy(seat);P.g.rotation.y=face;a.walk=0;a.sitK=1}
   setDoor(car,t<.35?0:t<.7?ease((t-.35)/.35):t<1.3?1:1-ease((t-1.3)/.35));
   if(t>1.7){setDoor(car,0);carAnim=null;enterVehicle(car,true)}}
  else{
-  if(t<.45){pos.copy(seat);P.g.rotation.y=face;sitPose(P,1)}
-  else if(t<1.05){const k=ease((t-.45)/.6);pos.x=seat.x+(door.x-seat.x)*k;pos.z=seat.z+(door.z-seat.z)*k;pos.y=seat.y+(.24-seat.y)*k;sitPose(P,1-k)}
-  else if(t<1.6){const k=ease((t-1.05)/.55);pos.x=door.x+(a.safe.x-door.x)*k;pos.z=door.z+(a.safe.z-door.z)*k;pos.y=.24;P.g.rotation.y=angleLerp(P.g.rotation.y,Math.atan2(a.safe.x-door.x,a.safe.z-door.z),Math.min(1,dt*10));walkHuman(P,1.8,dt,false)}
+  if(t<.45){pos.copy(seat);P.g.rotation.y=face;a.walk=0;a.sitK=1}
+  else if(t<1.05){const k=ease((t-.45)/.6);pos.x=seat.x+(door.x-seat.x)*k;pos.z=seat.z+(door.z-seat.z)*k;pos.y=seat.y+(.24-seat.y)*k;a.walk=0;a.sitK=1-k}
+  else if(t<1.6){const k=ease((t-1.05)/.55);pos.x=door.x+(a.safe.x-door.x)*k;pos.z=door.z+(a.safe.z-door.z)*k;pos.y=.24;P.g.rotation.y=angleLerp(P.g.rotation.y,Math.atan2(a.safe.x-door.x,a.safe.z-door.z),Math.min(1,dt*10));a.walk=1.8;a.sitK=0}
   setDoor(car,t<.4?ease(t/.4):t<1.2?1:1-ease((t-1.2)/.35));
   if(t>1.6){setDoor(car,0);pos.set(a.safe.x,.24,a.safe.z);P.g.visible=view!=='first';carAnim=null}}}
 function sitPose(P,k){P.legs.forEach(l=>{l.thigh.rotation.x=-1.45*k;l.knee.rotation.x=1.35*k});P.arms.forEach((a,i)=>{a.shoulder.rotation.x=-1.05*k;if(a.elbow)a.elbow.rotation.x=-.55*k})}
