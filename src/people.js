@@ -78,4 +78,4 @@ export function realPerson(parent,opts={},height=1){
 }
 // copy joint rotations onto skeletons of everyone who can be seen this frame
 const _v=new THREE.Vector3();
-export function syncPeople(camera){for(const p of live){if(!p.g.parent){live.delete(p);continue}let vis=true,o=p.g;while(o){if(!o.visible){vis=false;break}o=o.parent}if(!vis)continue;if(camera){p.g.getWorldPosition(_v);const d2=_v.distanceToSquared(camera.position);if(d2>90*90)continue;const sh=d2<24*24;if(p.shadow!==sh){p.shadow=sh;p.g.traverse(o=>{if(o.isMesh&&o.material?.name==='Person')o.castShadow=sh})}}p.sync()}}
+export function syncPeople(camera){for(const p of live){if(!p.g.parent){live.delete(p);continue}let vis=true,o=p.g;while(o){if(!o.visible){vis=false;break}o=o.parent}if(!vis)continue;if(camera){p.g.getWorldPosition(_v);const d2=_v.distanceToSquared(camera.position);if(d2>90*90)continue;if(d2>28*28&&((p.tick=(p.tick||0)+1)&1))continue;const sh=d2<24*24;if(p.shadow!==sh){p.shadow=sh;p.g.traverse(o=>{if(o.isMesh&&o.material?.name==='Person')o.castShadow=sh})}}p.sync()}}

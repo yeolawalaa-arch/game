@@ -54,3 +54,9 @@ export function bakeMerge(root,{exclude=new Set(),keep=new Set(),plainOnly=false
  visit(root);for(const o of done)o.removeFromParent();
  let made=0;for(const b of bins.values()){const g=mergeGeometries(b.gs,false);if(!g)continue;g.computeBoundingSphere();const m=new THREE.Mesh(g,b.m);m.castShadow=b.s;m.receiveShadow=b.r;m.userData.noCollider=true;m.userData.merged=true;root.add(m);made++}
  return {merged:done.size,made}}
+// Stop three.js recomputing the matrix of every still object each frame. A watchdog checks a few frozen objects
+// per frame and wakes any that something moved, so nothing stays stuck.
+const frozen=[];let fi=0;const _m=new THREE.Matrix4();
+export function freezeStatic(root,exclude=new Set()){const walk=o=>{if(exclude.has(o))return;if(o!==root&&!o.isBone&&!o.isSkinnedMesh&&!o.isLight&&!o.isCamera&&o.matrixAutoUpdate){o.updateMatrix();o.matrixAutoUpdate=false;frozen.push(o)}for(const c of o.children)walk(c)};walk(root);return frozen.length}
+export function watchFrozen(n=60){const L=frozen.length;if(!L)return;for(let k=0;k<n&&L;k++){fi=(fi+1)%frozen.length;const o=frozen[fi];if(!o||o.matrixAutoUpdate)continue;_m.compose(o.position,o.quaternion,o.scale);const a=_m.elements,b=o.matrix.elements;for(let i=0;i<16;i++)if(Math.abs(a[i]-b[i])>1e-6){o.matrixAutoUpdate=true;o.matrixWorldNeedsUpdate=true;frozen[fi]=frozen[frozen.length-1];frozen.pop();break}}}
+export const frozenCount=()=>frozen.length;
