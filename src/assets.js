@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {loadPeople,realPerson,peopleReady} from './people.js';
 import {mergeGroup,bakeMerge} from './batch.js';
 // Blender templates are authored with reusable mesh & articulated nodes. All GLBs are same-origin.
-const versions='blender-20261222-v2';
+const versions='blender-20261224-mo1';
 const names=['architecture','storefronts','road-cars','road-transit','rail','people-wildlife','street-props','sneaker','interior-props'];
 const templates=new Map(),materials=new Map(),errors=[];
 export async function loadAssets(onProgress=()=>{}){
- const loader=new GLTFLoader();let done=0;const peopleP=loadPeople().catch(e=>console.warn('people',e));
- await Promise.all(names.map(async name=>{try{const gltf=await loader.loadAsync('assets/'+name+'.glb?v='+versions);for(const root of gltf.scene.children){root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.anisotropy=4;if(o.material?.normalMap)o.material.normalMap.anisotropy=4;}});templates.set(root.name,root)}}catch(e){errors.push(name);console.error('GLB unavailable:',name,e)}finally{onProgress(++done,names.length)}}));
+ const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);let done=0;const peopleP=loadPeople().catch(e=>console.warn('people',e));
+ await Promise.all(names.map(async name=>{try{const gltf=await loader.loadAsync('assets/packs/'+name+'.glb?v='+versions);for(const root of gltf.scene.children){root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.anisotropy=4;if(o.material?.normalMap)o.material.normalMap.anisotropy=4;}});templates.set(root.name,root)}}catch(e){errors.push(name);console.error('GLB unavailable:',name,e)}finally{onProgress(++done,names.length)}}));
  await peopleP;return {loaded:[...templates.keys()],errors:[...errors]};
 }
 export function assetStatus(){return {loaded:[...templates.keys()],errors:[...errors]}}
