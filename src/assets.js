@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadPeople,realPerson,peopleReady} from './people.js';
-import {mergeGroup} from './batch.js';
+import {mergeGroup,bakeMerge} from './batch.js';
 // Blender templates are authored with reusable mesh & articulated nodes. All GLBs are same-origin.
 const versions='blender-20261222-v2';
 const names=['architecture','storefronts','road-cars','road-transit','rail','people-wildlife','street-props','sneaker','interior-props'];
@@ -47,7 +47,7 @@ function sideBag(style,color){const g=new THREE.Group(),body=new THREE.MeshStand
  else if(style==='tote'){add(new RoundedBoxGeometry(.34,.36,.11,3,.03),body,.27,.06,0);for(const dz of [-.035,.035])strap([[.27,.23,dz],[.24,.42,dz],[.21,.55,dz*.6],[.18,.57,0]],.011);add(new THREE.PlaneGeometry(.12,.068),new THREE.MeshStandardMaterial({map:patchTex,roughness:.8}),.441,.08,0).rotation.y=Math.PI/2}
  else{add(new RoundedBoxGeometry(.32,.25,.1,3,.03),body,.24,.1,0);add(new RoundedBoxGeometry(.33,.16,.025,3,.012),trim,.24,.16,.06).rotation.x=-.05;add(new THREE.BoxGeometry(.04,.05,.006),metal,.24,.1,.075);strap([[.11,.18,0],[.06,.4,.06],[0,.58,.04],[-.12,.56,-.02],[-.16,.4,-.12],[-.05,.22,-.1],[.11,.18,-.02]],.013)}
  return g}
-export function anyBag(style=BAG_STYLES[(stylePick++)%BAG_STYLES.length],color){patchTex||=(()=>{const t=new THREE.TextureLoader().load('assets/naaw/logo-patch.jpg');t.colorSpace=THREE.SRGBColorSpace;return t})();return mergeGroup(style==='backpack'?backpack(color):sideBag(style,color??BAG_COLORS[(bagPick++)%BAG_COLORS.length]))}
+export function anyBag(style=BAG_STYLES[(stylePick++)%BAG_STYLES.length],color){patchTex||=(()=>{const t=new THREE.TextureLoader().load('assets/naaw/logo-patch.jpg');t.colorSpace=THREE.SRGBColorSpace;return t})();const bg=style==='backpack'?backpack(color):sideBag(style,color??BAG_COLORS[(bagPick++)%BAG_COLORS.length]);bakeMerge(bg);return bg}
 // Small accessories for variety.
 const frameM=new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.4,metalness:.3});
 function glasses(head){const g=new THREE.Group();for(const sx of [-1,1]){const r=new THREE.Mesh(new THREE.TorusGeometry(.019,.0035,6,16),frameM);r.position.set(sx*.039,.009,.094);g.add(r)}const b=new THREE.Mesh(new THREE.BoxGeometry(.03,.004,.004),frameM);b.position.set(0,.012,.096);g.add(b);head.add(g)}
@@ -83,5 +83,5 @@ export function blenderHuman(parent,opts,phase,height){
  return {g,hip,head,arms,legs,shoeMat:shoeMat||new THREE.MeshStandardMaterial({color:0x323432}),eyes:[find('EyeL'),find('EyeR')].filter(Boolean),mouth:find('Mouth'),phase,walk:0,opts,blender:true};
 }
 let seeGlass=null;
-export function vehicleModel(name,parent,color){const g=model(name,parent,0,0,0,1,0,{'CarPaintTint':color});if(!g)return null;seeGlass||=new THREE.MeshPhysicalMaterial({color:0x2a3a3e,roughness:.06,metalness:.1,transparent:true,opacity:.36,depthWrite:false,name:'See-through glass'});g.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material)&&/Smoked glass/.test(o.material.name))o.material=seeGlass});let wheels=[];g.traverse(o=>{if(!o.isMesh&&o.name.startsWith('Wheel_'))wheels.push(o)});mergeGroup(g,o=>!o.isMesh&&o.name.startsWith('Wheel_'));wheels=wheels.filter(w=>!wheels.some(p=>p!==w&&p.getObjectById(w.id)));wheels.forEach(w=>mergeGroup(w));g.userData.wheels=wheels;return g}
+export function vehicleModel(name,parent,color){const g=model(name,parent,0,0,0,1,0,{'CarPaintTint':color});if(!g)return null;seeGlass||=new THREE.MeshPhysicalMaterial({color:0x2a3a3e,roughness:.06,metalness:.1,transparent:true,opacity:.36,depthWrite:false,name:'See-through glass'});g.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material)&&/Smoked glass/.test(o.material.name))o.material=seeGlass});let wheels=[];g.traverse(o=>{if(!o.isMesh&&o.name.startsWith('Wheel_'))wheels.push(o)});bakeMerge(g);g.userData.wheels=[];return g}
 export function spinWheels(g,distance){for(let w of g.userData.wheels||[])w.rotation.x+=distance/.33}
