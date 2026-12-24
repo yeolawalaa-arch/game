@@ -3,7 +3,7 @@ import {model,hasModel,blenderHuman,vehicleModel} from './assets.js';
 import {wearNaaw,NAAW_SLUGS} from './naawShoe.js';
 let naawPick=0;
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-export const mapBounds={x:84,z:62};
+export const mapBounds={x:104,z:84};
 const rng=(()=>{let s=343290;return()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)})();
 const rand=(a,b)=>a+rng()*(b-a), pick=a=>a[Math.floor(rng()*a.length)];
 const colors={road:0x383d3c, pavement:0xb6a69a, stone:0x948a7b};
@@ -151,10 +151,15 @@ const names=[
  ['Farah','Student',9,15,0xb78b5d,0x4a5962,0xc28e65,true]
 ];
 export function createWorld(scene){
- const city=new THREE.Group();scene.add(city);const groundTex=roughTexture('#9e9789','dirt');groundTex.repeat.set(32,24);
- let ground=new THREE.Mesh(new THREE.PlaneGeometry(190,144),std(0xb8b2a2,{map:groundTex}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;city.add(ground);
+ const city=new THREE.Group();scene.add(city);const groundTex=roughTexture('#9e9789','dirt');groundTex.repeat.set(40,32);
+ let ground=new THREE.Mesh(new THREE.PlaneGeometry(240,190),std(0xb8b2a2,{map:groundTex}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;city.add(ground);
  const roadTex=roughTexture('#575b56');roadTex.repeat.set(30,3);
- const roadMat=std(0x868887,{map:roadTex,bumpMap:roadTex,bumpScale:.022,roughness:.79});box(city,roadMat,0,.015,0,172,.04,14.8,false);box(city,roadMat,0,.02,0,14.8,.05,130,false);
+ const roadMat=std(0x868887,{map:roadTex,bumpMap:roadTex,bumpScale:.022,roughness:.79});box(city,roadMat,0,.015,0,204,.04,14.8,false);box(city,roadMat,0,.02,0,14.8,.05,164,false);
+ // Ring road round the whole neighbourhood, so every street leads somewhere and cars loop instead of vanishing.
+ {const ringMat=std(0x868887,{map:roadTex,bumpMap:roadTex,bumpScale:.022,roughness:.79}),kerb=mat(0x9a958b),stripe=std(0xe2c45a,{roughness:.6}),white2=std(0xdedbd2,{roughness:.6});
+  for(const x of [-96,96]){box(city,ringMat,x,.018,0,12,.045,164,false);for(const e of [-6.25,6.25])box(city,kerb,x+e,.07,0,.5,.14,164,false);for(let z=-70;z<70;z+=6)if(Math.abs(z)>9)box(city,stripe,x,.043,z,.16,.012,3,false)}
+  for(const z of [-76,76]){box(city,ringMat,0,.017,z,204,.045,12,false);for(const e of [-6.25,6.25])box(city,kerb,0,.07,z+e,204,.14,.5,false);for(let x=-90;x<90;x+=6)if(Math.abs(x)>9)box(city,stripe,x,.043,z,3,.012,.16,false)}
+  for(const [x,z] of [[-96,0],[96,0],[0,-76],[0,76]])for(let k=-2;k<=2;k++){const along=x?[x+(x>0?-7.8:7.8),z+k*1.6]:[x+k*1.6,z+(z>0?-7.8:7.8)];box(city,white2,along[0],.044,along[1],x?.5:1,.012,x?1:.5,false)}}
  const tile=roughTexture('#bbb1a0','tile');tile.repeat.set(28,2);let tileMat=std(0xc1b8a8,{map:tile,bumpMap:tile,bumpScale:.018,roughness:.87});
  for(let z of [-9.0,9.0]){box(city,tileMat,0,.125,z,170,.23,3.7,false);box(city,curbMat,0,.23,z>0?7.2:-7.2,170,.22,.24,false)}
  for(let x of [-9,9]){box(city,tileMat,x,.125,0,3.7,.23,130,false);box(city,curbMat,x>0?7.2:-7.2,.23,0,.24,.22,130,false)}
@@ -189,15 +194,15 @@ export function createWorld(scene){
  box(city,mat(0x835c46),12,3.7,36,7,.19,10);
  sign(city,'MUMBAI LOCAL','SUBURBAN RAILWAY',12,3.3,31.0,5.8,1,Math.PI,'#f0d5a0','#2d3327');
  // Seafront hint and low wall.
- let sea=new THREE.Mesh(new THREE.PlaneGeometry(60,170),std(0x5a969b,{roughness:.4,metalness:.17}));sea.rotation.x=-Math.PI/2;sea.position.set(-112,-.09,0);city.add(sea);
- box(city,cement,-83,.42,0,.7,.84,128,false);for(let z=-56;z<60;z+=6){box(city,rail,-83,1.02,z,.12,.7,.12,false)}box(city,rail,-83,1.35,0,.1,.1,128,false);
+ let sea=new THREE.Mesh(new THREE.PlaneGeometry(60,170),std(0x5a969b,{roughness:.4,metalness:.17}));sea.rotation.x=-Math.PI/2;sea.position.set(-140,-.09,0);sea.scale.set(1,1.35,1);city.add(sea);
+ box(city,cement,-104,.42,0,.7,.84,176,false);for(let z=-84;z<88;z+=6){box(city,rail,-104,1.02,z,.12,.7,.12,false)}box(city,rail,-104,1.35,0,.1,.1,176,false);
  for(let x=-75;x<=76;x+=13)if(Math.abs(x)>8){lamppost(city,x,-7.7);lamppost(city,x,7.7);if(x%2===0)tree(city,x,-10.25,.75);else tree(city,x,10.35,.8)}
  for(let z of [-51,-38,-25,23,35,49]){lamppost(city,-7.8,z);lamppost(city,7.8,z)}
  stall(city,-22,12.55);
  for(let x of [-70,-15,38,72])bench(city,x,10.4,Math.PI);
  for(let x of [-64,-31,16,56]){let parked=car(city,1,pick([0xafb2ad,0x5a7e85,0x7b6d50,0x6c3940]));parked.position.set(x,.22,5.4);parked.rotation.y=Math.PI/2}
  // Atmospheric, dense skyline, beyond the playable area.
- for(let i=0;i<24;i++){let side=i%3, x=side===0?rand(-77,85):side===1?rand(93,112):rand(-74,88),z=side===0?rand(-97,-81):side===1?rand(-63,61):rand(79,104),w=rand(8,17),d=rand(5,13),h=rand(17,51);let b=model(i%3===1?'OfficeFloor':'ApartmentFloor',city,x,0,z);if(b){b.scale.set(w/16,h/3.2,d/20);b.userData.noCollider=true;b.traverse(o=>{if(o.isMesh)o.castShadow=false})}else{box(city,atlasFacades[i%3],x,h/2,z,w,h,d,false);box(city,roofColor(),x,h+.4,z,w*.9,.8,d*.9,false)}}
+ for(let i=0;i<24;i++){let side=i%3, x=side===0?rand(-77,85):side===1?rand(112,128):rand(-74,88),z=side===0?rand(-116,-100):side===1?rand(-80,80):rand(98,120),w=rand(8,17),d=rand(5,13),h=rand(17,51);let b=model(i%3===1?'OfficeFloor':'ApartmentFloor',city,x,0,z);if(b){b.scale.set(w/16,h/3.2,d/20);b.userData.noCollider=true;b.traverse(o=>{if(o.isMesh)o.castShadow=false})}else{box(city,atlasFacades[i%3],x,h/2,z,w,h,d,false);box(city,roofColor(),x,h+.4,z,w*.9,.8,d*.9,false)}}
  // Interactive marker signs.
  for(let spot of spots){let ring=new THREE.Mesh(new THREE.RingGeometry(.51,.68,32),new THREE.MeshBasicMaterial({color:spot.kind==='home'?0xffbd74:spot.kind==='work'?0x8ee7a6:0xf1e9ab,side:THREE.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.set(spot.x,.275,spot.z);city.add(ring)}
  const traffic=[];for(let i=0;i<7;i++){const c=car(city,i%3===2?1:0,i%3===2?pick([0x9cafa9,0x8d4941,0x36616d]):0x272e29);traffic.push({g:c,axis:i===6?'z':'x',dir:i%2===0?1:-1,u:-75+i*23,speed:3.4+i*.38,lane:i%2===0?-3.25:3.25})}
@@ -207,5 +212,5 @@ export function createWorld(scene){
 }
 let rm;function roofColor(){return rm||(rm=mat(0x858f8c))}
 export function stepTraffic(traffic,dt){for(let t of traffic){t.u+=t.dir*t.speed*dt;let lim=t.axis==='x'?88:66;if(t.u>lim)t.u=-lim;if(t.u< -lim)t.u=lim;let x=t.axis==='x'?t.u:t.lane,z=t.axis==='x'?t.lane:t.u;t.g.position.set(x,.04,z);t.g.rotation.y=t.axis==='x'?(t.dir>0?Math.PI/2:-Math.PI/2):(t.dir>0?0:Math.PI)}}
-export function canWalk(rects,x,z){if(Math.abs(x)>82||Math.abs(z)>61)return false;for(let r of rects)if(Math.abs(x-r.x)<r.w/2+.4&&Math.abs(z-r.z)<r.d/2+.4)return false;return true;}
+export function canWalk(rects,x,z){if(Math.abs(x)>102.5||Math.abs(z)>82.5)return false;for(let r of rects)if(Math.abs(x-r.x)<r.w/2+.4&&Math.abs(z-r.z)<r.d/2+.4)return false;return true;}
 export { mat, std, mesh, box, ball, cyl, sign, human, car, rounded, geoBox, rail, white, glass, darkGlass, cement, leafMats, canvasTexture, roughTexture };
