@@ -157,8 +157,10 @@ export function createWorld(scene){
  const roadMat=std(0x868887,{map:roadTex,bumpMap:roadTex,bumpScale:.022,roughness:.79});box(city,roadMat,0,.015,0,204,.04,14.8,false);box(city,roadMat,0,.02,0,14.8,.05,164,false);
  // Ring road round the whole neighbourhood, so every street leads somewhere and cars loop instead of vanishing.
  {const ringMat=std(0x868887,{map:roadTex,bumpMap:roadTex,bumpScale:.022,roughness:.79}),kerb=mat(0x9a958b),stripe=std(0xe2c45a,{roughness:.6}),white2=std(0xdedbd2,{roughness:.6});
-  for(const x of [-96,96]){box(city,ringMat,x,.018,0,12,.045,164,false);for(const e of [-6.25,6.25])box(city,kerb,x+e,.07,0,.5,.14,164,false);for(let z=-70;z<70;z+=6)if(Math.abs(z)>9)box(city,stripe,x,.043,z,.16,.012,3,false)}
-  for(const z of [-76,76]){box(city,ringMat,0,.017,z,204,.045,12,false);for(const e of [-6.25,6.25])box(city,kerb,0,.07,z+e,204,.14,.5,false);for(let x=-90;x<90;x+=6)if(Math.abs(x)>9)box(city,stripe,x,.043,z,3,.012,.16,false)}
+  for(const x of [-96,96]){box(city,ringMat,x,.018,0,12,.045,164,false);for(const e of [-6.25,6.25]){if(e*x<0){box(city,kerb,x+e,.07,-44.7,.5,.14,74.6,false);box(city,kerb,x+e,.07,44.7,.5,.14,74.6,false)}else box(city,kerb,x+e,.07,0,.5,.14,164,false)}for(let z=-70;z<70;z+=6)if(Math.abs(z)>9)box(city,stripe,x,.043,z,.16,.012,3,false)}
+  for(const z of [-76,76]){box(city,ringMat,0,.017,z,204,.045,12,false);for(const e of [-6.25,6.25]){if(e*z<0){box(city,kerb,-55.45,.07,z+e,96.1,.14,.5,false);box(city,kerb,55.45,.07,z+e,96.1,.14,.5,false)}else box(city,kerb,0,.07,z+e,204,.14,.5,false)}for(let x=-90;x<90;x+=6)if(Math.abs(x)>9)box(city,stripe,x,.043,z,3,.012,.16,false)}
+  // Low concrete crash barrier along the outer edge (the west side has the sea wall).
+  {const jb=mat(0xb9b4a8),st=mat(0x2f3436);box(city,jb,103.3,.42,0,.55,.84,166,false);box(city,st,103.3,.88,0,.2,.08,166,false);for(const z of [-83.3,83.3]){box(city,jb,0,.42,z,208,.84,.55,false);box(city,st,0,.88,z,208,.08,.2,false)}for(let i=-100;i<=100;i+=20){box(city,st,i,.98,-83.3,.12,.25,.12,false);box(city,st,i,.98,83.3,.12,.25,.12,false)}}
   for(const [x,z] of [[-96,0],[96,0],[0,-76],[0,76]])for(let k=-2;k<=2;k++){const along=x?[x+(x>0?-7.8:7.8),z+k*1.6]:[x+k*1.6,z+(z>0?-7.8:7.8)];box(city,white2,along[0],.044,along[1],x?.5:1,.012,x?1:.5,false)}}
  const tile=roughTexture('#bbb1a0','tile');tile.repeat.set(28,2);let tileMat=std(0xc1b8a8,{map:tile,bumpMap:tile,bumpScale:.018,roughness:.87});
  for(let z of [-9.0,9.0]){box(city,tileMat,0,.125,z,170,.23,3.7,false);box(city,curbMat,0,.23,z>0?7.2:-7.2,170,.22,.24,false)}
