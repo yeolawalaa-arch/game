@@ -138,8 +138,9 @@ export function walkHuman(person,speed,dt,talking=false){
  // Head motion is independent of the walking phase, which intentionally stops at rest.
  const idle=person.idle,beat=talkingPose.beat,seed=person.seed||person.phase||1;
  person.head.rotation.z=speak?Math.sin(idle*1.3+seed)*.025:listen?Math.sin(idle*.9+seed)*.018:Math.sin(idle*.23)*.02;
- person.head.rotation.x=speak?-.035*beat:listen?.04*Math.sin(idle*1.4)*Math.max(0,Math.sin(idle*.7)):-.03*run;
+ person.head.rotation.x=speak?-.045*beat:listen?.095*Math.sin(idle*2.4)*Math.pow(Math.max(0,Math.sin(idle*.71+seed)),5):- .03*run;
  person.head.rotation.y=talking?.028*Math.sin(idle*1.1+seed):(w<.1?Math.sin(idle*.31+person.phase*.01)*.35*Math.max(0,Math.sin(idle*.11)):0);
+ if(talking&&w<.1){const emphasis=speak?Math.max(0,Math.sin(idle*1.6+seed))*.55+.20*beat:0;const hand=person.arms[(Math.floor(seed)%2)];hand.shoulder.rotation.x=-.11-.46*emphasis;hand.elbow.rotation.x=-.25-.92*emphasis;person.hip.rotation.y+=.028*Math.sin(idle*.72+seed);person.hip.rotation.z+=.012*Math.sin(idle*.9+seed);}
  if(person.face){const blinkCycle=4.2+(seed%1)*2,blinkTime=(idle+seed)%blinkCycle,blink=blinkTime<.19?Math.sin(Math.PI*blinkTime/.19):0;
   const alpha=1-Math.exp(-dt*22),face=person.face;
   face.jaw+=(talkingPose.jaw-face.jaw)*alpha;face.round+=(talkingPose.round-face.round)*alpha;face.smile+=((talkingPose.smile+(listen?.12:0))-face.smile)*alpha;face.blink=blink;

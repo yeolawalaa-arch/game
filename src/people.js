@@ -22,21 +22,22 @@ function restInfo(root){
  return info;
 }
 function prepare(root,id){
- addPartAttribute(root);const rest=restInfo(root);repairClothing(root,rest,id);buildFaceTargets(root);
+ addPartAttribute(root);const rest=restInfo(root);repairClothing(root,rest,id);buildFaceTargets(root);const bagFit=measureTorso(root,rest);
  const hd=rest.head?.p||new THREE.Vector3(0,1.55,.03);let eyeC=new THREE.Vector3(0,hd.y+.04,hd.z+.09);
  let faceInfo=null;root.traverse(o=>{if(o.isSkinnedMesh&&o.geometry.userData.faceInfo)faceInfo=o.geometry.userData.faceInfo});
- return {root,rest,id,faceInfo,female:id[0]==='F',kurta:['M4','F1','F3','F4'].includes(id),eyeC};
+ if(faceInfo)faceInfo.stubble=id==='M2'?.65:id==='M3'?1:id==='M4'?.45:0;
+ return {root,rest,id,faceInfo,bagFit,female:id[0]==='F',kurta:['M4','F1','F3','F4'].includes(id),eyeC};
 }
 // ---------- materials ----------
 // One material per person and one draw call: the mesh carries a part number per vertex (skin, lips, nails,
 // shirt, trousers, hair, brows, eye white, iris, pupil) and the shader picks that part's colour and finish.
-const ROUGH=[.52,.34,.24,.9,.86,.5,.6,.14,.2,.1];
+const ROUGH=[.72,.52,.42,.94,.9,.67,.72,.18,.24,.14];
 function personMaterial(pal,info){
  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:0,side:THREE.DoubleSide});const cols=pal.map(h=>new THREE.Color(h));
- m.onBeforeCompile=sh=>{sh.uniforms.uPal={value:cols};sh.uniforms.uRgh={value:ROUGH};sh.uniforms.uMouth={value:info?.mouth||new THREE.Vector3(0,.765,.15)};sh.uniforms.uMouthWidth={value:info?.width||.033};sh.uniforms.uCollar={value:info?.collar||.68};
+ m.onBeforeCompile=sh=>{sh.uniforms.uPal={value:cols};sh.uniforms.uRgh={value:ROUGH};sh.uniforms.uMouth={value:info?.mouth||new THREE.Vector3(0,.765,.15)};sh.uniforms.uMouthWidth={value:info?.width||.033};sh.uniforms.uCollar={value:info?.collar||.68};sh.uniforms.uStubble={value:info?.stubble||0};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float part;\nvarying float vPart;\nvarying vec3 vHumanPos;\nvarying vec3 vFacePos;\nvarying float vJaw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPart=part;vHumanPos=position;vJaw=0.;').replace('#include <morphtarget_vertex>','#include <morphtarget_vertex>\nvFacePos=transformed;\n#ifdef USE_MORPHTARGETS\nvJaw=morphTargetInfluences[0];\n#endif');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uPal[10];\nuniform float uRgh[10];\nuniform vec3 uMouth;\nuniform float uMouthWidth,uCollar;\nvarying float vPart;\nvarying vec3 vHumanPos;\nvarying vec3 vFacePos;\nvarying float vJaw;').replace('#include <color_fragment>','#include <color_fragment>\nint pid=int(vPart+.5);vec3 pc=uPal[0];float pr=uRgh[0];for(int i=0;i<10;i++){if(i==pid){pc=uPal[i];pr=uRgh[i];}}float isCloth=float(pid==3||pid==4);float isSkin=float(pid==0);vec3 hp=vHumanPos;float weave=sin(hp.y*480.)*sin((hp.x+hp.z)*460.);float fine=sin(hp.x*240.+hp.y*116.)*sin(hp.z*275.-hp.y*133.);float aa=1.-smoothstep(.002,.016,length(fwidth(hp)));float strand=sin(hp.x*740.+hp.z*90.+hp.y*24.);float clothFold=sin(hp.y*70.+hp.x*18.+hp.z*12.);pc*=1.+isCloth*(.075*weave*aa+.045*clothFold+.024*sin(hp.x*31.+hp.z*9.))+isSkin*(.035*fine*aa+.026*sin(hp.y*18.+hp.x*8.))+float(pid==5)*(.095*strand*aa+.055*sin(hp.x*90.+hp.z*65.));// Shade the inside of the moving mouth, instead of stretching the lower lip into a solid blob.\n if(pid==1){vec2 hole=vec2((vFacePos.x-uMouth.x)/(uMouthWidth*.68),(vFacePos.y-uMouth.y+.0035)/(.0027+vJaw*.008));float aperture=(1.-smoothstep(.62,1.08,dot(hole,hole)))*smoothstep(.08,.55,vJaw);pc=mix(pc,vec3(.042,.012,.010),aperture*.97);pr=mix(pr,.98,aperture);}\n // A continuous cloth collar conceals triangulated seams in close-up.\n if((pid==0||pid==3)&&abs(hp.x)<.17&&hp.y>uCollar-.07&&hp.y<uCollar+.013){float edge=uCollar-.004-.012*(1.-smoothstep(.025,.13,abs(hp.x)));float cloth=1.-smoothstep(edge-.002,edge+.002,hp.y);if(pid==0)pc=mix(pc,uPal[3]*.80,cloth);else pc*=1.-.14*(1.-smoothstep(.002,.010,abs(hp.y-edge)));}\n diffuseColor.rgb*=pc;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=pr;')};
- m.customProgramCacheKey=()=>'mumbai-person-5';m.name='Person';return m}
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uPal[10];\nuniform float uRgh[10];\nuniform vec3 uMouth;\nuniform float uMouthWidth,uCollar,uStubble;\nvarying float vPart;\nvarying vec3 vHumanPos;\nvarying vec3 vFacePos;\nvarying float vJaw;').replace('#include <color_fragment>','#include <color_fragment>\nint pid=int(vPart+.5);vec3 pc=uPal[0];float pr=uRgh[0];for(int i=0;i<10;i++){if(i==pid){pc=uPal[i];pr=uRgh[i];}}float isCloth=float(pid==3||pid==4);float isSkin=float(pid==0);vec3 hp=vHumanPos;float weave=sin(hp.y*480.)*sin((hp.x+hp.z)*460.);float fine=sin(hp.x*240.+hp.y*116.)*sin(hp.z*275.-hp.y*133.);float aa=1.-smoothstep(.002,.016,length(fwidth(hp)));float strand=sin(hp.x*740.+hp.z*90.+hp.y*24.);float clothFold=sin(hp.y*70.+hp.x*18.+hp.z*12.);pc*=1.+isCloth*(.075*weave*aa+.045*clothFold+.024*sin(hp.x*31.+hp.z*9.))+isSkin*(.035*fine*aa+.026*sin(hp.y*18.+hp.x*8.))+float(pid==5)*(.095*strand*aa+.055*sin(hp.x*90.+hp.z*65.));if(pid==0){\n float yy=hp.y-uMouth.y,xx=abs(hp.x-uMouth.x),zz=hp.z-uMouth.z;\n float cheek=exp(-pow((xx-uMouthWidth*1.53)/.032,2.)-pow((yy-.043)/.035,2.))*smoothstep(-.08,-.015,zz);\n float lower=exp(-pow((yy+.018)/.035,2.))*smoothstep(-.07,-.01,zz);\n float nostril=exp(-pow((xx-.016)/.011,2.)-pow((yy-.038)/.014,2.))*smoothstep(-.008,.018,zz);\n float underEye=exp(-pow((xx-.036)/.026,2.)-pow((yy-.076)/.014,2.))*smoothstep(-.08,-.02,zz);\n float grain=fract(sin(dot(floor(hp*850.),vec3(12.9898,78.233,37.719)))*43758.5453);\n pc=mix(pc,pc*vec3(1.12,.87,.80),cheek*.42);pc*=1.-underEye*.11-nostril*.12;\n pc=mix(pc,pc*vec3(.70,.75,.78),lower*uStubble*(.21+grain*.16*aa));\n pr=clamp(pr-.12*nostril-.075*cheek,.48,.86);\n } // Shade the inside of the moving mouth, instead of stretching the lower lip into a solid blob.\n if(pid==1){vec2 hole=vec2((vFacePos.x-uMouth.x)/(uMouthWidth*.68),(vFacePos.y-uMouth.y+.0035)/(.0027+vJaw*.008));float aperture=(1.-smoothstep(.62,1.08,dot(hole,hole)))*smoothstep(.08,.55,vJaw);pc=mix(pc,vec3(.042,.012,.010),aperture*.97);pr=mix(pr,.98,aperture);}\n // A continuous cloth collar conceals triangulated seams in close-up.\n if((pid==0||pid==3)&&abs(hp.x)<.17&&hp.y>uCollar-.07&&hp.y<uCollar+.013){float edge=uCollar-.004-.012*(1.-smoothstep(.025,.13,abs(hp.x)));float cloth=1.-smoothstep(edge-.002,edge+.002,hp.y);if(pid==0)pc=mix(pc,uPal[3]*.80,cloth);else pc*=1.-.14*(1.-smoothstep(.002,.010,abs(hp.y-edge)));}\n diffuseColor.rgb*=pc;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=pr;')};
+ m.customProgramCacheKey=()=>'mumbai-person-6';m.name='Person';return m}
 function addPartAttribute(root){root.traverse(o=>{if(o.isMesh&&o.geometry.attributes.uv1&&!o.geometry.attributes.part){const u=o.geometry.attributes.uv1,a=new Float32Array(u.count);for(let i=0;i<u.count;i++)a[i]=Math.min(9,Math.floor(u.getX(i)*16));o.geometry.setAttribute('part',new THREE.BufferAttribute(a,1));o.geometry.deleteAttribute('uv1')}})}
 // Repair the open garment/body seams left by the low-poly asset export. A short
 // skinned strip joins actual boundary vertices (not a floating primitive). Preserve
@@ -139,6 +140,35 @@ function buildFaceTargets(root){
   g.morphTargetsRelative=true;g.morphAttributes.position=arrays.map((a,i)=>{const attr=new THREE.BufferAttribute(a,3);attr.name=['jawOpen','lipRound','smile','blink'][i];return attr});o.updateMorphTargets();
  });
 }
+// Measure each rig's actual dressed torso in its bind pose. The backpack,
+// padding and straps use these per-model cross sections rather than one offset.
+function measureTorso(root,rest){
+ const waist=rest.pelvis?.p.y??.9,shoulder=rest.upperarm_l?.p||new THREE.Vector3(.19,waist+.44,0);
+ const h=Math.max(.32,shoulder.y-waist),half=THREE.MathUtils.clamp(Math.abs(shoulder.x),.15,.25),points=[];
+ root.updateMatrixWorld(true);
+ const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),tmp=new THREE.Vector3();
+ root.traverse(o=>{
+  if(!o.isSkinnedMesh)return;
+  const a=o.geometry.attributes.position,part=o.geometry.attributes.part;
+  for(let i=0;i<a.count;i++){if(![0,3,4].includes(part?.getX(i)|0))continue;tmp.fromBufferAttribute(a,i);o.applyBoneTransform(i,tmp);tmp.applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+   if(tmp.y>waist-.02&&tmp.y<waist+h+.12&&Math.abs(tmp.x)<half*.98)points.push([tmp.x,tmp.y-waist,tmp.z]);
+  }
+ });
+ const profile=[];
+ for(let i=0;i<=12;i++){
+  const y=h*i/12;let back=Infinity,front=-Infinity;
+  for(const [x,Y,z] of points)if(Math.abs(Y-y)<h*.11&&Math.abs(x)<half*.84){back=Math.min(back,z);front=Math.max(front,z)}
+  profile.push({back:Number.isFinite(back)?back:-.10,front:Number.isFinite(front)?front:.13});
+ }
+ // Measure anterior and posterior contact directly under each shoulder strap.
+ const straps=[-1,1].map(side=>Array.from({length:13},(_,i)=>{
+  const y=h*i/12,x=side*half*.58;let back=Infinity,front=-Infinity;
+  for(const [X,Y,Z] of points)if(Math.abs(Y-y)<h*.12&&Math.abs(X-x)<.043){back=Math.min(back,Z);front=Math.max(front,Z)}
+  return {back:Number.isFinite(back)?back:profile[i].back,front:Number.isFinite(front)?front:profile[i].front};
+ }));
+ const shoulders=[-1,1].map(side=>{const cx=side*half*.58,near=points.filter(([x,y])=>Math.abs(x-cx)<.026&&y>h*.82);const y=near.length?Math.max(...near.map(p=>p[1])):h+.045;const top=near.filter(p=>p[1]>y-.018);const back=top.length?Math.min(...top.map(p=>p[2])):profile[12].back;const front=top.length?Math.max(...top.map(p=>p[2])):profile[12].front;return {y,back,front}});
+ return {h,half,profile,straps,shoulders};
+}
 const mul=(hex,k,r=1,g=1,b=1)=>{const c=new THREE.Color(hex);return new THREE.Color(Math.min(1,c.r*k*r),Math.min(1,c.g*k*g),Math.min(1,c.b*k*b)).getHex()};
 // ---------- people ----------
 let seed=11;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);let pickM=0,pickF=0;
@@ -194,12 +224,12 @@ export function realPerson(parent,opts={},height=1){
  const foot={r:t.rest.foot_r,l:t.rest.foot_l};
  legs.forEach(l=>{const f=foot[l.side];l.upper=bone('thigh_'+l.side);l.lower=bone('calf_'+l.side);l.foot=bone('foot_'+l.side);l.footRest=l.foot?.quaternion.clone();if(f){l.footBase=new THREE.Vector3(f.p.x,0,f.p.z);l.shoeAnchor=anchor('foot_'+l.side,l.footBase);}});
  const pr=t.rest.pelvis?.p||new THREE.Vector3(0,.92,0);
- const bagAnchor=anchor('spine_01',new THREE.Vector3(0,pr.y,0));{const ua=t.rest.upperarm_l?.p;if(bagAnchor&&ua)bagAnchor.scale.set(THREE.MathUtils.clamp(Math.abs(ua.x)/.214,.80,1.18),THREE.MathUtils.clamp((ua.y-pr.y)/.48,.85,1.15),1)}
+ const bagAnchor=anchor('spine_01',new THREE.Vector3(0,pr.y,0));
  const headAnchor=anchor('head',new THREE.Vector3(0,t.eyeC.y-.009,t.eyeC.z-.094));
  const hand=t.rest.hand_r?.p;const handAnchor=hand?anchor('hand_r',hand):null;
  const faces=[];root.traverse(o=>{if(o.isSkinnedMesh&&o.geometry.morphAttributes.position){o.updateMorphTargets();faces.push(o)}});
- const person={g,hip,head,legs,arms,face:{jaw:0,round:0,smile:0,blink:0},faces,handAnchor,eyes:[],mouth:null,phase:rnd()*6,walk:0,opts,blender:true,real:true,headAnchor,bagAnchor,shoeMat:new THREE.MeshStandardMaterial({color:0x323432}),id:t.id,
-  sync(){if(!g.visible)return;for(const mesh of faces){const a=mesh.morphTargetInfluences;if(a){const active=this.useFace!==false;a[0]=active&&this.face.jaw>.006?this.face.jaw:0;a[1]=active&&this.face.round>.006?this.face.round:0;a[2]=active&&this.face.smile>.006?this.face.smile:0;a[3]=active&&this.face.blink>.006?this.face.blink:0}}for(const L of links){_q.setFromEuler(L.pivot.rotation);L.b.quaternion.copy(L.A).multiply(_q).multiply(L.B)}
+ const person={g,hip,head,legs,arms,face:{jaw:0,round:0,smile:0,blink:0},faces,bagFit:t.bagFit,handAnchor,eyes:[],mouth:null,phase:rnd()*6,walk:0,opts,blender:true,real:true,headAnchor,bagAnchor,shoeMat:new THREE.MeshStandardMaterial({color:0x323432}),id:t.id,
+  sync(){if(!g.visible)return;if(bagAnchor)bagAnchor.visible=!legs.every(l=>l.thigh.rotation.x<-.70&&l.knee.rotation.x>.50);for(const mesh of faces){const a=mesh.morphTargetInfluences;if(a){const active=this.useFace!==false;a[0]=active&&this.face.jaw>.006?this.face.jaw:0;a[1]=active&&this.face.round>.006?this.face.round:0;a[2]=active&&this.face.smile>.006?this.face.smile:0;a[3]=active&&this.face.blink>.006?this.face.blink:0}}for(const L of links){_q.setFromEuler(L.pivot.rotation);L.b.quaternion.copy(L.A).multiply(_q).multiply(L.B)}
    if(pelvis){
     const delta=new THREE.Vector3(hip.position.x,hip.position.y-.92,hip.position.z);
     pelvis.position.copy(pelvisRest).add(delta.clone().applyQuaternion(rootQinv));
