@@ -83,6 +83,18 @@ export function blenderHuman(parent,opts,phase,height){
  g.scale.set(height*(opts.build||1),height,height);
  return {g,hip,head,arms,legs,shoeMat:shoeMat||new THREE.MeshStandardMaterial({color:0x323432}),eyes:[find('EyeL'),find('EyeR')].filter(Boolean),mouth:find('Mouth'),phase,walk:0,opts,blender:true};
 }
-let seeGlass=null;
-export function vehicleModel(name,parent,color){const g=model(name,parent,0,0,0,1,0,{'CarPaintTint':color});if(!g)return null;seeGlass||=new THREE.MeshPhysicalMaterial({color:0x2a3a3e,roughness:.06,metalness:.1,transparent:true,opacity:.36,depthWrite:false,name:'See-through glass'});g.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material)&&/Smoked glass/.test(o.material.name))o.material=seeGlass});let wheels=[];g.traverse(o=>{if(!o.isMesh&&o.name.startsWith('Wheel_'))wheels.push(o)});bakeMerge(g);g.userData.wheels=[];return g}
-export function spinWheels(g,distance){for(let w of g.userData.wheels||[])w.rotation.x+=distance/.33}
+let seeGlass=null;const paintCache=new WeakMap();
+function lacquer(m){if(paintCache.has(m))return paintCache.get(m);const p=new THREE.MeshPhysicalMaterial({name:m.name,color:m.color,map:m.map,normalMap:m.normalMap,roughness:.26,metalness:.55,clearcoat:1,clearcoatRoughness:.14,envMapIntensity:1.1});paintCache.set(m,p);return p}
+export function vehicleModel(name,parent,color){
+ const g=model(name,parent,0,0,0,1,0,{'CarPaintTint':color});if(!g)return null;
+ seeGlass||=new THREE.MeshPhysicalMaterial({color:0x455860,roughness:.09,metalness:.16,transparent:true,opacity:.45,depthWrite:false,envMapIntensity:1,name:'Automotive glazing'});
+ const keep=new Set([seeGlass]),wheels=[];
+ g.traverse(o=>{if(!o.isMesh&&o.name.startsWith('Wheel_')&&!o.name.includes('Detail'))wheels.push(o);
+ if(!o.isMesh)return;
+ const convert=m=>{if(/Smoked glass/.test(m.name))return seeGlass;if(/CarPaintTint|charcoal paint|yellow paint|bus muted/i.test(m.name)){const p=lacquer(m);keep.add(p);return p}return m};
+ o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material)});
+ // Do not bake articulated wheels into the body; they need their original pivots.
+ bakeMerge(g,{exclude:new Set(wheels),keep});for(const w of wheels){bakeMerge(w);w.traverse(o=>{if(o.isMesh)o.castShadow=false})}
+ g.userData.wheels=wheels;g.userData.wheelRadius=name==='CityBus'?.44:name==='Rickshaw'?.29:.33;return g
+}
+export function spinWheels(g,distance){for(const w of g.userData.wheels||[])w.rotation.x=(w.rotation.x+distance/(g.userData.wheelRadius||.33))%(Math.PI*2)}

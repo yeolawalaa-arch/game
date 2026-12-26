@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import {asphaltTexture} from './visuals.js';
 import {model,hasModel,blenderHuman,vehicleModel} from './assets.js';
 import {wearNaaw,NAAW_SLUGS} from './naawShoe.js';
 let naawPick=0;
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-export const mapBounds={x:104,z:84};
+export const mapBounds={x:198,z:84};
 const rng=(()=>{let s=343290;return()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)})();
 const rand=(a,b)=>a+rng()*(b-a), pick=a=>a[Math.floor(rng()*a.length)];
 const colors={road:0x383d3c, pavement:0xb6a69a, stone:0x948a7b};
@@ -36,7 +37,12 @@ export const spots=[
  {id:'park',x:20,z:-33,label:'Community Park',sub:'Rest and fresh air',kind:'park',district:'Andheri'},
  {id:'seafront',x:-76,z:3,label:'Sea promenade',sub:'Marine Drive-inspired',kind:'park',district:'Mumbai seafront'},
  {id:'station',x:12,z:35,label:'Dadar Local Station',sub:'Board a local · ₹15',kind:'travel',district:'Dadar'},
- {id:'andheriStation',x:10.8,z:-36,label:'Andheri Local Station',sub:'Board a local · ₹15',kind:'travel',district:'Andheri'}
+ {id:'andheriStation',x:10.8,z:-36,label:'Andheri Local Station',sub:'Board a local · ₹15',kind:'travel',district:'Andheri'},
+ {id:'bkcMetro',x:99.5,z:35,label:'BKC Metro entrance',sub:'Metro · ₹20 game ticket',kind:'travel',district:'BKC',station:'BKC',service:'metro'},
+ {id:'cityHospital',x:155,z:-12,label:'City Hospital',sub:'Check-up · family care',kind:'hospital',district:'Harbour Extension'},
+ {id:'gardenDate',x:161,z:11,label:'Garden café & promenade',sub:'Meet friends · relax',kind:'date',district:'Harbour Extension'},
+ {id:'nightVenue',x:180,z:12,label:'Lantern Night Lounge',sub:'Adult nightlife · mocktail bar',kind:'nightlife',district:'Harbour Extension'},
+ {id:'andheriMetro',x:99.5,z:-36,label:'Andheri Metro entrance',sub:'Metro · ₹20 game ticket',kind:'travel',district:'Andheri',station:'Andheri Metro',service:'metro'}
 ];
 const buildingRects=[];
 // Store fronts (see living.js) carry their own sign; the building behind them must not add a second, overlapping one.
@@ -115,7 +121,7 @@ export function walkHuman(person,speed,dt,talking=false){
  // Natural gait: stride grows with speed, knee flexes in swing and stays almost straight at heel strike,
  // counter-swinging arms with relaxed elbows, double vertical bob, forward lean when running,
  // breathing and weight shift when idle, and a real handshake when greeting.
- const target=Math.min(1.35,speed/2.1);person.walk+=(target-person.walk)*Math.min(1,dt*7);const w=Math.min(1,person.walk),run=Math.max(0,person.walk-1)/.35;
+ const target=Math.min(1.35,speed/2.1);person.walk+=(target-person.walk)*(1-Math.exp(-dt*8));const w=Math.min(1,person.walk),run=Math.max(0,person.walk-1)/.35;
  {const amp=Math.max(.14,(.48+.22*run)*w),stride=4*.86*Math.sin(amp)*(person.g.scale.y||1);person.phase+=dt*(speed>.05?Math.min(16,Math.max(2.2,Math.PI*2*speed/stride)):1.6)}person.idle=(person.idle||0)+dt;const ph=person.phase;
  for(let i=0;i<2;i++){const s=i?-1:1,f=ph+(i?Math.PI:0),sw=Math.sin(f);
   person.legs[i].thigh.rotation.x=sw*(.48+.22*run)*w-.04*run;
@@ -123,9 +129,9 @@ export function walkHuman(person,speed,dt,talking=false){
   person.arms[i].shoulder.rotation.x=-sw*(.42+.25*run)*w+(1-w)*Math.sin(person.idle*1.3+i)*.02;
   person.arms[i].elbow.rotation.x=-(.18+.55*run+Math.max(0,-sw)*.25*w);
   person.arms[i].shoulder.rotation.z=s*(.06+.03*run)+(1-w)*s*.02}
- person.hip.position.y=.92+Math.abs(Math.cos(ph))*w*.032-.015*run+(1-w)*Math.sin(person.idle*1.6)*.004;
+ person.hip.position.y=.92+Math.abs(Math.cos(ph))*w*.023-.015*run+(1-w)*Math.sin(person.idle*1.6)*.004;
  person.hip.rotation.y=Math.sin(ph)*.09*w;person.hip.rotation.x=.05*run+.02*w;person.hip.position.x=Math.sin(ph)*w*.014+(1-w)*Math.sin(person.idle*.4)*.012;
- person.hip.rotation.z=(1-w)*Math.sin(person.idle*.4)*.012;
+ person.hip.rotation.z=Math.sin(ph)*.034*w+(1-w)*Math.sin(person.idle*.4)*.012;
  person.head.rotation.z=talking?Math.sin(ph*.38)*.044:Math.sin(person.idle*.23)*.02;person.head.rotation.x=talking?Math.sin(ph*.69)*.04:-.03*run;
  person.head.rotation.y=talking?Math.sin(person.idle*.7)*.08:(w<.1?Math.sin(person.idle*.31+person.phase*.01)*.35*Math.max(0,Math.sin(person.idle*.11)):0);
  if(person.mouth)person.mouth.scale.y=person.blender?(talking?1+Math.abs(Math.sin(ph*3.7))*1.7:1):(talking?.009+Math.abs(Math.sin(ph*3.7))*.016:.009);
@@ -153,16 +159,16 @@ const names=[
 export function createWorld(scene){
  const city=new THREE.Group();scene.add(city);const groundTex=roughTexture('#9e9789','dirt');groundTex.repeat.set(40,32);
  let ground=new THREE.Mesh(new THREE.PlaneGeometry(240,190),std(0xb8b2a2,{map:groundTex}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;city.add(ground);
- const roadTex=roughTexture('#575b56');roadTex.repeat.set(30,3);
- const roadMat=std(0x868887,{map:roadTex,bumpMap:roadTex,bumpScale:.022,roughness:.79});box(city,roadMat,0,.015,0,204,.04,14.8,false);box(city,roadMat,0,.02,0,14.8,.05,164,false);
+ const roadTex=asphaltTexture();roadTex.repeat.set(34,3);
+ const roadMat=std(0xcecece,{map:roadTex,bumpMap:roadTex,bumpScale:.035,roughness:.79});const vertical=roadTex.clone();vertical.repeat.set(3,27);const verticalMat=roadMat.clone();verticalMat.map=vertical;verticalMat.bumpMap=vertical;box(city,roadMat,0,.015,0,204,.04,14.8,false);box(city,verticalMat,0,.02,0,14.8,.05,164,false);
  // Ring road round the whole neighbourhood, so every street leads somewhere and cars loop instead of vanishing.
- {const ringMat=std(0x868887,{map:roadTex,bumpMap:roadTex,bumpScale:.022,roughness:.79}),kerb=mat(0x9a958b),stripe=std(0xe2c45a,{roughness:.6}),white2=std(0xdedbd2,{roughness:.6});
-  for(const x of [-96,96]){box(city,ringMat,x,.018,0,12,.045,164,false);for(const e of [-6.25,6.25]){if(e*x<0){box(city,kerb,x+e,.07,-44.7,.5,.14,74.6,false);box(city,kerb,x+e,.07,44.7,.5,.14,74.6,false)}else box(city,kerb,x+e,.07,0,.5,.14,164,false)}for(let z=-70;z<70;z+=6)if(Math.abs(z)>9)box(city,stripe,x,.043,z,.16,.012,3,false)}
+ {const ringMat=std(0xcecece,{map:roadTex,bumpMap:roadTex,bumpScale:.035,roughness:.79}),kerb=mat(0x9a958b),stripe=std(0xe2c45a,{roughness:.6}),white2=std(0xdedbd2,{roughness:.6});
+  for(const x of [-96,96]){box(city,verticalMat,x,.018,0,12,.045,164,false);for(const e of [-6.25,6.25]){if(e*x<0){box(city,kerb,x+e,.07,-44.7,.5,.14,74.6,false);box(city,kerb,x+e,.07,44.7,.5,.14,74.6,false)}else box(city,kerb,x+e,.07,0,.5,.14,164,false)}for(let z=-70;z<70;z+=6)if(Math.abs(z)>9)box(city,stripe,x,.043,z,.16,.012,3,false)}
   for(const z of [-76,76]){box(city,ringMat,0,.017,z,204,.045,12,false);for(const e of [-6.25,6.25]){if(e*z<0){box(city,kerb,-55.45,.07,z+e,96.1,.14,.5,false);box(city,kerb,55.45,.07,z+e,96.1,.14,.5,false)}else box(city,kerb,0,.07,z+e,204,.14,.5,false)}for(let x=-90;x<90;x+=6)if(Math.abs(x)>9)box(city,stripe,x,.043,z,3,.012,.16,false)}
   // Low concrete crash barrier along the outer edge (the west side has the sea wall).
-  {const jb=mat(0xb9b4a8),st=mat(0x2f3436);box(city,jb,103.3,.42,0,.55,.84,166,false);box(city,st,103.3,.88,0,.2,.08,166,false);for(const z of [-83.3,83.3]){box(city,jb,0,.42,z,208,.84,.55,false);box(city,st,0,.88,z,208,.08,.2,false)}for(let i=-100;i<=100;i+=20){box(city,st,i,.98,-83.3,.12,.25,.12,false);box(city,st,i,.98,83.3,.12,.25,.12,false)}}
+  {const jb=mat(0xb9b4a8),st=mat(0x2f3436);for(const zz of [-47,47]){box(city,jb,103.3,.42,zz,.55,.84,72,false);box(city,st,103.3,.88,zz,.2,.08,72,false);}for(const z of [-83.3,83.3]){box(city,jb,0,.42,z,208,.84,.55,false);box(city,st,0,.88,z,208,.08,.2,false)}for(let i=-100;i<=100;i+=20){box(city,st,i,.98,-83.3,.12,.25,.12,false);box(city,st,i,.98,83.3,.12,.25,.12,false)}}
   for(const [x,z] of [[-96,0],[96,0],[0,-76],[0,76]])for(let k=-2;k<=2;k++){const along=x?[x+(x>0?-7.8:7.8),z+k*1.6]:[x+k*1.6,z+(z>0?-7.8:7.8)];box(city,white2,along[0],.044,along[1],x?.5:1,.012,x?1:.5,false)}}
- const tile=roughTexture('#bbb1a0','tile');tile.repeat.set(28,2);let tileMat=std(0xc1b8a8,{map:tile,bumpMap:tile,bumpScale:.018,roughness:.87});
+ const tile=roughTexture('#b4aea2','tile');tile.repeat.set(32,2);let tileMat=std(0xc1b8a8,{map:tile,bumpMap:tile,bumpScale:.018,roughness:.87});
  for(let z of [-9.0,9.0]){box(city,tileMat,0,.125,z,170,.23,3.7,false);box(city,curbMat,0,.23,z>0?7.2:-7.2,170,.22,.24,false)}
  for(let x of [-9,9]){box(city,tileMat,x,.125,0,3.7,.23,130,false);box(city,curbMat,x>0?7.2:-7.2,.23,0,.24,.22,130,false)}
  for(let x=-78;x<82;x+=8)if(Math.abs(x)>10)box(city,stripe,x,.05,0,3.5,.015,.13,false);
@@ -204,7 +210,28 @@ export function createWorld(scene){
  for(let x of [-70,-15,38,72])bench(city,x,10.4,Math.PI);
  for(let x of [-64,-31,16,56]){let parked=car(city,1,pick([0xafb2ad,0x5a7e85,0x7b6d50,0x6c3940]));parked.position.set(x,.22,5.4);parked.rotation.y=Math.PI/2}
  // Atmospheric, dense skyline, beyond the playable area.
- for(let i=0;i<24;i++){let side=i%3, x=side===0?rand(-77,85):side===1?rand(112,128):rand(-74,88),z=side===0?rand(-116,-100):side===1?rand(-80,80):rand(98,120),w=rand(8,17),d=rand(5,13),h=rand(17,51);let b=model(i%3===1?'OfficeFloor':'ApartmentFloor',city,x,0,z);if(b){b.scale.set(w/16,h/3.2,d/20);b.userData.noCollider=true;b.traverse(o=>{if(o.isMesh)o.castShadow=false})}else{box(city,atlasFacades[i%3],x,h/2,z,w,h,d,false);box(city,roofColor(),x,h+.4,z,w*.9,.8,d*.9,false)}}
+ for(let i=0;i<24;i++){let side=i%3;if(side===1)continue;let  x=side===0?rand(-77,85):side===1?rand(112,128):rand(-74,88),z=side===0?rand(-116,-100):side===1?rand(-80,80):rand(98,120),w=rand(8,17),d=rand(5,13),h=rand(17,51);let b=model(i%3===1?'OfficeFloor':'ApartmentFloor',city,x,0,z);if(b){b.scale.set(w/16,h/3.2,d/20);b.userData.noCollider=true;b.traverse(o=>{if(o.isMesh)o.castShadow=false})}else{box(city,atlasFacades[i%3],x,h/2,z,w,h,d,false);box(city,roofColor(),x,h+.4,z,w*.9,.8,d*.9,false)}}
+
+ // Walkable eastern neighbourhood: a separate hospital, riverside gardens, nightlife and mixed housing.
+ box(city,std(0xb8b2a2,{map:groundTex}),150,-.075,0,98,.14,165,false);
+ box(city,roadMat,151,.015,0,100,.04,14.8,false);
+ const eastRoad=verticalMat;box(city,eastRoad,186,.02,0,12,.05,138,false);box(city,eastRoad,110,.017,23,10,.045,46,false);
+ for(const z of [-9,9]){box(city,tileMat,149,.125,z,94,.23,3.7,false);box(city,curbMat,149,.23,z>0?7.2:-7.2,94,.22,.24,false)}
+ for(let x=110;x<180;x+=8)box(city,stripe,x,.05,0,3.5,.015,.13,false);
+ for(const z of [-46,46]){box(city,roadMat,151,.017,z,88,.045,12,false);for(let x=112;x<184;x+=8)box(city,stripe,x,.045,z,3,.012,.16,false)}
+ facade(city,124,-25,18,23,16,2,'SADAN COLONY','COMMUNITY HOUSING',1);
+ facade(city,155,-26,24,25,19,1,'CITY HOSPITAL','CHECK-UP • FAMILY CARE',1);
+ facade(city,178,-26,11,21,32,1,'HARBOUR HEIGHTS','PREMIUM RESIDENCES',1);
+ facade(city,123,26,18,24,12,2,'MILAN NAGAR','HOMES • RENTALS',-1);
+ facade(city,153,26,23,23,12,0,'GARDEN CAFE','FOOD • FRIENDS',-1);
+ facade(city,179,24,12,20,15,3,'LANTERN LOUNGE','AFTER DARK',-1);
+ facade(city,124,-60,20,16,20,0,null,null,1);facade(city,154,-60,23,16,34,1,null,null,1);
+ facade(city,124,60,18,16,10,2,null,null,-1);facade(city,154,60,22,16,24,1,null,null,-1);
+ box(city,mat(0x6b8154),169,.16,34,10,.3,12,false);
+ for(let i=0;i<4;i++){tree(city,166+(i%2)*5,30+Math.floor(i/2)*7,.9);bench(city,165+i*2.3,38,Math.PI)}
+ for(let x=112;x<183;x+=14){lamppost(city,x,-7.7);lamppost(city,x,7.7)}
+ for(const [x,z,rot] of [[132,10.4,Math.PI],[166,10.2,Math.PI]])bench(city,x,z,rot);
+ const outer=mat(0x979b98);box(city,outer,196.4,.45,0,.7,.9,166,false);for(const z of [-83.3,83.3])box(city,outer,150,.45,z,97,.9,.6,false);
  // Interactive marker signs.
  for(let spot of spots){let ring=new THREE.Mesh(new THREE.RingGeometry(.51,.68,32),new THREE.MeshBasicMaterial({color:spot.kind==='home'?0xffbd74:spot.kind==='work'?0x8ee7a6:0xf1e9ab,side:THREE.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.set(spot.x,.275,spot.z);city.add(ring)}
  const traffic=[];for(let i=0;i<7;i++){const c=car(city,i%3===2?1:0,i%3===2?pick([0x9cafa9,0x8d4941,0x36616d]):0x272e29);traffic.push({g:c,axis:i===6?'z':'x',dir:i%2===0?1:-1,u:-75+i*23,speed:3.4+i*.38,lane:i%2===0?-3.25:3.25})}
@@ -214,5 +241,5 @@ export function createWorld(scene){
 }
 let rm;function roofColor(){return rm||(rm=mat(0x858f8c))}
 export function stepTraffic(traffic,dt){for(let t of traffic){t.u+=t.dir*t.speed*dt;let lim=t.axis==='x'?88:66;if(t.u>lim)t.u=-lim;if(t.u< -lim)t.u=lim;let x=t.axis==='x'?t.u:t.lane,z=t.axis==='x'?t.lane:t.u;t.g.position.set(x,.04,z);t.g.rotation.y=t.axis==='x'?(t.dir>0?Math.PI/2:-Math.PI/2):(t.dir>0?0:Math.PI)}}
-export function canWalk(rects,x,z){if(Math.abs(x)>102.5||Math.abs(z)>82.5)return false;for(let r of rects)if(Math.abs(x-r.x)<r.w/2+.4&&Math.abs(z-r.z)<r.d/2+.4)return false;return true;}
+export function canWalk(rects,x,z){if(x<-102.5||x>195.5||Math.abs(z)>82.5)return false;for(let r of rects)if(Math.abs(x-r.x)<r.w/2+.4&&Math.abs(z-r.z)<r.d/2+.4)return false;return true;}
 export { mat, std, mesh, box, ball, cyl, sign, human, car, rounded, geoBox, rail, white, glass, darkGlass, cement, leafMats, canvasTexture, roughTexture };

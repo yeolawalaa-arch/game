@@ -44,3 +44,12 @@ Three.js is MIT licensed (see THREE-LICENSE.txt). Game values are illustrative.
 - Original modular assets are generated using Blender 4.x and its Python API: `blender -b -t 2 -P scripts/build_models.py`. Packed glTF materials include albedo, tiled normal textures and roughness/metalness.
 - A spatial collision index and swept camera boom constrain third-person movement against geometry. First-person fallback, safe start/exit positions and vehicle obstacle checks are included.
 - The browser QA harness in `scripts/qa-playable.cjs` checks the GLB load, camera collision sweep, train, catalog, inspection, mobile viewport and vehicle controls. It needs Playwright and a compatible Chromium executable (the local QA environment used @sparticuz/chromium).
+
+### Visual & daily-life update (Dec 26)
+- Continuous atmospheric sky, sun/cloud cycle and city-shaped environment reflections; weathered facades, outside AC units and improved asphalt detail.
+- Articulated rolling wheels, clear-coated automotive finishes, and smooth stride/weight shifts with subtle fabric and skin shading on rigged people.
+- Two fictional Metro entrances (BKC and Andheri) on the compact map with a separate animated service and ₹20 in-game fare. This is an illustrative game route, not a real Mumbai Metro service or timetable.
+- Open Journal → Daily life missions to earn in-game rewards for a rail trip, work shift, food break and meeting neighbours. Missions reset on each game day, with one reward per completed task. Existing saves and gameplay remain compatible.
+
+### Harbour Extension
+An expanded playable eastern neighbourhood has mixed-income housing, a fictional hospital, a garden date venue and a non-explicit adults-only nightlife lounge. Original sports-bike and supercar variants are available in-game. Adult NPC relationships require friendly interaction and mutual agreement; dates, optional accompanying walks, private fade-to-black time and family milestones are handled without explicit imagery. Hospital visits and community assistance use in-game currency only. Jobs and business simulation remain intact. This remains a compact fictional Mumbai-inspired map, not a real city scan or exact replica.

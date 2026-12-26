@@ -4,8 +4,8 @@
 // stays free of game internals.
 
 // Road centre-lines of the neighbourhood: the two main roads and the ring road round them.
-const NODES = { W: [-96, 0], C: [0, 0], E: [96, 0], N: [0, -76], S: [0, 76], NW: [-96, -76], NE: [96, -76], SW: [-96, 76], SE: [96, 76] };
-const EDGES = [['W', 'C'], ['C', 'E'], ['N', 'C'], ['C', 'S'], ['NW', 'N'], ['N', 'NE'], ['SW', 'S'], ['S', 'SE'], ['NW', 'W'], ['W', 'SW'], ['NE', 'E'], ['E', 'SE']];
+const NODES = { W: [-96, 0], C: [0, 0], E: [96, 0], N: [0, -76], S: [0, 76], NW: [-96, -76], NE: [96, -76], SW: [-96, 76], SE: [96, 76], HE: [110,0], HB: [186,0], HN: [186,-46], HS: [186,46], HW: [110,46] };
+const EDGES = [['W', 'C'], ['C', 'E'], ['N', 'C'], ['C', 'S'], ['NW', 'N'], ['N', 'NE'], ['SW', 'S'], ['S', 'SE'], ['NW', 'W'], ['W', 'SW'], ['NE', 'E'], ['E', 'SE'], ['E','HE'], ['HE','HB'], ['HB','HN'], ['HB','HS'], ['HS','HW'], ['HW','HE']];
 
 function project(px, pz, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz; let t = ((px - a[0]) * dx + (pz - a[1]) * dz) / l2; t = Math.max(0, Math.min(1, t)); const x = a[0] + dx * t, z = a[1] + dz * t; return { x, z, t, d: Math.hypot(px - x, pz - z) }; }
 function nearestOnRoad(x, z) { let best = null; for (const [a, b] of EDGES) { const p = project(x, z, NODES[a], NODES[b]); if (!best || p.d < best.d) best = { ...p, a, b }; } return best; }
@@ -160,7 +160,7 @@ export function createPhone(api) {
   }
   function drawMap(cv, route, dest) {
     const c = cv.getContext('2d'), W = cv.width, H = cv.height, p = api.player(), heading = api.heading();
-    const sc = Math.min(W / 230, H / 190), px = x => W / 2 + x * sc, pz = z => H / 2 + z * sc;
+    const sc = Math.min(W / 320, H / 190), px = x => W / 2 + (x-46) * sc, pz = z => H / 2 + z * sc;
     c.fillStyle = '#eef0eb'; c.fillRect(0, 0, W, H);
     c.fillStyle = '#9fc9e8'; c.fillRect(0, 0, px(-104), H);
     c.fillStyle = '#c9e7c3'; for (const [x, z, w, d] of [[-36.5, -14, 6, 5], [42, 14, 6, 5], [-12.7, 14, 6, 5], [42, -14, 6, 5], [14, -40, 18, 14]]) c.fillRect(px(x - w / 2), pz(z - d / 2), w * sc, d * sc);
