@@ -55,12 +55,12 @@ export function realPerson(parent,opts={},height=1){
  const mat1=personMaterial(['Skin','Lips','Nails','Shirt','Pants','Hair','Brows','EyeWhite','Iris','Pupil'].map(k=>k==='EyeWhite'?0xece6dc:k==='Pupil'?0x060606:tints[k]));root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.material=mat1}});
  const bone=n=>root.getObjectByName(n);
  // virtual joints the game animates (same names and frames as the old figure)
- const hip=new THREE.Object3D();hip.position.y=.92;const head=new THREE.Object3D();
- const legs=['r','l'].map(s=>({thigh:new THREE.Object3D(),knee:new THREE.Object3D(),side:s}));
+ const hip=new THREE.Object3D();hip.position.y=.92;const head=new THREE.Object3D(),chest=new THREE.Object3D();
+ const legs=['r','l'].map(s=>({thigh:new THREE.Object3D(),knee:new THREE.Object3D(),foot:new THREE.Object3D(),side:s}));
  const arms=['r','l'].map(s=>({shoulder:new THREE.Object3D(),elbow:new THREE.Object3D(),side:s}));
  const links=[];
  const link=(pivot,name)=>{const b=bone(name);if(!b)return;const r=t.rest[name],pr=t.rest[b.parent?.name]||{q:new THREE.Quaternion()};links.push({pivot,b,A:pr.q.clone().invert(),B:r.q.clone()})};
- link(hip,'pelvis');link(head,'head');for(const l of legs){link(l.thigh,'thigh_'+l.side);link(l.knee,'calf_'+l.side)}for(const a of arms){link(a.shoulder,'upperarm_'+a.side);link(a.elbow,'lowerarm_'+a.side)}
+ link(hip,'pelvis');link(head,'head');link(chest,'spine_03');for(const l of legs){link(l.thigh,'thigh_'+l.side);link(l.knee,'calf_'+l.side);link(l.foot,'foot_'+l.side)}for(const a of arms){link(a.shoulder,'upperarm_'+a.side);link(a.elbow,'lowerarm_'+a.side)}
  const pelvis=bone('pelvis'),pelvisRest=pelvis?.position.clone(),rootQinv=(t.rest[pelvis?.parent?.name]?.q||new THREE.Quaternion()).clone().invert();
  // anchors: objects attached to bones but aligned with the body, for shoes, bags, glasses and caps
  const anchor=(name,pos)=>{const b=bone(name);if(!b)return null;const a=new THREE.Object3D();b.add(a);const r=t.rest[name];a.quaternion.copy(r.q).invert();a.position.copy(pos.clone().sub(r.p).applyQuaternion(r.q.clone().invert()));return a};
@@ -69,7 +69,7 @@ export function realPerson(parent,opts={},height=1){
  const pr=t.rest.pelvis?.p||new THREE.Vector3(0,.92,0);
  const bagAnchor=anchor('spine_01',new THREE.Vector3(0,pr.y,0));{const ua=t.rest.upperarm_l?.p;if(bagAnchor&&ua)bagAnchor.scale.set(Math.abs(ua.x)/.214,(ua.y-pr.y)/.48,1)}
  const headAnchor=anchor('head',new THREE.Vector3(0,t.eyeC.y-.009,t.eyeC.z-.094));
- const person={g,hip,head,legs,arms,eyes:[],mouth:null,phase:rnd()*6,walk:0,opts,blender:true,real:true,headAnchor,bagAnchor,shoeMat:new THREE.MeshStandardMaterial({color:0x323432}),id:t.id,
+ const person={g,hip,head,chest,legs,arms,eyes:[],mouth:null,phase:rnd()*6,walk:0,opts,blender:true,real:true,headAnchor,bagAnchor,shoeMat:new THREE.MeshStandardMaterial({color:0x323432}),id:t.id,
   sync(){if(!g.visible)return;for(const L of links){_q.setFromEuler(L.pivot.rotation);L.b.quaternion.copy(L.A).multiply(_q).multiply(L.B)}
    if(pelvis){const d=new THREE.Vector3(hip.position.x,hip.position.y-.92,hip.position.z).applyQuaternion(rootQinv);pelvis.position.copy(pelvisRest).add(d)}}};
  g.scale.set(height*(opts.build||1),height,height);

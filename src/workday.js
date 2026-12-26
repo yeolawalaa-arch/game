@@ -58,16 +58,19 @@ const CSS = `
 #workday .opt.ok{background:#d9f2e1;border-color:#2e8b57}#workday .opt.bad{background:#fbe0dc;border-color:#c0392b}
 #workday .bar{height:6px;background:#e6e9eb;border-radius:3px;overflow:hidden;margin:8px 0 2px}#workday .bar i{display:block;height:100%;background:#2e8b57;transition:width .2s}
 #workday .meta{display:flex;justify-content:space-between;color:#666;font-size:13px}
+#workday.docked{background:transparent;justify-content:flex-end;align-items:center;padding:0 22px;pointer-events:none}
+#workday.docked .wd{width:min(420px,40vw);pointer-events:auto;background:rgba(255,255,255,.94);backdrop-filter:blur(8px)}
+@media(max-width:760px){#workday.docked{align-items:flex-end;justify-content:center;padding:0 0 12px}#workday.docked .wd{width:94vw;max-height:58vh;overflow:auto}}
 #workday .chat{margin-top:10px;font-size:13px;color:#555;font-style:italic;min-height:18px}
 #workday .end{text-align:center;padding:26px 18px}
 #workday .end .big{font-size:40px}
 #workday button.main{margin-top:14px;padding:12px 22px;border:0;border-radius:24px;background:#1d3b33;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 `;
 
-export function startShift({ company, role, rounds = 6, onDone, onQuit }) {
+export function startShift({ company, role, rounds = 6, onDone, onQuit, docked = false }) {
   if (!document.getElementById('workdayCss')) { const s = document.createElement('style'); s.id = 'workdayCss'; s.textContent = CSS; document.head.appendChild(s); }
   const gen = TASKS[company] || TASKS.lotus, sc = SCENE[company] || SCENE.lotus;
-  const el = document.createElement('div'); el.id = 'workday'; document.body.appendChild(el);
+  const el = document.createElement('div'); el.id = 'workday'; if (docked) el.className = 'docked'; document.body.appendChild(el);
   let k = 0, score = 0, timer = null, left = 0, task = null, locked = false;
   const stop = () => { clearInterval(timer); timer = null; };
   function frame(inner) { el.innerHTML = `<div class="wd"><div class="top" style="background:#1d3b33"><span style="font-size:28px">${sc.emoji}</span><div><b>${sc.title}</b><small>${role} · task ${Math.min(k + 1, rounds)}/${rounds} · sahi ${score}</small></div></div><div class="scene" style="background:${sc.bg}">${inner}</div></div>`; }
