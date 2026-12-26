@@ -182,7 +182,7 @@ function buildCounter(c) {
   street.position.set(0, 3, -12); s.add(street);
   B(room, 30, .05, 10, M(0x6d6a66, .9), 0, -.02, -10, false);
   // counter
-  const top = L.goods === 'shoes' ? M(0xf6f3ee, .3) : M(0xc9b48c, .45);
+  const top = L.goods === 'shoes' ? M(0xdedad3, .6) : M(0xc9b48c, .55);
   B(room, 3.4, .95, .7, M(L.goods === 'shoes' ? 0x1f1f1f : 0x8a6a4a, .6), 0, .48, -.6);
   B(room, 3.6, .05, .82, top, 0, .98, -.6);
   // things on the counter
@@ -208,7 +208,7 @@ function buildCounter(c) {
   s.add(new THREE.HemisphereLight(0xfff6ea, 0x6b5e52, 1.25));
   const sunL = new THREE.DirectionalLight(0xfff0dc, 2.0); sunL.position.set(3, 7, -9); sunL.castShadow = true; sunL.shadow.mapSize.set(1024, 1024);
   Object.assign(sunL.shadow.camera, {left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30}); sunL.shadow.bias = -.0004; sunL.shadow.normalBias = .02; s.add(sunL, sunL.target);
-  const fill = new THREE.PointLight(0xffe2b8, 7, 8, 2); fill.position.set(0, 2.6, .4); s.add(fill);
+  const fill = new THREE.PointLight(0xffe2b8, 3.2, 8, 2); fill.position.set(0, 2.7, .9); s.add(fill);
   s.fog = new THREE.Fog(0xdedad2, 14, 34);
   return {scene: s, seats: [], mine: [0, .15], kind: 'counter', cam: {p: new THREE.Vector3(.65, 1.75, 1.8), t: new THREE.Vector3(-.1, 1.25, -1.6)}, sunL};
 }

@@ -58,6 +58,8 @@ const CSS = `
 #workday .opt.ok{background:#d9f2e1;border-color:#2e8b57}#workday .opt.bad{background:#fbe0dc;border-color:#c0392b}
 #workday .bar{height:6px;background:#e6e9eb;border-radius:3px;overflow:hidden;margin:8px 0 2px}#workday .bar i{display:block;height:100%;background:#2e8b57;transition:width .2s}
 #workday .meta{display:flex;justify-content:space-between;color:#666;font-size:13px}
+body.at-work #labels,body.at-work #interaction,body.at-work .hud,body.at-work .top-center,body.at-work #touch{display:none!important}
+#workday.docked .scene{background:rgba(255,255,255,.97)!important}
 #workday.docked{background:transparent;justify-content:flex-end;align-items:center;padding:0 22px;pointer-events:none}
 #workday.docked .wd{width:min(420px,40vw);pointer-events:auto;background:rgba(255,255,255,.94);backdrop-filter:blur(8px)}
 @media(max-width:760px){#workday.docked{align-items:flex-end;justify-content:center;padding:0 0 12px}#workday.docked .wd{width:94vw;max-height:58vh;overflow:auto}}
@@ -70,7 +72,7 @@ const CSS = `
 export function startShift({ company, role, rounds = 6, onDone, onQuit, docked = false }) {
   if (!document.getElementById('workdayCss')) { const s = document.createElement('style'); s.id = 'workdayCss'; s.textContent = CSS; document.head.appendChild(s); }
   const gen = TASKS[company] || TASKS.lotus, sc = SCENE[company] || SCENE.lotus;
-  const el = document.createElement('div'); el.id = 'workday'; if (docked) el.className = 'docked'; document.body.appendChild(el);
+  const el = document.createElement('div'); el.id = 'workday'; if (docked) { el.className = 'docked'; document.body.classList.add('at-work'); } document.body.appendChild(el);
   let k = 0, score = 0, timer = null, left = 0, task = null, locked = false;
   const stop = () => { clearInterval(timer); timer = null; };
   function frame(inner) { el.innerHTML = `<div class="wd"><div class="top" style="background:#1d3b33"><span style="font-size:28px">${sc.emoji}</span><div><b>${sc.title}</b><small>${role} · task ${Math.min(k + 1, rounds)}/${rounds} · sahi ${score}</small></div></div><div class="scene" style="background:${sc.bg}">${inner}</div></div>`; }
@@ -94,7 +96,7 @@ export function startShift({ company, role, rounds = 6, onDone, onQuit, docked =
     el.querySelector('.main').onclick = () => { close(); onDone(score, rounds, grade); };
   }
   function onKey(e) { if (e.code === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); onQuit?.(); } }
-  function close() { stop(); el.remove(); document.removeEventListener('keydown', onKey, true); }
+  function close() { stop(); el.remove(); document.body.classList.remove('at-work'); document.removeEventListener('keydown', onKey, true); }
   document.addEventListener('keydown', onKey, true);
   next();
   return { close };
