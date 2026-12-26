@@ -55,6 +55,54 @@ export function backpack(color=BAG_COLORS[(bagPick++)%BAG_COLORS.length]){
  patchTex||=(()=>{const t=new THREE.TextureLoader().load('assets/naaw/logo-patch.jpg');t.colorSpace=THREE.SRGBColorSpace;return t})();
  const patch=add(new THREE.PlaneGeometry(.084,.043),new THREE.MeshStandardMaterial({map:patchTex,roughness:.85}),0,.171,-.3745);patch.rotation.y=Math.PI;
  return g}
+// Backpack shaped to each avatar, with padding that follows the back profile
+// and continuous webbing touching the front of the torso. The original static
+// geometry remains as a fallback if a low-detail character is used.
+function fittedBackpack(fit,color){
+ const g=new THREE.Group();g.name='Fitted backpack';g.userData.fitted=true;
+ const H=fit.h,W=Math.min(.31,fit.half*1.56),D=.145;
+ const y0=H*.14,y1=H*.91,cy=(y0+y1)*.5,height=y1-y0;
+ const tex=fabric(color),body=new THREE.MeshStandardMaterial({color:0xffffff,map:tex,bumpMap:tex,bumpScale:.0011,roughness:.92});
+ const trim=new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.47),roughness:.92}),web=new THREE.MeshStandardMaterial({color:0x25282a,roughness:.97}),zip=new THREE.MeshStandardMaterial({color:0x96999a,metalness:.55,roughness:.48});
+ const sample=(list,y,key)=>{const t=THREE.MathUtils.clamp(y/H*12,0,12),i=Math.floor(t);return THREE.MathUtils.lerp(list[i][key],list[Math.min(12,i+1)][key],t-i)};
+ const back=y=>sample(fit.profile,y,'back')+.018,outer=y=>back(y)-D;
+ const add=(geo,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=false;o.userData.noCollider=true;g.add(o);return o};
+ // Back panel hugs the person: each cross section follows the model's rear
+ // surface, so the shell cannot float at the waist or shoulder blades.
+ const shell=new RoundedBoxGeometry(W,height,D,4,.045),a=shell.attributes.position;
+ for(let i=0;i<a.count;i++){const y=a.getY(i)+cy;a.setY(i,y);a.setZ(i,a.getZ(i)+back(y)-D*.5)}
+ shell.computeVertexNormals();add(shell,body);
+ const pad=new RoundedBoxGeometry(W*.76,height*.87,.058,4,.025),pa=pad.attributes.position;for(let i=0;i<pa.count;i++){const y=pa.getY(i)+cy;pa.setY(i,y);pa.setZ(i,pa.getZ(i)+back(y)-.009)}pad.computeVertexNormals();add(pad,trim);
+ const pocketY=H*.36,pocketH=height*.48,pocketW=W*.81;
+ add(new RoundedBoxGeometry(pocketW,pocketH,.053,4,.025),trim,0,pocketY,outer(pocketY)-.019);
+ add(new RoundedBoxGeometry(pocketW*.95,pocketH*.93,.044,4,.02),body,0,pocketY,outer(pocketY)-.036);
+ const tube=(pts,r,m=trim)=>add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),24,r,6,false),m);
+ const half=W*.47;
+ tube([[-half,y0+.035,outer(y0+.035)],[-half,y1-.045,outer(y1-.045)],[-half*.72,y1-.008,outer(y1)], [0,y1+.004,outer(y1)], [half*.72,y1-.008,outer(y1)], [half,y1-.045,outer(y1-.045)],[half,y0+.035,outer(y0+.035)]],.0042,zip);
+ const pz=outer(pocketY)-.060,py=pocketY+pocketH*.35;
+ tube([[-pocketW*.40,py-.016,pz],[-pocketW*.31,py+.006,pz],[0,py+.013,pz],[pocketW*.31,py+.006,pz],[pocketW*.40,py-.016,pz]],.0035,zip);
+ add(new RoundedBoxGeometry(.011,.025,.008,2,.003),zip,pocketW*.36,py-.012,pz);
+ tube([[-.042,y1,back(y1)-.075],[-.032,y1+.036,back(y1)-.075],[.032,y1+.036,back(y1)-.075],[.042,y1,back(y1)-.075]],.007,web);
+ // Webbing follows actual surface measurements. Flatten the ribbon along
+ // the local normal rather than distorting a circular tube toward the torso.
+ const ribbon=(pts,side)=>{
+  const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),positions=[],indices=[],N=32;
+  for(let i=0;i<=N;i++){const t=i/N,p=c.getPointAt(t),tangent=c.getTangentAt(t).normalize(),width=new THREE.Vector3(1,0,0).addScaledVector(tangent,-tangent.x).normalize();const norm=new THREE.Vector3().crossVectors(tangent,width).normalize();
+   const w=(i<10||i>24?.011:.014);for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const q=p.clone().addScaledVector(width,u*w).addScaledVector(norm,v*.003);positions.push(q.x,q.y,q.z)}
+   if(i<N){const k=i*4;for(let j=0;j<4;j++){const b=k+j,c0=k+(j+1)%4;indices.push(b,c0,c0+4,b,c0+4,b+4)}}
+  }
+  const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));q.setIndex(indices);q.computeVertexNormals();add(q,web);
+ };
+ for(let i=0;i<2;i++){const side=i?1:-1,S=fit.straps[i],f=y=>sample(S,y,'front')-.007,r=y=>sample(S,y,'back')+.004,x=side*fit.half*.58,T=fit.shoulders[i];
+  const points=[[x,y1-.025,back(y1)-.045],[x,H*.94,r(H*.94)-.006],[x,T.y+.007,T.back-.006],[x,T.y+.009,(T.back+T.front)*.5],[x,T.y+.004,T.front+.006],[x,H*.95,f(H*.95)],[x,H*.80,f(H*.80)],[x*.98,H*.59,f(H*.59)],[x*.97,H*.37,f(H*.37)],[x*1.06,H*.19,f(H*.19)],[side*W*.51,H*.15,0],[side*W*.47,y0+.025,back(y0)-.035]];
+  ribbon(points,side);
+  add(new RoundedBoxGeometry(.033,.028,.009,2,.003),zip,x*.97,H*.37,f(H*.37)+.007);
+  add(new RoundedBoxGeometry(.048,.115,.048,3,.018),trim,side*W*.49,H*.30,outer(H*.30)+.03);
+ }
+ patchTex||=(()=>{const t=new THREE.TextureLoader().load('assets/naaw/logo-patch.jpg');t.colorSpace=THREE.SRGBColorSpace;return t})();const logo=add(new THREE.PlaneGeometry(.075,.038),new THREE.MeshStandardMaterial({map:patchTex,roughness:.92}),0,pocketY-.02,pz-.001);logo.rotation.y=Math.PI;
+ g.userData.fit={height:H,width:W,contactBack:fit.profile.map(v=>v.back)};
+ bakeMerge(g);return g;
+}
 // Other bag styles so no two people carry the same thing.
 const BAG_STYLES=['backpack','sling','backpack','messenger','backpack','tote'];let stylePick=0;
 function sideBag(style,color){const g=new THREE.Group(),body=new THREE.MeshStandardMaterial({color:0xffffff,map:fabric(color),roughness:.85}),trim=new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.5),roughness:.65}),metal=new THREE.MeshStandardMaterial({color:0xc9c2b0,metalness:.8,roughness:.3});
@@ -84,7 +132,7 @@ let varietySeed=7;const vr=()=>((varietySeed=Math.imul(varietySeed,1664525)+1013
 export const NAAW_SHOE_COLORS=[0x1e2843,0xa83a33,0x955b3c,0x4b3470,0x4a4a26,0x48352d,0x314052,0x8f7a66,0xd9cdb6,0xc08d72];
 let shoeSeed=0;
 export function blenderHuman(parent,opts,phase,height){
- if(peopleReady()){const p=realPerson(parent,opts,height);if(p){if((opts.bag===true||(opts.bag!==false&&vr()<.48))&&p.bagAnchor){const b=anyBag(opts.bagStyle,opts.bagColor);b.traverse(o=>{if(o.isMesh)o.castShadow=false});p.bagAnchor.add(b)}if(vr()<.2)glasses(p.headAnchor);if(!opts.hairLong&&vr()<.14)cap(p.headAnchor,[0x8c2424,0x1f2a3a,0xe8e2d4,0x3d4a2f][Math.floor(vr()*4)]);return p}}
+ if(peopleReady()){const p=realPerson(parent,opts,height);if(p){if((opts.bag===true||(opts.bag!==false&&vr()<.48))&&p.bagAnchor){const b=p.bagFit?fittedBackpack(p.bagFit,opts.bagColor??BAG_COLORS[(bagPick++)%BAG_COLORS.length]):anyBag(opts.bagStyle,opts.bagColor);b.traverse(o=>{if(o.isMesh)o.castShadow=false});p.bagAnchor.add(b)}if(vr()<.2)glasses(p.headAnchor);if(!opts.hairLong&&vr()<.14)cap(p.headAnchor,[0x8c2424,0x1f2a3a,0xe8e2d4,0x3d4a2f][Math.floor(vr()*4)]);return p}}
  const g=model('Civilian',parent,0,0,0,1,0,{'Clothing tint':opts.shirt||0x47636b,'Trouser tint':opts.pants||0x3d4748,'Skin tint':opts.skin||0xb47751});
  if(!g)return null;
  const find=n=>g.getObjectByName(n);const hip=find('Hip'),head=find('Head');
