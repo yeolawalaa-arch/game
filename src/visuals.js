@@ -110,6 +110,29 @@ function weatherWall(m){
  };
  m.customProgramCacheKey=()=>'mumbai-facade-weather-v1';m.needsUpdate=true;
 }
+// Road paint follows Mumbai's left-hand traffic lanes. All markings are
+// non-colliding flat geometry and will be folded into the existing static batches.
+function streetSurfaceDetails(city){
+ const paint=new THREE.MeshStandardMaterial({color:0xd9d8cd,roughness:.92}),line=new THREE.BoxGeometry(1,.004,1);
+ function marking(x,z,w,d,rot=0,geo=line){
+  const o=new THREE.Mesh(geo,paint);o.position.set(x,.054,z);o.scale.set(w,1,d);o.rotation.y=rot;o.receiveShadow=true;o.userData.noCollider=true;city.add(o);return o;
+ }
+ // Road edge markings, clear of zebra crossings and multi-road junctions.
+ for(const z of [-6.83,6.83])for(const [a,b] of [[-88,-12],[12,88],[107,177],[193,198]])marking((a+b)/2,z,b-a,.10);
+ for(const x of [-6.83,6.83])for(const [a,b] of [[-65,-12],[12,65]])marking(x,(a+b)/2,.10,b-a);
+ for(const x of [-101.65,-90.35,90.35,101.65])for(const [a,b] of [[-65,-11],[11,65]])marking(x,(a+b)/2,.10,b-a);
+ // Stop bars before the existing crossing, not across any pedestrian path.
+ for(const sign of [-1,1]){marking(sign*12,sign*3.25,.28,5.7);marking(-sign*3.25,sign*12,5.7,.28)}
+ const shape=new THREE.Shape();shape.moveTo(-.16,-1.12);shape.lineTo(.16,-1.12);shape.lineTo(.16,.26);shape.lineTo(.49,.26);shape.lineTo(0,1.03);shape.lineTo(-.49,.26);shape.lineTo(-.16,.26);shape.closePath();
+ const arrow=new THREE.ShapeGeometry(shape);arrow.rotateX(-Math.PI/2);
+ for(const x of [-68,-39,-18,18,39,70,127,157]){marking(x,-3.25,1,1,-Math.PI/2,arrow);marking(x,3.25,1,1,Math.PI/2,arrow)}
+ for(const z of [-50,-25,25,50]){marking(3.25,z,1,1,Math.PI,arrow);marking(-3.25,z,1,1,0,arrow)}
+}
+const architecturalGlass=new WeakSet();
+function polishWindow(m){
+ if(!m||architecturalGlass.has(m)||!m.isMeshStandardMaterial||!/smoked glass/i.test(m.name))return;
+ architecturalGlass.add(m);m.color.setHex(0x466371);m.metalness=.42;m.roughness=.18;m.envMapIntensity=1.25;m.needsUpdate=true;
+}
 export function detailBuildings(city){
  const wall=new THREE.MeshStandardMaterial({color:0xc2bcb0,roughness:.83});
  const steel=new THREE.MeshStandardMaterial({color:0x494d48,roughness:.62,metalness:.35});
@@ -121,7 +144,7 @@ export function detailBuildings(city){
  };
  const buildings=city.children.filter(o=>o.userData.building);let seq=0;
  for(const b of buildings){
-   b.traverse(o=>{if(o.isMesh)for(const m of (Array.isArray(o.material)?o.material:[o.material]))weatherWall(m)});
+   b.traverse(o=>{if(o.isMesh)for(const m of (Array.isArray(o.material)?o.material:[o.material])){weatherWall(m);polishWindow(m)}});
    const bb=new THREE.Box3().setFromObject(b),mid=new THREE.Vector3();bb.getCenter(mid);
    const face=mid.z<0?bb.max.z+.12:bb.min.z-.12,dir=mid.z<0?1:-1,h=bb.max.y,bw=bb.max.x-bb.min.x;
    if(bw<8||h<7)continue;
@@ -135,6 +158,7 @@ export function detailBuildings(city){
    }
    seq++;
  }
+ streetSurfaceDetails(city);
 }
 
 // Animated Arabian Sea: continuous analytic swell, short wind ripples, position-dependent foam
