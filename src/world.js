@@ -67,7 +67,8 @@ function facade(parent, x,z,w,d,h, style,label,sub,front=1){
  if(style!==1){cyl(parent,mat(0x40524a),x+w/3,h+.6,z,1.05,1.2);box(parent,base,x-w/3,h+.45,z,2,0.9,2)}
  return b;
 }
-function lamppost(parent,x,z){if(model('StreetLamp',parent,x,0,z))return;cyl(parent,rail,x,2.8,z,.075,5.6);box(parent,rail,x,5.56,z+.54,.12,.12,1.2);box(parent,std(0xffebbc,{emissive:0xffdf86,emissiveIntensity:.35}),x,5.43,z+1.08,.45,.12,.7,false)}
+export const lampSpots=[],lampMats=new Set();
+function lamppost(parent,x,z){const spot={x,z,hx:x,hy:5.43,hz:z+1.08};lampSpots.push(spot);const lm=model('StreetLamp',parent,x,0,z);if(lm){const hb=new THREE.Box3(),tmp=new THREE.Box3();let found=false;lm.updateMatrixWorld(true);lm.traverse(o=>{if(o.isMesh){let lit=false;for(const m of [].concat(o.material))if(m.emissive&&m.emissive.getHex()){lit=true;if(!m.userData.lamp){m.userData.lamp=m.emissiveIntensity||1;lampMats.add(m)}}if(lit){o.geometry.computeBoundingBox();tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);hb.union(tmp);found=true}}});if(found&&!hb.isEmpty()){const c=hb.getCenter(new THREE.Vector3());spot.hx=c.x;spot.hy=c.y-.08;spot.hz=c.z}return}cyl(parent,rail,x,2.8,z,.075,5.6);box(parent,rail,x,5.56,z+.54,.12,.12,1.2);{const m=std(0xffebbc,{emissive:0xffdf86,emissiveIntensity:.35});if(!m.userData.lamp){m.userData.lamp=.35;lampMats.add(m)}box(parent,m,x,5.43,z+1.08,.45,.12,.7,false)}}
 function tree(parent,x,z,size=1){if(model('RainTree',parent,x,0,z,size,rng()*Math.PI*2))return;cyl(parent,trunkMat,x,1.2*size,z,.15*size,2.4*size);for(let i=0;i<9;i++){ball(parent,pick(leafMats),x+rand(-.85,.85)*size,2.65*size+rand(-.15,.9)*size,z+rand(-.85,.85)*size,rand(.52,.91)*size,rand(.53,.94)*size,rand(.53,.91)*size)}}
 function bench(parent,x,z,rot=0){let a=model('Bench',parent,x,.24,z,1,rot);if(a)return a;let g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;parent.add(g);const wood=mat(0x77654a);box(g,wood,0,.53,0,2,.13,.58);box(g,wood,0,.95,-.25,2,.44,.12);for(let i of [-.7,.7])box(g,rail,i,.25,0,.13,.5,.5)}
 function stall(parent,x,z){let a=model('VendorCart',parent,x,.24,z,1,Math.PI);if(a){sign(a,'ANITA TAI','CHAI • VADA PAV',0,2.17,.8,2.57,.42,0,'#633e31','#f1d7a4');return a}let g=new THREE.Group();g.position.set(x,0,z);parent.add(g);box(g,mat(0x524033),0,.65,0,2.7,1.3,1.1);box(g,mat(0xa77b45),0,1.39,0,3,.12,1.4);for(let a of [-1.25,1.25])for(let b of [-.5,.5])cyl(g,rail,a,2,b,.04,1.4);box(g,mat(0x8c5040),0,2.65,0,3.2,.13,1.7);sign(g,'ANITA TAI','CHAI • VADA PAV',0,2.34,-.84,2.8,.49,Math.PI,'#ead195','#35291d');for(let i=0;i<6;i++)cyl(g,mat(0xaebbb9,.28,.64),-1+i*.4,1.55,.1,.11,.26);return g}
@@ -125,7 +126,10 @@ export function walkHuman(person,speed,dt,talking=false){
   person.arms[i].shoulder.rotation.z=s*(.06+.03*run)+(1-w)*s*.02}
  person.hip.position.y=.92+Math.abs(Math.cos(ph))*w*.032-.015*run+(1-w)*Math.sin(person.idle*1.6)*.004;
  person.hip.rotation.y=Math.sin(ph)*.09*w;person.hip.rotation.x=.05*run+.02*w;person.hip.position.x=Math.sin(ph)*w*.014+(1-w)*Math.sin(person.idle*.4)*.012;
- person.hip.rotation.z=(1-w)*Math.sin(person.idle*.4)*.012;
+ person.hip.rotation.z=(1-w)*Math.sin(person.idle*.4)*.012+Math.sin(ph)*w*.035;
+ // shoulders turn against the hips, the chest breathes, feet roll from heel to toe
+ if(person.chest){person.chest.rotation.y=-person.hip.rotation.y*1.5;person.chest.rotation.z=-person.hip.rotation.z*.8;person.chest.rotation.x=(1-w)*Math.sin(person.idle*1.7)*.012+.03*run}
+ for(let i=0;i<2;i++){const ft=person.legs[i].foot;if(!ft)continue;const f=ph+(i?Math.PI:0),c=Math.sin(f-.45);ft.rotation.x=w*(c>0?.32*c:.2*c)*(1+.4*run)}
  person.head.rotation.z=talking?Math.sin(ph*.38)*.044:Math.sin(person.idle*.23)*.02;person.head.rotation.x=talking?Math.sin(ph*.69)*.04:-.03*run;
  person.head.rotation.y=talking?Math.sin(person.idle*.7)*.08:(w<.1?Math.sin(person.idle*.31+person.phase*.01)*.35*Math.max(0,Math.sin(person.idle*.11)):0);
  if(person.mouth)person.mouth.scale.y=person.blender?(talking?1+Math.abs(Math.sin(ph*3.7))*1.7:1):(talking?.009+Math.abs(Math.sin(ph*3.7))*.016:.009);
