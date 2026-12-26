@@ -49,7 +49,7 @@ export function wearNaaw(h,slug){
  for(const [k,leg] of h.legs.entries()){const knee=leg.shoeAnchor||leg.knee;if(!knee)continue;const real=!!leg.shoeAnchor;
   if(knee.userData.naawShoe){const old=knee.userData.naawShoe,n=naawShoe(slug,.27,true);n.position.copy(old.position);n.scale.x*=Math.sign(old.scale.x);knee.remove(old);knee.add(n);knee.userData.naawShoe=n;continue}
   knee.traverse(o=>{if(o.isMesh&&o!==knee.userData.naawShoe){const ms=Array.isArray(o.material)?o.material:[o.material];if(ms.some(m=>/Shoe tint|EVA sole/i.test(m.name||'')))o.visible=false}});
-  const s=naawShoe(slug,.27,true);if(real)s.position.set(0,.036,.05);else s.position.set(0,-.456,.044);if(k===1)s.scale.x*=-1;knee.add(s);knee.userData.naawShoe=s;
+  const s=naawShoe(slug,.27,true);if(real)s.position.set(0,0,.05);else s.position.set(0,-.456,.044);if(k===1)s.scale.x*=-1;knee.add(s);knee.userData.naawShoe=s;
  }
  h.naawSlug=slug;
 }

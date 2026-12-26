@@ -121,23 +121,35 @@ export function walkHuman(person,speed,dt,talking=false){
  // Natural gait: stride grows with speed, knee flexes in swing and stays almost straight at heel strike,
  // counter-swinging arms with relaxed elbows, double vertical bob, forward lean when running,
  // breathing and weight shift when idle, and a real handshake when greeting.
- const target=Math.min(1.35,speed/2.1);person.walk+=(target-person.walk)*(1-Math.exp(-dt*8));const w=Math.min(1,person.walk),run=Math.max(0,person.walk-1)/.35;
- {const amp=Math.max(.14,(.48+.22*run)*w),stride=4*.86*Math.sin(amp)*(person.g.scale.y||1);person.phase+=dt*(speed>.05?Math.min(16,Math.max(2.2,Math.PI*2*speed/stride)):1.6)}person.idle=(person.idle||0)+dt;const ph=person.phase;
- for(let i=0;i<2;i++){const s=i?-1:1,f=ph+(i?Math.PI:0),sw=Math.sin(f);
+ const target=speed<=2.1?Math.max(0,speed/2.1):Math.min(1.35,1+(speed-2.1)/3.9*.35);person.walk+=(target-person.walk)*(1-Math.exp(-dt*8));const w=Math.min(1,person.walk),run=Math.max(0,person.walk-1)/.35;
+ {const stride=2*(.30+.07*run)*Math.max(.25,w)/(.61-.17*run)*(person.g.scale.y||1);person.phase+=dt*(speed>.05?Math.min(15,Math.max(1.0,Math.PI*2*speed/stride)):0)}person.idle=(person.idle||0)+dt;const ph=person.phase;
+ for(let i=0;i<2;i++){const s=i?1:-1,f=ph+(i?Math.PI:0),sw=Math.sin(f);
   person.legs[i].thigh.rotation.z=0;person.legs[i].thigh.rotation.x=sw*(.48+.22*run)*w-.04*run;
   person.legs[i].knee.rotation.x=w*(.08+(.62+.5*run)*Math.max(0,Math.sin(f-1.2)))+(1-w)*.03;
   person.arms[i].shoulder.rotation.x=-sw*(.42+.25*run)*w+(1-w)*Math.sin(person.idle*1.3+i)*.02;
   person.arms[i].elbow.rotation.x=-(.18+.55*run+Math.max(0,-sw)*.25*w);
   person.arms[i].shoulder.rotation.z=s*(.06+.03*run)+(1-w)*s*.02}
- person.hip.position.y=.92+Math.abs(Math.cos(ph))*w*.023-.015*run+(1-w)*Math.sin(person.idle*1.6)*.004;
+ person.hip.position.y=.92-(person.real?.070*w:.0)+Math.abs(Math.cos(ph))*w*.02-.015*run+(1-w)*Math.sin(person.idle*1.6)*.003;
  person.hip.rotation.y=Math.sin(ph)*.09*w;person.hip.rotation.x=.05*run+.02*w;person.hip.position.x=Math.sin(ph)*w*.014+(1-w)*Math.sin(person.idle*.4)*.012;
  person.hip.rotation.z=Math.sin(ph)*.034*w+(1-w)*Math.sin(person.idle*.4)*.012;
  person.head.rotation.z=talking?Math.sin(ph*.38)*.044:Math.sin(person.idle*.23)*.02;person.head.rotation.x=talking?Math.sin(ph*.69)*.04:-.03*run;
  person.head.rotation.y=talking?Math.sin(person.idle*.7)*.08:(w<.1?Math.sin(person.idle*.31+person.phase*.01)*.35*Math.max(0,Math.sin(person.idle*.11)):0);
  if(person.mouth)person.mouth.scale.y=person.blender?(talking?1+Math.abs(Math.sin(ph*3.7))*1.7:1):(talking?.009+Math.abs(Math.sin(ph*3.7))*.016:.009);
  for(let e of person.eyes||[]){e.visible=!(person.idle%4.3<.12)}
- if(talking){const r=person.arms[1];r.shoulder.rotation.x=-.35+Math.sin(ph*.65)*.18;r.elbow.rotation.x=-.75+Math.sin(ph*1.1)*.2;r.shoulder.rotation.z=-.12}
- if(person.shake>0){person.shake-=dt;const r=person.arms[1],t=person.shake;r.shoulder.rotation.x=-.95+Math.sin(t*22)*.09;r.elbow.rotation.x=-.45;r.shoulder.rotation.z=-.05;}
+ // Each stance foot travels backward at a uniform rate while its opposite foot swings
+ // forward on a smooth arc. The real rig solves both ankles instead of rotating rigid shoes.
+ if(person.real){
+  const duty=.61-.17*run,reach=(.30+.07*run)*w;
+  const feet=[0,1].map(i=>{
+   const cycle=((ph/(2*Math.PI)+i*.5)%1+1)%1;
+   if(cycle<duty){let a=cycle/duty;return {x:i?-.045:.045,y:0,z:reach*(1-2*a),pitch:0}}
+   const a=(cycle-duty)/(1-duty),smooth=a*a*(3-2*a);
+   return {x:i?-.045:.045,y:Math.sin(Math.PI*a)*(.11+.09*run)*w,z:reach*(2*smooth-1),pitch:Math.sin(2*Math.PI*a)*.15*w}
+  });
+  person.gait={feet,signature:person.legs.map(l=>[l.thigh.rotation.x,l.knee.rotation.x])};
+ }
+ if(talking){const r=person.arms[1];r.shoulder.rotation.x=-.35+Math.sin(ph*.65)*.18;r.elbow.rotation.x=-.75+Math.sin(ph*1.1)*.2;r.shoulder.rotation.z=.12}
+ if(person.shake>0){person.shake-=dt;const r=person.arms[1],t=person.shake;r.shoulder.rotation.x=-.95+Math.sin(t*22)*.09;r.elbow.rotation.x=-.45;r.shoulder.rotation.z=.05;}
 }
 const names=[
  ['Anita Tai','Tea stall owner',-22,10.2,0xc7a45c,0x5c5d50,0xa86b49,true],
@@ -236,7 +248,7 @@ export function createWorld(scene){
  for(let spot of spots){let ring=new THREE.Mesh(new THREE.RingGeometry(.51,.68,32),new THREE.MeshBasicMaterial({color:spot.kind==='home'?0xffbd74:spot.kind==='work'?0x8ee7a6:0xf1e9ab,side:THREE.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.set(spot.x,.275,spot.z);city.add(ring)}
  const traffic=[];for(let i=0;i<7;i++){const c=car(city,i%3===2?1:0,i%3===2?pick([0x9cafa9,0x8d4941,0x36616d]):0x272e29);traffic.push({g:c,axis:i===6?'z':'x',dir:i%2===0?1:-1,u:-75+i*23,speed:3.4+i*.38,lane:i%2===0?-3.25:3.25})}
  const npcList=names.map((n,i)=>{const [name,role,x,z,shirt,pants,skin,long]=n;const p=human(city,{shirt,pants,skin,hairLong:long,beard:i===1||i===10,bag:i%4===3,build:rand(.86,1.15),height:rand(.94,1.06)});p.g.position.set(x,.24,z);p.g.rotation.y=i%2?Math.PI/2:-Math.PI/2;return {...p,id:'npc'+i,name,role,baseX:x,baseZ:z,route:(i<3||[4,5,7,8].includes(i))?0:rand(3,10),pace:rand(.56,1.14),direction:i%2?1:-1,wait:rand(0,4),say:'',sayUntil:0,talkPartner:null,talking:false,seed:i}});
- const player=human(scene,{shirt:0x496e65,pants:0x313d46,skin:0xb67e57,bag:true,height:1.06,build:1.05});player.g.position.y=.24;
+ const player=human(scene,{shirt:0x496e65,pants:0x313d46,skin:0xb67e57,person:'M2',bag:true,height:1.04,build:1.00});player.g.position.y=.24;
  return {city,traffic,parked,sea,npcs:npcList,player,buildingRects};
 }
 let rm;function roofColor(){return rm||(rm=mat(0x858f8c))}
