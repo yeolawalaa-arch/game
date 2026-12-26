@@ -31,3 +31,7 @@
 .slip{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:4px}.slip li{display:flex;justify-content:space-between;gap:12px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05);font-size:14px}
 .slip li small{opacity:.65;margin-right:4px}.slip b.pos{color:#a1e8b7}.slip b.neg{color:#f4a195}.slip li.net{background:rgba(161,232,183,.13);font-weight:700}.slip.log{max-height:260px;overflow:auto}.slip-h{margin:12px 0 2px;font-size:13px;letter-spacing:.06em;opacity:.8}
 @media (max-width:700px){#cashPop{top:96px;left:10px}}
+
+/* Daily missions are part of the journal, not intrusive game pop-ups. */
+.daily-list{display:grid;gap:10px;margin:12px 0}.daily-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid #ffffff20;border-radius:10px;background:#0003}.daily-row b,.daily-row small{display:block}.daily-row small{opacity:.72;margin-top:3px;font-size:12px}.daily-row strong{color:#bde9ce;white-space:nowrap;font-size:13px}
+.private-time-fade{position:fixed;inset:0;z-index:120;background:#0a0b10;color:#e6dfd3;display:grid;place-items:center;font:20px system-ui;animation:life-fade 1.2s both;pointer-events:none}@keyframes life-fade{0%,100%{opacity:0}25%,75%{opacity:1}}
