@@ -67,9 +67,10 @@ export function realPerson(parent,opts={},height=1){
  const foot={r:t.rest.foot_r,l:t.rest.foot_l};
  legs.forEach(l=>{const f=foot[l.side];if(f){l.shoeAnchor=anchor('foot_'+l.side,new THREE.Vector3(f.p.x,0,f.p.z));}});
  const pr=t.rest.pelvis?.p||new THREE.Vector3(0,.92,0);
- const bagAnchor=anchor('spine_01',new THREE.Vector3(0,pr.y,0));{const ua=t.rest.upperarm_l?.p;if(bagAnchor&&ua)bagAnchor.scale.set(Math.abs(ua.x)/.214,(ua.y-pr.y)/.48,1)}
+ const bagAnchor=anchor('spine_01',new THREE.Vector3(0,pr.y,0));{const ua=t.rest.upperarm_l?.p;if(bagAnchor&&ua)bagAnchor.scale.set(THREE.MathUtils.clamp(Math.abs(ua.x)/.214,.80,1.18),THREE.MathUtils.clamp((ua.y-pr.y)/.48,.85,1.15),1)}
  const headAnchor=anchor('head',new THREE.Vector3(0,t.eyeC.y-.009,t.eyeC.z-.094));
- const person={g,hip,head,legs,arms,eyes:[],mouth:null,phase:rnd()*6,walk:0,opts,blender:true,real:true,headAnchor,bagAnchor,shoeMat:new THREE.MeshStandardMaterial({color:0x323432}),id:t.id,
+ const hand=t.rest.hand_r?.p;const handAnchor=hand?anchor('hand_r',hand):null;
+ const person={g,hip,head,legs,arms,handAnchor,eyes:[],mouth:null,phase:rnd()*6,walk:0,opts,blender:true,real:true,headAnchor,bagAnchor,shoeMat:new THREE.MeshStandardMaterial({color:0x323432}),id:t.id,
   sync(){if(!g.visible)return;for(const L of links){_q.setFromEuler(L.pivot.rotation);L.b.quaternion.copy(L.A).multiply(_q).multiply(L.B)}
    if(pelvis){const d=new THREE.Vector3(hip.position.x,hip.position.y-.92,hip.position.z).applyQuaternion(rootQinv);pelvis.position.copy(pelvisRest).add(d)}}};
  g.scale.set(height*(opts.build||1),height,height);

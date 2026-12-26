@@ -57,7 +57,7 @@ export function createVisuals(scene,renderer,pmrem,interior){
    const wet=world.weather?.wet||0,indoor=!!world.indoor,night=solar<.05;
    sky.visible=!indoor;sky.position.copy(camera.position);u.uDay.value=daylight;u.uWet.value=wet;u.uTime.value=seconds;u.uDusk.value=dusk;
    const az=(hour-6)/12.8*Math.PI,alt=Math.max(.045,solar);
-   u.uSun.value.set(-Math.cos(az),alt*1.35,Math.sin(az*.75)*.65+.2).normalize();
+   u.uSun.value.set(-Math.cos(az),alt*1.35,Math.sin(az*.75)*.65+.2).normalize();if(world.sea){const s=world.sea.material.uniforms;s.time.value=seconds;s.day.value=daylight;s.wet.value=wet;s.sunDir.value.copy(u.uSun.value)}
    scene.environment=indoor?interior:night?nightEnv:dayEnv;
    scene.environmentIntensity=indoor?.67:.25+daylight*.54;
    hemi.color.copy(ambNight).lerp(amb,Math.min(1,daylight*1.5));hemi.intensity=indoor?1.6:.28+daylight*.80;
@@ -135,4 +135,28 @@ export function detailBuildings(city){
    }
    seq++;
  }
+}
+
+// Animated Arabian Sea: continuous analytic swell, short wind ripples, position-dependent foam
+// at the promenade, physically inspired Fresnel + sun highlights. One mesh and one shader.
+export function makeSea(){
+ const u={time:{value:0},day:{value:1},wet:{value:0},sunDir:{value:new THREE.Vector3(.4,.8,.2)}};
+ const geo=new THREE.PlaneGeometry(530,510,72,72);geo.rotateX(-Math.PI/2);
+ const m=new THREE.ShaderMaterial({uniforms:u,side:THREE.DoubleSide,vertexShader:`
+ varying vec3 wp;uniform float time;
+ void main(){vec4 q=modelMatrix*vec4(position,1.);float edge=smoothstep(1.,6.,abs(q.x+104.));
+ q.y+=edge*(.20*sin(q.x*.26+q.z*.12-time*.85)+.10*sin(q.z*.48-q.x*.38+time*1.35)+.045*sin(q.x*.92+q.z*.53-time*1.7));
+ wp=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,fragmentShader:`
+ varying vec3 wp;uniform float time,day,wet;uniform vec3 sunDir;
+ void main(){vec2 p=wp.xz;vec3 n=normalize(vec3(-.11*cos(p.x*.26+p.y*.12-time*.85)-.15*cos(p.x*1.4+p.y*.9-time*2.3),1.,-.13*cos(p.y*.48-p.x*.38+time*1.35)-.10*cos(p.y*1.9-time*1.9)));
+ vec3 v=normalize(cameraPosition-wp),l=normalize(sunDir),ref=reflect(-v,n);float fresnel=pow(1.-max(0.,dot(n,v)),4.8);float spec=pow(max(0.,dot(normalize(v+l),n)),66.);
+ vec3 deep=mix(vec3(.025,.15,.20),vec3(.12,.28,.29),wet);vec3 sh=vec3(.12,.33,.42);float shad=.88+.12*sin(p.x*.23+p.y*.47-time*.8);
+ vec3 water=mix(deep*shad,sh,fresnel*.84);float shore=abs(p.x+104.);float crest=sin(p.x*1.55+p.y*.13-time*1.45)+.34*sin(p.y*.71+time*.6);float foam=(1.-smoothstep(0.,5.,shore))*smoothstep(.69,1.2,crest);
+ water=mix(water,vec3(.69,.77,.76),foam*.76);water+=vec3(1.,.85,.64)*spec*day*.85;water*=.14+day*.86;
+ float d=length(cameraPosition-wp);water=mix(water,mix(vec3(.03,.058,.09),vec3(.53,.66,.73),day),smoothstep(90.,310.,d)*.70);
+ gl_FragColor=vec4(water,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`});
+ const o=new THREE.Mesh(geo,m);o.position.set(-369,-.24,0);o.userData.noCollider=true;o.userData.dynamic=true;o.name='Arabian Sea';o.frustumCulled=false;return o
 }
