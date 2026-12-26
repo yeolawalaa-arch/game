@@ -1,3 +1,4 @@
+import {speechPose} from './conversation.js';
 import * as THREE from 'three';
 import {asphaltTexture,makeSea} from './visuals.js';
 import {model,hasModel,blenderHuman,vehicleModel} from './assets.js';
@@ -132,9 +133,18 @@ export function walkHuman(person,speed,dt,talking=false){
  person.hip.position.y=.92-(person.real?.070*w:.0)+Math.abs(Math.cos(ph))*w*.02-.015*run+(1-w)*Math.sin(person.idle*1.6)*.003;
  person.hip.rotation.y=Math.sin(ph)*.09*w;person.hip.rotation.x=.05*run+.02*w;person.hip.position.x=Math.sin(ph)*w*.014+(1-w)*Math.sin(person.idle*.4)*.012;
  person.hip.rotation.z=Math.sin(ph)*.034*w+(1-w)*Math.sin(person.idle*.4)*.012;
- person.head.rotation.z=talking?Math.sin(ph*.38)*.044:Math.sin(person.idle*.23)*.02;person.head.rotation.x=talking?Math.sin(ph*.69)*.04:-.03*run;
- person.head.rotation.y=talking?Math.sin(person.idle*.7)*.08:(w<.1?Math.sin(person.idle*.31+person.phase*.01)*.35*Math.max(0,Math.sin(person.idle*.11)):0);
- if(person.mouth)person.mouth.scale.y=person.blender?(talking?1+Math.abs(Math.sin(ph*3.7))*1.7:1):(talking?.009+Math.abs(Math.sin(ph*3.7))*.016:.009);
+ const talkingPose=person.talk&&!person.talk.finished?speechPose(person):{jaw:0,round:0,smile:0,beat:0};
+ const speak=!!(person.talk&&!person.talk.finished),listen=talking&&!speak;
+ // Head motion is independent of the walking phase, which intentionally stops at rest.
+ const idle=person.idle,beat=talkingPose.beat,seed=person.seed||person.phase||1;
+ person.head.rotation.z=speak?Math.sin(idle*1.3+seed)*.025:listen?Math.sin(idle*.9+seed)*.018:Math.sin(idle*.23)*.02;
+ person.head.rotation.x=speak?-.035*beat:listen?.04*Math.sin(idle*1.4)*Math.max(0,Math.sin(idle*.7)):-.03*run;
+ person.head.rotation.y=talking?.028*Math.sin(idle*1.1+seed):(w<.1?Math.sin(idle*.31+person.phase*.01)*.35*Math.max(0,Math.sin(idle*.11)):0);
+ if(person.face){const blinkCycle=4.2+(seed%1)*2,blinkTime=(idle+seed)%blinkCycle,blink=blinkTime<.19?Math.sin(Math.PI*blinkTime/.19):0;
+  const alpha=1-Math.exp(-dt*22),face=person.face;
+  face.jaw+=(talkingPose.jaw-face.jaw)*alpha;face.round+=(talkingPose.round-face.round)*alpha;face.smile+=((talkingPose.smile+(listen?.12:0))-face.smile)*alpha;face.blink=blink;
+ }
+ if(person.mouth)person.mouth.scale.y=person.blender?1+talkingPose.jaw*1.7:.009+talkingPose.jaw*.016;
  for(let e of person.eyes||[]){e.visible=!(person.idle%4.3<.12)}
  // Each stance foot travels backward at a uniform rate while its opposite foot swings
  // forward on a smooth arc. The real rig solves both ankles instead of rotating rigid shoes.
@@ -148,7 +158,10 @@ export function walkHuman(person,speed,dt,talking=false){
   });
   person.gait={feet,signature:person.legs.map(l=>[l.thigh.rotation.x,l.knee.rotation.x])};
  }
- if(talking){const r=person.arms[1];r.shoulder.rotation.x=-.35+Math.sin(ph*.65)*.18;r.elbow.rotation.x=-.75+Math.sin(ph*1.1)*.2;r.shoulder.rotation.z=.12}
+ if(talking||speak){const side=Math.sin(idle*.8+seed)>0?1:0,r=person.arms[side],sgn=side?1:-1;
+   if(speak){r.shoulder.rotation.x=-.08-.30*beat;r.elbow.rotation.x=-.26-.46*beat;r.shoulder.rotation.z=sgn*(.08+.11*beat)}
+   else {r.shoulder.rotation.x=-.025;r.elbow.rotation.x=-.17;r.shoulder.rotation.z=sgn*.07}
+ }
  if(person.shake>0){person.shake-=dt;const r=person.arms[1],t=person.shake;r.shoulder.rotation.x=-.95+Math.sin(t*22)*.09;r.elbow.rotation.x=-.45;r.shoulder.rotation.z=.05;}
 }
 const names=[
@@ -247,7 +260,7 @@ export function createWorld(scene){
  // Interactive marker signs.
  for(let spot of spots){let ring=new THREE.Mesh(new THREE.RingGeometry(.51,.68,32),new THREE.MeshBasicMaterial({color:spot.kind==='home'?0xffbd74:spot.kind==='work'?0x8ee7a6:0xf1e9ab,side:THREE.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.set(spot.x,.275,spot.z);city.add(ring)}
  const traffic=[];for(let i=0;i<7;i++){const c=car(city,i%3===2?1:0,i%3===2?pick([0x9cafa9,0x8d4941,0x36616d]):0x272e29);traffic.push({g:c,axis:i===6?'z':'x',dir:i%2===0?1:-1,u:-75+i*23,speed:3.4+i*.38,lane:i%2===0?-3.25:3.25})}
- const npcList=names.map((n,i)=>{const [name,role,x,z,shirt,pants,skin,long]=n;const p=human(city,{shirt,pants,skin,hairLong:long,beard:i===1||i===10,bag:i%4===3,build:rand(.86,1.15),height:rand(.94,1.06)});p.g.position.set(x,.24,z);p.g.rotation.y=i%2?Math.PI/2:-Math.PI/2;return {...p,id:'npc'+i,name,role,baseX:x,baseZ:z,route:(i<3||[4,5,7,8].includes(i))?0:rand(3,10),pace:rand(.56,1.14),direction:i%2?1:-1,wait:rand(0,4),say:'',sayUntil:0,talkPartner:null,talking:false,seed:i}});
+ const npcList=names.map((n,i)=>{const [name,role,x,z,shirt,pants,skin,long]=n;const p=human(city,{shirt,pants,skin,hairLong:long,beard:i===1||i===10,bag:i%4===3,build:rand(.86,1.15),height:rand(.94,1.06)});p.g.position.set(x,.24,z);p.g.rotation.y=i%2?Math.PI/2:-Math.PI/2;return Object.assign(p,{id:'npc'+i,name,role,baseX:x,baseZ:z,route:(i<3||[4,5,7,8].includes(i))?0:rand(3,10),pace:rand(.56,1.14),direction:i%2?1:-1,wait:rand(0,4),say:'',sayUntil:0,talkPartner:null,talking:false,seed:i})});
  const player=human(scene,{shirt:0x496e65,pants:0x313d46,skin:0xb67e57,person:'M2',bag:true,height:1.04,build:1.00});player.g.position.y=.24;
  return {city,traffic,parked,sea,npcs:npcList,player,buildingRects};
 }
