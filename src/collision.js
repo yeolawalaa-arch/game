@@ -12,7 +12,7 @@ export class Grid{
  query(x0,z0,x1,z1){const set=new Set();for(let x=cell(x0);x<=cell(x1);x++)for(let z=cell(z0);z<=cell(z1);z++)for(let i of this.cells.get(key(x,z))||[])set.add(i);return [...set].map(i=>this.boxes[i])}
 }
 export function prepareCollision(world){
- const dynamic=new Set([world.player.g,world.rail.g,world.metro?.g,...world.npcs.map(n=>n.g),...world.traffic.map(t=>t.g),...world.vehicles.map(t=>t.g),...world.birds.map(n=>n.g)]);
+ const dynamic=new Set([world.player.g,world.rail.g,world.metro?.g,...world.npcs.map(n=>n.g),...world.traffic.map(t=>t.g),...(world.parked||[]).map(t=>t.g),...world.vehicles.map(t=>t.g),...world.birds.map(n=>n.g)]);
  function collect(root){const grid=new Grid(),seenTrunks=new Set();root.updateWorldMatrix(true,true);
   function visit(o){if(dynamic.has(o)||o.userData.noCollider)return;
    if(o.isMesh&&!o.material?.isMeshBasicMaterial&&!o.material?.transparent&&o.geometry){
@@ -36,8 +36,12 @@ export function segmentHit(a,b,box,r=.20){
  for(let i=0;i<3;i++){const m=box[i]-r,M=box[i+3]+r,d=B[i]-A[i];if(Math.abs(d)<EPS){if(A[i]<m||A[i]>M)return null;continue}let t0=(m-A[i])/d,t1=(M-A[i])/d;if(t0>t1)[t0,t1]=[t1,t0];lo=Math.max(lo,t0);hi=Math.min(hi,t1);if(lo>hi)return null}
  return lo>=0&&lo<=1?lo:null;
 }
-function carBox(car){const p=car.g.position,s=car.g.scale,yaw=car.g.rotation.y;let w=(car.len>=6?1.08:car.len<3?.69:.96)*s.x,l=(car.len||3.85)*.5*s.z;let dx=Math.abs(Math.cos(yaw))*w+Math.abs(Math.sin(yaw))*l,dz=Math.abs(Math.sin(yaw))*w+Math.abs(Math.cos(yaw))*l;return [p.x-dx,p.y,p.z-dz,p.x+dx,p.y+(car.len>=6?2.95:1.8)*s.y,p.z+dz]}
-function nearbyDynamics(world,exclude=null){if(world.indoor)return [];return [...world.traffic,...world.vehicles].filter(v=>v!==exclude).map(carBox)}
+function dimensions(car){const p=car.g.userData.bounds||[car.len>=6?1.08:car.len<3?.69:.96,(car.len||3.85)*.5];return [p[0]*car.g.scale.x,p[1]*car.g.scale.z]}
+function foot(car,x=car.g.position.x,z=car.g.position.z,yaw=car.g.rotation.y){const [w,l]=dimensions(car),c=Math.cos(yaw),s=Math.sin(yaw);return {x,z,w,l,ax:[c,-s],az:[s,c]}}
+function intersectDepth(a,b){let min=Infinity;for(const ax of [a.ax,a.az,b.ax,b.az]){const dot=(u,v)=>u[0]*v[0]+u[1]*v[1],dist=Math.abs((b.x-a.x)*ax[0]+(b.z-a.z)*ax[1]);const r=a.w*Math.abs(dot(ax,a.ax))+a.l*Math.abs(dot(ax,a.az))+b.w*Math.abs(dot(ax,b.ax))+b.l*Math.abs(dot(ax,b.az));if(dist>=r)return 0;min=Math.min(min,r-dist)}return min}
+export function vehicleOverlap(a,b){return intersectDepth(foot(a),foot(b))}
+function carBox(car){const p=car.g.position,s=car.g.scale,yaw=car.g.rotation.y,[w,l]=dimensions(car);let dx=Math.abs(Math.cos(yaw))*w+Math.abs(Math.sin(yaw))*l,dz=Math.abs(Math.sin(yaw))*w+Math.abs(Math.cos(yaw))*l;return [p.x-dx,p.y,p.z-dz,p.x+dx,p.y+(car.len>=6?2.95:1.8)*s.y,p.z+dz]}
+function nearbyDynamics(world,exclude=null){if(world.indoor)return [];return [...world.traffic,...world.vehicles,...(world.parked||[])].filter(v=>v!==exclude).map(carBox)}
 const querySegment=(grid,a,b,r)=>grid.query(Math.min(a.x,b.x)-r,Math.min(a.z,b.z)-r,Math.max(a.x,b.x)+r,Math.max(a.z,b.z)+r);
 export function solveBoom(grid,anchor,desired,extra=[],radius=.24){
  const delta=desired.clone().sub(anchor),len=delta.length();if(len<EPS)return {position:anchor.clone(),distance:0,blocked:false};let frac=1;
@@ -63,11 +67,15 @@ export function overlapDepth(world,x,z,r=.30,extra=true,others=[]){
 }
 export function safeSpawn(world,baseWalkable,x,z){const grid=activeGrid(world),clear=(x,z)=>standClear(world,baseWalkable,x,z,.36,false)&&checkCamera(grid,new THREE.Vector3(x,world.indoor?1.58:1.82,z),.245);if(clear(x,z))return {x,z};for(let r=.20;r<=7;r+=.20){let n=Math.max(12,Math.ceil(2*Math.PI*r/.27));for(let i=0;i<n;i++){let t=i*2*Math.PI/n,xx=x+cos(t)*r,zz=z+sin(t)*r;if(clear(xx,zz))return {x:xx,z:zz}}}return null}
 const cos=Math.cos,sin=Math.sin;
-export function driveClear(world,car,x,z,baseWalkable){
+function drivePointClear(world,car,x,z,baseWalkable){
  if(world.indoor||!baseWalkable(world,x,z))return false;
- const grid=activeGrid(world),yaw=car.heading,dx=Math.sin(yaw),dz=Math.cos(yaw),s=car.g.scale,w=.90*s.x,l=1.82*s.z;const boxes=[...grid.query(x-3,z-3,x+3,z+3),...nearbyDynamics(world,car)];
- for(let a of [-w,0,w])for(let b of [-l,0,l]){const xx=x+dz*a+dx*b,zz=z-dx*a+dz*b;if(!baseWalkable(world,xx,zz))return false;if(boxes.some(o=>o[1]<1.5&&o[4]>.30&&xx>o[0]-.08&&xx<o[3]+.08&&zz>o[2]-.08&&zz<o[5]+.08))return false}return true
+ const grid=activeGrid(world),yaw=car.heading,trial=foot(car,x,z,yaw),old=foot(car),{w,l,ax,az}=trial,range=Math.hypot(w,l)+.25;
+ for(let a of [-w,0,w])for(let b of [-l,0,l])if(!baseWalkable(world,x+ax[0]*a+az[0]*b,z+ax[1]*a+az[1]*b))return false;
+ for(const o of grid.query(x-range,z-range,x+range,z+range)){if(o[1]>=1.5||o[4]<=.30)continue;const b={x:(o[0]+o[3])*.5,z:(o[2]+o[5])*.5,w:(o[3]-o[0])*.5,l:(o[5]-o[2])*.5,ax:[1,0],az:[0,1]};const d=intersectDepth(trial,b);if(d>.002&&d>=intersectDepth(old,b)-.0005)return false}
+ for(const q of [...world.traffic,...world.vehicles,...(world.parked||[])]){if(q===car)continue;const b=foot(q);if(Math.hypot(q.g.position.x-x,q.g.position.z-z)>range+Math.hypot(b.w,b.l))continue;const d=intersectDepth(trial,b);if(d>.002&&d>=intersectDepth(old,b)-.0005)return false}
+ return true;
 }
+export function driveClear(world,car,x,z,baseWalkable){const p=car.g.position,d=Math.hypot(x-p.x,z-p.z);if(d>2)return drivePointClear(world,car,x,z,baseWalkable);const n=Math.max(1,Math.ceil(d/.16));for(let i=1;i<=n;i++)if(!drivePointClear(world,car,p.x+(x-p.x)*i/n,p.z+(z-p.z)*i/n,baseWalkable))return false;return true;}
 export function cameraRig(world,camera,yaw,pitch,view,driving,dt,boom,snap=false){
  const target=world.player.g.position,grid=activeGrid(world),isFirst=view==='first'&&!driving;
  const anchor=new THREE.Vector3(target.x,target.y+(driving?1.85:1.58),target.z);

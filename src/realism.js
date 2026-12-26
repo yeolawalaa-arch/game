@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {detailBuildings} from './visuals.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {model,vehicleModel,spinWheels,hasModel} from './assets.js';
-import {prepareCollision} from './collision.js';
+import {prepareCollision,vehicleOverlap} from './collision.js';
 import {mat,std,mesh,box,ball,cyl,sign,rounded,rail,glass,darkGlass,white,cement,roughTexture,spots} from './world.js';
 import {sneaker,catalog} from './sneaker.js';
 import {human} from './world.js';
@@ -30,10 +30,23 @@ function buildRail(city,metro=false){
 box(c,body,0,.28,0,2.65,.28,9.3);box(c,body,0,1.72,-4.58,2.65,3.05,.2);box(c,body,0,1.72,4.58,2.65,3.05,.2);for(let sx of [-1,1]){for(let z of [-2.65,2.65]){box(c,body,sx*1.28,.98,z,.15,1.35,3.92);box(c,body,sx*1.28,2.88,z,.15,.52,3.92);for(let a of [-4.55,-2.71,-.71,.71,2.71,4.55])box(c,body,sx*1.28,2.14,a,.15,1.05,.18);for(let a of [-3.15,2.15]){mesh(c,rounded,mat(0x506975,.65),sx*.91,.68,a,.60,.15,1.72);mesh(c,rounded,mat(0x506975,.65),sx*1.13,1.12,a,.12,.79,1.72);}}for(let z of [-3.8,-1.4,1.4,3.8])rod(c,steel,[sx*.65,.38,z],[sx*.65,3.02,z],.022);rod(c,steel,[sx*.62,2.82,-4.28],[sx*.62,2.82,4.28],.028);}
   box(c,mat(0x9a9383),0,.445,0,2.38,.04,8.94,false);box(c,std(0xffeed2,{emissive:0xffeed2,emissiveIntensity:.7}),0,3.04,0,.26,.045,7.1,false);let interiorLamp=new THREE.PointLight(0xffe5bd,3.1,5,1.8);interiorLamp.position.set(0,2.63,0);c.add(interiorLamp);
   mesh(c,rounded,top,0,3.27,0,2.62,.38,9.2);box(c,black,0,.29,0,2.15,.35,8.7);
-  for(let x of [-1.34,1.34]){box(c,band,x,1.04,0,.045,.56,9.18);box(c,band,x,2.89,0,.045,.17,9.18);for(let z of [-3.48,-1.96,1.96,3.48]){box(c,new THREE.MeshStandardMaterial({color:0x7199a3,transparent:true,opacity:.22,roughness:.18,metalness:.12,depthWrite:false,side:THREE.DoubleSide}),x,2.14,z,.022,.90,1.12,false);for(let y of [1.96,2.16,2.36])box(c,steel,x+(x>0?.035:-.035),y,z,.035,.035,1.12,false);}let doo=group(c,x,1.58,0);box(doo,black,0,1.27,0,.10,.12,1.46,false);for(let side of [-1,1]){const d=box(doo,body,0,0,side*.35,.08,2.38,.68);doors.push({obj:d,base:side*.35,side});box(doo,steel,0,1.13,side*.72,.14,.08,.08)}}
+  for(let x of [-1.34,1.34]){box(c,band,x,1.04,0,.045,.56,9.18);box(c,band,x,2.89,0,.045,.17,9.18);for(let z of [-3.48,-1.96,1.96,3.48]){box(c,new THREE.MeshStandardMaterial({color:0x7199a3,transparent:true,opacity:.22,roughness:.18,metalness:.12,depthWrite:false,side:THREE.DoubleSide}),x,2.14,z,.022,.90,1.12,false);if(!metro)for(let y of [1.96,2.16,2.36])box(c,steel,x+(x>0?.035:-.035),y,z,.035,.035,1.12,false);else{box(c,black,x,1.68,z,.035,.045,1.18,false);box(c,black,x,2.60,z,.035,.045,1.18,false);}}let doo=group(c,x,1.58,0);box(doo,black,0,1.27,0,.10,.12,1.46,false);for(let side of [-1,1]){const d=group(doo,0,0,side*.35);box(d,body,0,-.50,0,.08,1.38,.68);box(d,body,0,1.04,0,.08,.30,.68);box(d,black,0,.40,0,.085,.94,.62,false);box(d,new THREE.MeshStandardMaterial({color:0x8aaeb9,transparent:true,opacity:.32,roughness:.12,metalness:.15,depthWrite:false}),x>0?.052:-.052,.40,0,.012,.83,.54,false);box(d,band,0,-.48,0,.09,.42,.68,false);doors.push({obj:d,base:side*.35,side});box(doo,steel,0,1.13,side*.72,.14,.08,.08)}}
   for(let z of [-3.1,3.1])for(let x of [-1.04,1.04]){const t=cyl(c,black,x,.22,z,.25,.15);t.rotation.z=Math.PI/2;wheels.push(t)}
   box(c,window,0,2.31,4.67,1.91,.95,.07,false);box(c,band,0,1.08,4.68,2.46,.42,.07,false);for(let x of [-.87,.87])box(c,light,x,1.45,4.7,.24,.22,.06,false);if(k===0)sign(c,metro?'MUMBAI METRO':'MUMBAI LOCAL',metro?'METRO SERVICE':'SUBURBAN',0,2.92,4.72,1.25,.3,0,'#333a39','#efe6bc');
   box(c,top,0,3.51,-1.8,1.25,.25,2.2,false);
+  if(metro){
+   // Smooth front mask with full-height black windscreen and LED strips, distinct from local.
+   mesh(c,rounded,body,0,1.86,4.71,2.60,3.25,.32);mesh(c,rounded,black,0,2.26,4.91,2.26,1.48,.12);
+   mesh(c,rounded,window,0,2.35,4.985,1.98,1.10,.035);
+   mesh(c,rounded,band,0,1.05,4.92,2.34,.51,.10);
+   for(const x of [-.87,.87]){mesh(c,rounded,light,x,1.47,5.0,.32,.09,.06);mesh(c,rounded,black,x,1.61,4.985,.36,.07,.028);rod(c,steel,[x*.65,2.20,5.025],[x*.25,2.62,5.025],.012)}
+   sign(c,'METRO','BKC · ANDHERI',0,2.98,5.01,1.60,.26,0,'#141e25','#f0f4e6');
+   for(const z of [-3.8,-2.65,-1.5,1.5,2.65,3.8])for(const sx of [-1,1]){rod(c,steel,[sx*.62,2.79,z],[sx*.62,2.56,z],.018);const ring=new THREE.Mesh(new THREE.TorusGeometry(.083,.015,8,16),steel);ring.position.set(sx*.62,2.49,z);c.add(ring)}
+   for(const x of [-.40,.40])for(let j=0;j<6;j++)box(c,black,x,3.65,-2.4+j*.25,.42,.02,.07,false);
+   // Closed gangway folds and coupler under the end.
+   for(let j=0;j<5;j++)box(c,black,0,1.70,-4.75-j*.055,1.67,2.1,.035,false);
+   box(c,steel,0,.44,-4.88,.60,.17,.38,false)
+  }
  }
  if(!hasModel('LocalCoach')){rod(train,steel,[-.65,3.5,-1.6],[0,4.47,-3.2],.035);rod(train,steel,[0,4.47,-3.2],[.65,3.5,-4.3],.035);box(train,steel,0,4.48,-3.2,1.15,.05,.18,false);}
  // Travel north to south and back. Stops use smooth easing; doors open only at platforms.
@@ -116,14 +129,17 @@ export function enhanceWorld(scene,world){skyline(world.city);varietyPass(world)
  }
  sign(g,'OFFICIAL NAAW CATALOG','Product photography • wearnaaw.com',0,3.77,exp.room.d/2-.12,8.1,.5,Math.PI,'#26372e','#eee3d4');
  exp.room.points.push({id:'naaw-gallery',label:'Official NAAW catalog',sub:'View every shoe photo and inspect a 3D sample',kind:'catalog',x:exp.room.cx-5.1,z:8.2,store:exp.id});
- addRickshaws(world);seatDrivers(world);world.traffic.forEach(t=>{t.vel=t.speed;t.len||=3.6});prepareCollision(world);const exclude=new Set([world.rail.g,world.metro.g,...world.traffic.map(t=>t.g),...world.vehicles.map(t=>t.g),...world.npcs.map(n=>n.g),...world.birds.map(b=>b.g)]);const protect=new Set([...world.roadSurfaces,...world.signals.flatMap(x=>x.m)]);batchStatic(world.city,exclude,protect);{const ex=new Set([...exclude,...world.stores.map(st=>st.room?.group).filter(Boolean)]);world.city.traverse(o=>{if(o.userData.dynamic||o.userData.homeOf)ex.add(o)});const keepM=new Set(world.signals.flatMap(x=>x.m));splitMultiMaterial(world.city,ex);trimShadows(world.city,ex);world.matShared=dedupeMaterials(world.city,ex,keepM);world.baked=bakeMerge(world.city,{exclude:ex,keep:keepM});world.frozen=freezeStatic(world.city,ex);{const r=world.rail,keep=new Set([...(r.doors||[]),...(r.wheels||[])].flatMap(d=>d?.isObject3D?[d]:Object.values(d||{}).filter(x=>x?.isObject3D)));bakeMerge(r.g,{exclude:keep})}trimShadows(world.rail.g,new Set(),2.5);{const r=world.metro,keep=new Set([...(r.doors||[]),...(r.wheels||[])].flatMap(d=>d?.isObject3D?[d]:Object.values(d||{}).filter(x=>x?.isObject3D)));bakeMerge(r.g,{exclude:keep});trimShadows(r.g,new Set(),2.5);}world.birds.forEach(b=>b.g.traverse(o=>{if(o.isMesh)o.castShadow=false}))}for(let shop of world.stores)batchStatic(shop.room.group);return world;
+ addRickshaws(world);seatDrivers(world);world.traffic.forEach(t=>{t.vel=t.speed;t.len||=3.6});prepareCollision(world);const exclude=new Set([world.rail.g,world.metro.g,...world.traffic.map(t=>t.g),...(world.parked||[]).map(t=>t.g),...world.vehicles.map(t=>t.g),...world.npcs.map(n=>n.g),...world.birds.map(b=>b.g)]);const protect=new Set([...world.roadSurfaces,...world.signals.flatMap(x=>x.m)]);batchStatic(world.city,exclude,protect);{const ex=new Set([...exclude,...world.stores.map(st=>st.room?.group).filter(Boolean)]);world.city.traverse(o=>{if(o.userData.dynamic||o.userData.homeOf)ex.add(o)});const keepM=new Set(world.signals.flatMap(x=>x.m));splitMultiMaterial(world.city,ex);trimShadows(world.city,ex);world.matShared=dedupeMaterials(world.city,ex,keepM);world.baked=bakeMerge(world.city,{exclude:ex,keep:keepM,sectorSize:40});world.frozen=freezeStatic(world.city,ex);{const r=world.rail,keep=new Set([...(r.doors||[]),...(r.wheels||[])].flatMap(d=>d?.isObject3D?[d]:Object.values(d||{}).filter(x=>x?.isObject3D)));bakeMerge(r.g,{exclude:keep})}trimShadows(world.rail.g,new Set(),2.5);{const r=world.metro,keep=new Set([...(r.doors||[]),...(r.wheels||[])].flatMap(d=>d?.isObject3D?[d]:Object.values(d||{}).filter(x=>x?.isObject3D)));bakeMerge(r.g,{exclude:keep});trimShadows(r.g,new Set(),2.5);}world.birds.forEach(b=>b.g.traverse(o=>{if(o.isMesh)o.castShadow=false}))}for(let shop of world.stores)batchStatic(shop.room.group);seatRailPassengers(world);return world;
 }
 // Auto-rickshaws join the traffic, and every moving vehicle has a person at the wheel.
+
+function seatRailPassengers(world){for(const train of [world.rail,world.metro])for(let i=0;i<4;i++){const side=i%2?1:-1,p=human(train.g,{shirt:[0x7d655c,0x587078,0x59694b,0xa5a0a3][i],pants:0x353a40,skin:[0xb57c56,0x9a6345][i%2],hairLong:i%2===0,bag:false,height:.99});p.g.position.set(side*.91,-.20,-9.7-(i%2?1.7:-1.7));p.g.rotation.y=-side*Math.PI/2;p.legs.forEach(l=>{l.thigh.rotation.x=-1.45;l.knee.rotation.x=1.35});p.arms.forEach(a=>{a.shoulder.rotation.x=-.12;a.elbow.rotation.x=-.85});p.g.traverse(o=>{o.userData.noCollider=true});}}
+
 function addRickshaws(world){world.traffic.forEach(t=>{if(t.len===2.7)t.rick=true});const us=[-64,-18,30,72];us.forEach((u,i)=>{const g=auto(world.city);const dir=i%2?1:-1;world.traffic.push({g,axis:'x',dir,u,speed:2.7+i*.2,lane:dir>0?-1.35:1.35,len:2.7,rick:true})})}
 const DRIVER_LOOK=[[0xe9e4d6,0x2b2f33],[0x3d5a80,0x2b2b2b],[0x8a6a4a,0x3a3a36],[0xd8d0c0,0x444a52],[0x6b7f5a,0x2f3540]];
 function seatDrivers(world){world.traffic.forEach((t,i)=>{const look=DRIVER_LOOK[i%DRIVER_LOOK.length],d=human(t.g,{shirt:t.rick?0xb9a582:look[0],pants:look[1],skin:[0xa36a4d,0x8d5b40,0xb4805a,0x946344][i%4],height:1,bag:false,naaw:undefined});
   // right-hand-drive seat: driver sits on the right, hands on the wheel (rickshaw: centre, hands on the handlebar)
-  const seat=t.rick?{x:0,y:-.14,z:.3}:t.len>5?{x:-.75,y:.45,z:t.len*.5-1.1}:{x:-.42,y:-.36,z:.05};d.g.position.set(seat.x,seat.y,seat.z);
+  const seat=t.g.userData.seat?{x:t.g.userData.seat[0],y:t.g.userData.seat[1],z:t.g.userData.seat[2]}:t.rick?{x:0,y:-.14,z:.3}:t.len>5?{x:-.75,y:.45,z:t.len*.5-1.1}:{x:-.42,y:-.36,z:.05};d.g.position.set(seat.x,seat.y,seat.z);
   d.legs.forEach(l=>{l.thigh.rotation.x=-1.45;l.knee.rotation.x=1.35});d.arms.forEach((a,k)=>{a.shoulder.rotation.x=-1.05;a.elbow.rotation.x=-.55;a.shoulder.rotation.z=(k?-1:1)*.12});
   d.head.rotation.x=.05;t.driver=d;d.g.traverse(o=>{o.userData.noCollider=true})})}
 // Traffic follows closed loops over the main roads and the ring road, keeping left, with rounded turns. No car is
@@ -146,11 +162,13 @@ export function stepDetail(world,dt,seconds,time,player){stepRail(world.rail,dt)
   {const rx=player.x-tp.x,rz=player.z-tp.z,along=rx*fx+rz*fz,lat=Math.abs(rx*fz-rz*fx),gap=along-L*.5;if(!world.indoor&&lat<1.2&&gap>-.3&&gap<7)allowed=Math.min(allowed,Math.max(0,(gap-.65)*.85))}
   // Signal at the central crossing.
   {const ax=Math.abs(fx)>Math.abs(fz)?'x':'z',u=ax==='x'?tp.x:tp.z,dir=Math.sign(ax==='x'?fx:fz),perp=Math.abs(ax==='x'?tp.z:tp.x);const stopline=8.6+L*.5;if(perp<8&&u*dir<0&&Math.abs(u)<16&&Math.abs(u)>7.5&&green!==ax&&Math.abs(u)<stopline+3.4)allowed=Math.min(allowed,Math.max(0,(Math.abs(u)-stopline)*1.3))}
-  if(!(t.ghost>seconds))for(let q of [...a,...(world.vehicles||[])]){if(q===t||!q.g.parent)continue;const qp=q.g.position,rx=qp.x-tp.x,rz=qp.z-tp.z;if(rx*rx+rz*rz>100)continue;const along=rx*fx+rz*fz,lat=Math.abs(rx*fz-rz*fx);if(lat>1.85)continue;const gap=along-L*.5-(q.len||3.6)*.5;if(gap>-.4&&gap<6.5)allowed=Math.min(allowed,Math.max(0,(gap-.35)*.8))}
+  for(let q of [...a,...(world.vehicles||[]),...(world.parked||[])]){if(q===t||!q.g.parent)continue;const qp=q.g.position,rx=qp.x-tp.x,rz=qp.z-tp.z;if(rx*rx+rz*rz>100)continue;const along=rx*fx+rz*fz,lat=Math.abs(rx*fz-rz*fx);if(lat>1.85)continue;const gap=along-L*.5-(q.len||3.6)*.5;if(gap>-.4&&gap<6.5)allowed=Math.min(allowed,Math.max(0,(gap-.35)*.8))}
   if(t.hazardUntil&&t.hazardUntil>seconds)allowed=0;
-  // Never wait forever: a car held up for a long time creeps through (stops two cars locking each other at a junction).
-  if(allowed<.05&&!(t.hazardUntil>seconds)&&Math.hypot(player.x-tp.x,player.z-tp.z)>6){t.wait=(t.wait||0)+dt;if(t.wait>5){t.ghost=seconds+2.5;t.wait=0}}else t.wait=0;
-  t.vel+=(allowed-t.vel)*Math.min(1,dt*4);t.s=(t.s+t.vel*dt)%t.route.L;placeOnRoute(t);t.g.visible=Math.hypot(tp.x-player.x,tp.z-player.z)<78;spinWheels(t.g,t.vel*dt);if(t.driver){const h=t.driver.head;h.rotation.y=Math.sin(seconds*.3+t.s*.05)*.25*Math.max(0,Math.sin(seconds*.17+t.seed))}}
+  // Solid vehicles: evaluate actual oriented footprints after advancing. Never phase through stalled traffic.
+  const near=[...a,...world.vehicles,...(world.parked||[])].filter(q=>q!==t&&q.g.position.distanceToSquared(tp)<90),oldDepth=near.map(q=>vehicleOverlap(t,q));
+  t.vel+=(allowed-t.vel)*Math.min(1,dt*4);const oldS=t.s;t.s=(t.s+t.vel*dt)%t.route.L;placeOnRoute(t);
+  if(near.some((q,i)=>vehicleOverlap(t,q)>Math.max(.005,oldDepth[i]+.001))){t.s=oldS;placeOnRoute(t);t.vel=0}
+  t.g.visible=Math.hypot(tp.x-player.x,tp.z-player.z)<78;spinWheels(t.g,t.vel*dt);if(t.driver){const h=t.driver.head;h.rotation.y=Math.sin(seconds*.3+t.s*.05)*.25*Math.max(0,Math.sin(seconds*.17+t.seed))}}
  for(let b of world.birds){const s=b.seed,p=b.g.position;let x,y,z,flap=0;
   if(b.land){// ground flock: walk, peck, scatter when someone comes close, glide back down
    const [hx,hz]=b.home,ox=hx+Math.sin(s*3.1)*1.6,oz=hz+Math.cos(s*2.3)*.7,near=Math.hypot(player.x-p.x,player.z-p.z)<3.4||world.traffic.some(t=>Math.hypot(t.g.position.x-p.x,t.g.position.z-p.z)<3)||!(time>390&&time<1110)||((Math.floor(seconds/150)+GROUND.indexOf(b.home))%3!==0);

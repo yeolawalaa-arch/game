@@ -118,7 +118,7 @@ export function createPhone(api) {
   function home() {
     const ios = styleKey() === 'ios';
     const apps = [{ id: 'maps', name: 'Raasta', em: '🗺️', bg: '#fff', run: () => maps() }, ...api.apps(), { id: 'settings', name: 'Settings', em: '⚙️', bg: ios ? '#8e8e93' : '#5f6368', run: () => settings() }];
-    const tile = a => `<button class="app" data-app="${a.id}"><div class="ico" style="background:${a.bg}">${a.em}</div><span>${esc(a.name)}</span></button>`;
+    const tile = a => a.url ? `<a class="app" href="${a.url}" target="_blank" rel="noopener noreferrer" aria-label="NAAW official website" style="text-decoration:none;color:inherit"><div class="ico" style="background:${a.bg}">${a.em}</div><span>${esc(a.name)}</span></a>` : `<button class="app" data-app="${a.id}"><div class="ico" style="background:${a.bg}">${a.em}</div><span>${esc(a.name)}</span></button>`;
     const dockIds = ['maps', 'ride', 'food0', 'money'];
     const grid = apps.filter(a => !ios || !dockIds.includes(a.id));
     const inner = (ios ? '' : `<div style="padding:22px 20px 0;font-size:46px;font-weight:300">${clock()}</div><div style="padding:0 22px 6px;opacity:.85">Mumbai · ${api.weatherText()}</div>`) + `<div class="grid">${grid.map(tile).join('')}</div>`;

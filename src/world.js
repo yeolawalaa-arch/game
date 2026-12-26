@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {asphaltTexture} from './visuals.js';
+import {asphaltTexture,makeSea} from './visuals.js';
 import {model,hasModel,blenderHuman,vehicleModel} from './assets.js';
 import {wearNaaw,NAAW_SLUGS} from './naawShoe.js';
 let naawPick=0;
@@ -77,7 +77,7 @@ function lamppost(parent,x,z){if(model('StreetLamp',parent,x,0,z))return;cyl(par
 function tree(parent,x,z,size=1){if(model('RainTree',parent,x,0,z,size,rng()*Math.PI*2))return;cyl(parent,trunkMat,x,1.2*size,z,.15*size,2.4*size);for(let i=0;i<9;i++){ball(parent,pick(leafMats),x+rand(-.85,.85)*size,2.65*size+rand(-.15,.9)*size,z+rand(-.85,.85)*size,rand(.52,.91)*size,rand(.53,.94)*size,rand(.53,.91)*size)}}
 function bench(parent,x,z,rot=0){let a=model('Bench',parent,x,.24,z,1,rot);if(a)return a;let g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;parent.add(g);const wood=mat(0x77654a);box(g,wood,0,.53,0,2,.13,.58);box(g,wood,0,.95,-.25,2,.44,.12);for(let i of [-.7,.7])box(g,rail,i,.25,0,.13,.5,.5)}
 function stall(parent,x,z){let a=model('VendorCart',parent,x,.24,z,1,Math.PI);if(a){sign(a,'ANITA TAI','CHAI • VADA PAV',0,2.17,.8,2.57,.42,0,'#633e31','#f1d7a4');return a}let g=new THREE.Group();g.position.set(x,0,z);parent.add(g);box(g,mat(0x524033),0,.65,0,2.7,1.3,1.1);box(g,mat(0xa77b45),0,1.39,0,3,.12,1.4);for(let a of [-1.25,1.25])for(let b of [-.5,.5])cyl(g,rail,a,2,b,.04,1.4);box(g,mat(0x8c5040),0,2.65,0,3.2,.13,1.7);sign(g,'ANITA TAI','CHAI • VADA PAV',0,2.34,-.84,2.8,.49,Math.PI,'#ead195','#35291d');for(let i=0;i<6;i++)cyl(g,mat(0xaebbb9,.28,.64),-1+i*.4,1.55,.1,.11,.26);return g}
-function car(parent,type=0,color=0x242c28){let a=vehicleModel(type===0?'Taxi':type===2?'SUV':'Sedan',parent,color);if(a)return a;let g=new THREE.Group();parent.add(g);let paint=mat(color,.38,.4),tire=mat(0x161917),hub=mat(0x8b9892,.4,.7),yellow=mat(0xf5bf36,.45,.3),windows=std(0x283f48,{roughness:.2,metalness:.5});let isTaxi=type===0;
+function car(parent,type=0,color=0x242c28){let a=vehicleModel(typeof type==='string'?type:type===0?'Taxi':type===2?'SUV':'Sedan',parent,color);if(a)return a;let g=new THREE.Group();parent.add(g);let paint=mat(color,.38,.4),tire=mat(0x161917),hub=mat(0x8b9892,.4,.7),yellow=mat(0xf5bf36,.45,.3),windows=std(0x283f48,{roughness:.2,metalness:.5});let isTaxi=type===0;
  mesh(g,rounded,paint,0,.53,0,1.70,.72,3.6);mesh(g,rounded,isTaxi?yellow:paint,0,1.14,-.2,1.52,.72,1.88);mesh(g,rounded,windows,0,1.22,.73,1.34,.42,.055);mesh(g,rounded,windows,0,1.22,-1.13,1.33,.42,.055);for(let x of [-.768,.768]){mesh(g,rounded,windows,x,1.20,-.22,.04,.4,1.55);box(g,isTaxi?yellow:paint,x,1.22,-.22,.05,.43,.06,false);box(g,rail,x,.68,.48,.05,.06,.20,false)}if(isTaxi){box(g,yellow,0,1.58,-.2,.57,.13,.3);sign(g,'TAXI','',0,1.59,-.35,.57,.13,Math.PI,'#ffda58','#151c16')}
  for(let x of [-.83,.83])for(let z of [-1.17,1.17]){let wheel=cyl(g,tire,x,.33,z,.33,.22);wheel.rotation.z=Math.PI/2;let h=cyl(g,hub,x+(x>0?.13:-.13),.33,z,.14,.02,false);h.rotation.z=Math.PI/2}
  for(let x of [-.55,.55]){box(g,white,x,.61,1.82,.32,.20,.035,false);box(g,mat(0xb13426),x,.63,-1.82,.25,.17,.035,false)}box(g,rail,0,.27,1.83,1.55,.13,.08,false);box(g,rail,0,.27,-1.83,1.55,.13,.08,false);return g}
@@ -124,7 +124,7 @@ export function walkHuman(person,speed,dt,talking=false){
  const target=Math.min(1.35,speed/2.1);person.walk+=(target-person.walk)*(1-Math.exp(-dt*8));const w=Math.min(1,person.walk),run=Math.max(0,person.walk-1)/.35;
  {const amp=Math.max(.14,(.48+.22*run)*w),stride=4*.86*Math.sin(amp)*(person.g.scale.y||1);person.phase+=dt*(speed>.05?Math.min(16,Math.max(2.2,Math.PI*2*speed/stride)):1.6)}person.idle=(person.idle||0)+dt;const ph=person.phase;
  for(let i=0;i<2;i++){const s=i?-1:1,f=ph+(i?Math.PI:0),sw=Math.sin(f);
-  person.legs[i].thigh.rotation.x=sw*(.48+.22*run)*w-.04*run;
+  person.legs[i].thigh.rotation.z=0;person.legs[i].thigh.rotation.x=sw*(.48+.22*run)*w-.04*run;
   person.legs[i].knee.rotation.x=w*(.08+(.62+.5*run)*Math.max(0,Math.sin(f-1.2)))+(1-w)*.03;
   person.arms[i].shoulder.rotation.x=-sw*(.42+.25*run)*w+(1-w)*Math.sin(person.idle*1.3+i)*.02;
   person.arms[i].elbow.rotation.x=-(.18+.55*run+Math.max(0,-sw)*.25*w);
@@ -158,7 +158,7 @@ const names=[
 ];
 export function createWorld(scene){
  const city=new THREE.Group();scene.add(city);const groundTex=roughTexture('#9e9789','dirt');groundTex.repeat.set(40,32);
- let ground=new THREE.Mesh(new THREE.PlaneGeometry(240,190),std(0xb8b2a2,{map:groundTex}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;city.add(ground);
+ let ground=new THREE.Mesh(new THREE.PlaneGeometry(224,190),std(0xb8b2a2,{map:groundTex}));ground.rotation.x=-Math.PI/2;ground.position.x=8;ground.receiveShadow=true;city.add(ground);
  const roadTex=asphaltTexture();roadTex.repeat.set(34,3);
  const roadMat=std(0xcecece,{map:roadTex,bumpMap:roadTex,bumpScale:.035,roughness:.79});const vertical=roadTex.clone();vertical.repeat.set(3,27);const verticalMat=roadMat.clone();verticalMat.map=vertical;verticalMat.bumpMap=vertical;box(city,roadMat,0,.015,0,204,.04,14.8,false);box(city,verticalMat,0,.02,0,14.8,.05,164,false);
  // Ring road round the whole neighbourhood, so every street leads somewhere and cars loop instead of vanishing.
@@ -202,13 +202,13 @@ export function createWorld(scene){
  box(city,mat(0x835c46),12,3.7,36,7,.19,10);
  sign(city,'MUMBAI LOCAL','SUBURBAN RAILWAY',12,3.3,31.0,5.8,1,Math.PI,'#f0d5a0','#2d3327');
  // Seafront hint and low wall.
- let sea=new THREE.Mesh(new THREE.PlaneGeometry(60,170),std(0x5a969b,{roughness:.4,metalness:.17}));sea.rotation.x=-Math.PI/2;sea.position.set(-140,-.09,0);sea.scale.set(1,1.35,1);city.add(sea);
+ const sea=makeSea();city.add(sea);
  box(city,cement,-104,.42,0,.7,.84,176,false);for(let z=-84;z<88;z+=6){box(city,rail,-104,1.02,z,.12,.7,.12,false)}box(city,rail,-104,1.35,0,.1,.1,176,false);
  for(let x=-75;x<=76;x+=13)if(Math.abs(x)>8){lamppost(city,x,-7.7);lamppost(city,x,7.7);if(x%2===0)tree(city,x,-10.25,.75);else tree(city,x,10.35,.8)}
  for(let z of [-51,-38,-25,23,35,49]){lamppost(city,-7.8,z);lamppost(city,7.8,z)}
  stall(city,-22,12.55);
  for(let x of [-70,-15,38,72])bench(city,x,10.4,Math.PI);
- for(let x of [-64,-31,16,56]){let parked=car(city,1,pick([0xafb2ad,0x5a7e85,0x7b6d50,0x6c3940]));parked.position.set(x,.22,5.4);parked.rotation.y=Math.PI/2}
+ const parked=[];for(let x of [-64,-31,16,56]){let g=car(city,1,pick([0xafb2ad,0x5a7e85,0x7b6d50,0x6c3940]));g.position.set(x,.045,5.4);g.rotation.y=Math.PI/2;parked.push({g,len:4,heading:Math.PI/2})}
  // Atmospheric, dense skyline, beyond the playable area.
  for(let i=0;i<24;i++){let side=i%3;if(side===1)continue;let  x=side===0?rand(-77,85):side===1?rand(112,128):rand(-74,88),z=side===0?rand(-116,-100):side===1?rand(-80,80):rand(98,120),w=rand(8,17),d=rand(5,13),h=rand(17,51);let b=model(i%3===1?'OfficeFloor':'ApartmentFloor',city,x,0,z);if(b){b.scale.set(w/16,h/3.2,d/20);b.userData.noCollider=true;b.traverse(o=>{if(o.isMesh)o.castShadow=false})}else{box(city,atlasFacades[i%3],x,h/2,z,w,h,d,false);box(city,roofColor(),x,h+.4,z,w*.9,.8,d*.9,false)}}
 
@@ -237,7 +237,7 @@ export function createWorld(scene){
  const traffic=[];for(let i=0;i<7;i++){const c=car(city,i%3===2?1:0,i%3===2?pick([0x9cafa9,0x8d4941,0x36616d]):0x272e29);traffic.push({g:c,axis:i===6?'z':'x',dir:i%2===0?1:-1,u:-75+i*23,speed:3.4+i*.38,lane:i%2===0?-3.25:3.25})}
  const npcList=names.map((n,i)=>{const [name,role,x,z,shirt,pants,skin,long]=n;const p=human(city,{shirt,pants,skin,hairLong:long,beard:i===1||i===10,bag:i%4===3,build:rand(.86,1.15),height:rand(.94,1.06)});p.g.position.set(x,.24,z);p.g.rotation.y=i%2?Math.PI/2:-Math.PI/2;return {...p,id:'npc'+i,name,role,baseX:x,baseZ:z,route:(i<3||[4,5,7,8].includes(i))?0:rand(3,10),pace:rand(.56,1.14),direction:i%2?1:-1,wait:rand(0,4),say:'',sayUntil:0,talkPartner:null,talking:false,seed:i}});
  const player=human(scene,{shirt:0x496e65,pants:0x313d46,skin:0xb67e57,bag:true,height:1.06,build:1.05});player.g.position.y=.24;
- return {city,traffic,npcs:npcList,player,buildingRects};
+ return {city,traffic,parked,sea,npcs:npcList,player,buildingRects};
 }
 let rm;function roofColor(){return rm||(rm=mat(0x858f8c))}
 export function stepTraffic(traffic,dt){for(let t of traffic){t.u+=t.dir*t.speed*dt;let lim=t.axis==='x'?88:66;if(t.u>lim)t.u=-lim;if(t.u< -lim)t.u=lim;let x=t.axis==='x'?t.u:t.lane,z=t.axis==='x'?t.lane:t.u;t.g.position.set(x,.04,z);t.g.rotation.y=t.axis==='x'?(t.dir>0?Math.PI/2:-Math.PI/2):(t.dir>0?0:Math.PI)}}

@@ -53,3 +53,10 @@ Three.js is MIT licensed (see THREE-LICENSE.txt). Game values are illustrative.
 
 ### Harbour Extension
 An expanded playable eastern neighbourhood has mixed-income housing, a fictional hospital, a garden date venue and a non-explicit adults-only nightlife lounge. Original sports-bike and supercar variants are available in-game. Adult NPC relationships require friendly interaction and mutual agreement; dates, optional accompanying walks, private fade-to-black time and family milestones are handled without explicit imagery. Hospital visits and community assistance use in-game currency only. Jobs and business simulation remain intact. This remains a compact fictional Mumbai-inspired map, not a real city scan or exact replica.
+
+### Geometry and simulation upgrade (Dec 26, v3)
+- Distinct original sedan, hatchback, SUV, coupe, supercar, taxi, rickshaw, scooter and sports motorcycle models, proportioned bodywork, real wheel openings, PBR lacquer, cabin furniture, transparent windows and animated door.
+- Woven detailed backpacks, fitted rider poses, visible shopping/food interaction, seated rail passengers, metro styling and animated Arabian Sea.
+- Oriented vehicle collision footprints with short-step sweep; removed deliberate traffic ghosting, and parked vehicles now participate in collision tests. Road traffic may queue instead of clipping.
+- Phone NAAW links directly to the official external website while Missions remains an independent in-game app. This remains a stylized browser game, not a full photoreal Mumbai replica.
+- Mobile optimization: sector-based static geometry culling, responsive touch-safe HUD, Auto/High/Smooth graphics settings and adaptive resolution, with reduced detail on distant wheel meshes. Actual phone FPS varies by hardware.

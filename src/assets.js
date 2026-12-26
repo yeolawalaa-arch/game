@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {loadPeople,realPerson,peopleReady} from './people.js';
 import {mergeGroup,bakeMerge} from './batch.js';
+import {detailedVehicle} from './vehicle-detail.js';
 // Blender templates are authored with reusable mesh & articulated nodes. All GLBs are same-origin.
 const versions='blender-20261222-v2';
 const names=['architecture','storefronts','road-cars','road-transit','rail','people-wildlife','street-props','sneaker','interior-props'];
@@ -28,19 +29,34 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 const bagGeo=new RoundedBoxGeometry(.30,.42,.15,4,.06),pocketGeo=new RoundedBoxGeometry(.24,.18,.05,3,.03);let patchTex=null;
 function fabric(color){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const col=new THREE.Color(color);x.fillStyle='#'+col.getHexString();x.fillRect(0,0,128,128);for(let i=0;i<2600;i++){const v=Math.random()*40-20;x.fillStyle='rgba('+(v>0?255:0)+','+(v>0?255:0)+','+(v>0?255:0)+','+Math.abs(v)/260+')';x.fillRect(Math.random()*128,Math.random()*128,2,1)}for(let y=0;y<128;y+=4){x.fillStyle='rgba(0,0,0,.05)';x.fillRect(0,y,128,1)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.colorSpace=THREE.SRGBColorSpace;return t}
 const BAG_COLORS=[0x1f2a3a,0x3d4a2f,0x5a1f1f,0x2b2b2b,0x6b5843,0x8c2424];let bagPick=0;
+// Padded woven pack with a curved back panel, gusset, two separate compartments,
+// subtle piping, zipper slider, adjustable flat webbing and real shoulder straps.
 export function backpack(color=BAG_COLORS[(bagPick++)%BAG_COLORS.length]){
- const g=new THREE.Group(),body=new THREE.MeshStandardMaterial({color:0xffffff,map:fabric(color),roughness:.88}),trim=new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.55),roughness:.7}),zip=new THREE.MeshStandardMaterial({color:0xb9b3a6,metalness:.8,roughness:.35});
- const add=(geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.userData.noCollider=true;g.add(o);return o};
- add(bagGeo,body,0,.31,-.205);add(pocketGeo,body,0,.21,-.29);
- const box=new THREE.BoxGeometry(1,1,1);add(box,zip,0,.30,-.317,.22,.008,.006);add(box,zip,0,.52,-.205,.26,.01,.155);add(box,trim,0,.10,-.205,.31,.03,.16);
- const handle=add(new THREE.TorusGeometry(.04,.009,6,14,Math.PI),trim,0,.525,-.19);handle.rotation.y=Math.PI/2;
- add(new THREE.CylinderGeometry(.04,.04,.12,12),trim,.16,.2,-.2);
- for(const sx of [-1,1]){const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(sx*.09,.50,-.15),new THREE.Vector3(sx*.12,.55,-.04),new THREE.Vector3(sx*.13,.52,.06),new THREE.Vector3(sx*.125,.36,.115),new THREE.Vector3(sx*.11,.16,.10)]);add(new THREE.TubeGeometry(curve,16,.017,6,false),trim,0,0,0,1,1,1).scale.set(1,1,1)}
+ const g=new THREE.Group(),tex=fabric(color),body=new THREE.MeshStandardMaterial({color:0xffffff,map:tex,bumpMap:tex,bumpScale:.0016,roughness:.92}),trim=new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.45),roughness:.83}),web=new THREE.MeshStandardMaterial({color:0x242628,roughness:.92}),zip=new THREE.MeshStandardMaterial({color:0x96999a,metalness:.65,roughness:.4});
+ const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=false;o.userData.noCollider=true;g.add(o);return o};
+ // Back wall sits against torso; rear compartment bulges naturally rather than a rigid cube.
+ const shell=new RoundedBoxGeometry(.32,.43,.19,6,.075);const a=shell.attributes.position;
+ for(let i=0;i<a.count;i++){const y=a.getY(i),x=a.getX(i),z=a.getZ(i);a.setXYZ(i,x*(.90+.10*Math.cos(y*4.7)),y,z-(z<0?.015*Math.cos(x*9)*Math.cos(y*5):0))}shell.computeVertexNormals();
+ add(shell,body,0,.29,-.228);add(new RoundedBoxGeometry(.275,.235,.075,5,.035),trim,0,.19,-.323);add(new RoundedBoxGeometry(.259,.219,.077,5,.036),body,0,.19,-.334);
+ const curve=(pts,r,m=trim)=>add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),32,r,7,false),m,0,0,0);
+ const arc=[[-.146,.16,-.242],[-.16,.36,-.226],[-.115,.475,-.24],[0,.505,-.252],[.115,.475,-.24],[.16,.36,-.226],[.146,.16,-.242]];curve(arc,.007);curve(arc.map(([x,y,z])=>[x*.96,y-.006,z-.012]),.0038,zip);
+ curve([[-.117,.245,-.377],[-.08,.273,-.381],[0,.28,-.381],[.08,.273,-.381],[.117,.245,-.377]],.005,zip);
+ const pull=add(new RoundedBoxGeometry(.013,.038,.008,2,.003),zip,.105,.235,-.387);pull.rotation.z=-.25;
+ const mainPull=add(new RoundedBoxGeometry(.013,.04,.009,2,.003),zip,.12,.43,-.256);mainPull.rotation.z=.3;
+ // Flat straps follow shoulder, chest, then lower attachment; no floating loops.
+ for(const sx of [-1,1]){const pts=[[sx*.10,.48,-.16],[sx*.13,.52,-.055],[sx*.145,.49,.075],[sx*.145,.38,.145],[sx*.14,.26,.145],[sx*.105,.125,.085],[sx*.09,.10,-.15]];
+  const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),geo=new THREE.TubeGeometry(c,24,.022,8,false);const pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){const t=Math.min(1,Math.floor(i/9)/24),center=c.getPointAt(t);pos.setX(i,center.x+(pos.getX(i)-center.x)*1.30);pos.setZ(i,center.z+(pos.getZ(i)-center.z)*.38)}geo.computeVertexNormals();add(geo,web,0,0,0);
+  add(new RoundedBoxGeometry(.041,.035,.010,2,.004),zip,sx*.14,.26,.152);
+  add(new RoundedBoxGeometry(.055,.154,.071,4,.023),trim,sx*.154,.17,-.23);
+ }
+ curve([[-.046,.496,-.23],[-.034,.542,-.226],[.034,.542,-.226],[.046,.496,-.23]],.009,web);
+ add(new RoundedBoxGeometry(.30,.027,.15,3,.009),trim,0,.082,-.233);
  patchTex||=(()=>{const t=new THREE.TextureLoader().load('assets/naaw/logo-patch.jpg');t.colorSpace=THREE.SRGBColorSpace;return t})();
- const patch=add(new THREE.PlaneGeometry(.11,.062),new THREE.MeshStandardMaterial({map:patchTex,roughness:.8}),0,.21,-.3155);patch.rotation.y=Math.PI;
+ const patch=add(new THREE.PlaneGeometry(.084,.043),new THREE.MeshStandardMaterial({map:patchTex,roughness:.85}),0,.171,-.3745);patch.rotation.y=Math.PI;
  return g}
 // Other bag styles so no two people carry the same thing.
-const BAG_STYLES=['backpack','sling','tote','messenger','backpack','tote'];let stylePick=0;
+const BAG_STYLES=['backpack','sling','backpack','messenger','backpack','tote'];let stylePick=0;
 function sideBag(style,color){const g=new THREE.Group(),body=new THREE.MeshStandardMaterial({color:0xffffff,map:fabric(color),roughness:.85}),trim=new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.5),roughness:.65}),metal=new THREE.MeshStandardMaterial({color:0xc9c2b0,metalness:.8,roughness:.3});
  const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.userData.noCollider=true;g.add(o);return o};
  const strap=(pts,r=.012)=>add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),24,r,6,false),trim,0,0,0);
@@ -68,14 +84,14 @@ let varietySeed=7;const vr=()=>((varietySeed=Math.imul(varietySeed,1664525)+1013
 export const NAAW_SHOE_COLORS=[0x1e2843,0xa83a33,0x955b3c,0x4b3470,0x4a4a26,0x48352d,0x314052,0x8f7a66,0xd9cdb6,0xc08d72];
 let shoeSeed=0;
 export function blenderHuman(parent,opts,phase,height){
- if(peopleReady()){const p=realPerson(parent,opts,height);if(p){if((opts.bag||vr()<.55)&&p.bagAnchor){const b=anyBag(opts.bagStyle,opts.bagColor);b.traverse(o=>{if(o.isMesh)o.castShadow=false});p.bagAnchor.add(b)}if(vr()<.2)glasses(p.headAnchor);if(!opts.hairLong&&vr()<.14)cap(p.headAnchor,[0x8c2424,0x1f2a3a,0xe8e2d4,0x3d4a2f][Math.floor(vr()*4)]);return p}}
+ if(peopleReady()){const p=realPerson(parent,opts,height);if(p){if((opts.bag===true||(opts.bag!==false&&vr()<.48))&&p.bagAnchor){const b=anyBag(opts.bagStyle,opts.bagColor);b.traverse(o=>{if(o.isMesh)o.castShadow=false});p.bagAnchor.add(b)}if(vr()<.2)glasses(p.headAnchor);if(!opts.hairLong&&vr()<.14)cap(p.headAnchor,[0x8c2424,0x1f2a3a,0xe8e2d4,0x3d4a2f][Math.floor(vr()*4)]);return p}}
  const g=model('Civilian',parent,0,0,0,1,0,{'Clothing tint':opts.shirt||0x47636b,'Trouser tint':opts.pants||0x3d4748,'Skin tint':opts.skin||0xb47751});
  if(!g)return null;
  const find=n=>g.getObjectByName(n);const hip=find('Hip'),head=find('Head');
  if(!hip||!head){g.removeFromParent();return null}
  const arms=[0,1].map(i=>({shoulder:find('Shoulder'+i),elbow:find('Elbow'+i)})),legs=[0,1].map(i=>({thigh:find('Thigh'+i),knee:find('Knee'+i)}));
  if(arms.some(a=>!a.shoulder||!a.elbow)||legs.some(a=>!a.thigh||!a.knee)){g.removeFromParent();return null}
- for(const [n,on] of [['LongHair',opts.hairLong],['Beard',opts.beard],['Bag',opts.bag]]){let o=find(n);if(o)o.visible=!!on}{const bag=find('Bag');const wantBag=opts.bag||vr()<.55;if(bag){bag.visible=wantBag;bag.children.forEach(c=>c.visible=false);if(wantBag)bag.add(anyBag(opts.bagStyle,opts.bagColor))}
+ for(const [n,on] of [['LongHair',opts.hairLong],['Beard',opts.beard],['Bag',opts.bag]]){let o=find(n);if(o)o.visible=!!on}{const bag=find('Bag');const wantBag=opts.bag===true||(opts.bag!==false&&vr()<.48);if(bag){bag.visible=wantBag;bag.children.forEach(c=>c.visible=false);if(wantBag)bag.add(anyBag(opts.bagStyle,opts.bagColor))}
  // hair colour, glasses, caps and body build differ from person to person
  const hairTint=[0x16130f,0x1f1a14,0x2d2218,0x3b2a1c,0x6d6a66,0x1a1410][Math.floor(vr()*6)];g.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach((m,i)=>{if(/hair/i.test(m.name||'')&&!m.userData.varied){const c=m.clone();c.color.setHex(hairTint);c.userData.varied=true;if(Array.isArray(o.material))o.material[i]=c;else o.material=c}})}});
  g.traverse(o=>{if(o.isMesh&&!o.userData.naaw){if(Array.isArray(o.material))o.material=o.material.map(realMaterial);else o.material=realMaterial(o.material)}});if(vr()<.22)glasses(head);if(!opts.hairLong&&vr()<.16)cap(head,[0x8c2424,0x1f2a3a,0xe8e2d4,0x3d4a2f][Math.floor(vr()*4)]);opts.build??=.93+vr()*.18;}
@@ -86,6 +102,7 @@ export function blenderHuman(parent,opts,phase,height){
 let seeGlass=null;const paintCache=new WeakMap();
 function lacquer(m){if(paintCache.has(m))return paintCache.get(m);const p=new THREE.MeshPhysicalMaterial({name:m.name,color:m.color,map:m.map,normalMap:m.normalMap,roughness:.26,metalness:.55,clearcoat:1,clearcoatRoughness:.14,envMapIntensity:1.1});paintCache.set(m,p);return p}
 export function vehicleModel(name,parent,color){
+ const detailed=detailedVehicle(name,parent,color);if(detailed)return detailed;
  const g=model(name,parent,0,0,0,1,0,{'CarPaintTint':color});if(!g)return null;
  seeGlass||=new THREE.MeshPhysicalMaterial({color:0x455860,roughness:.09,metalness:.16,transparent:true,opacity:.45,depthWrite:false,envMapIntensity:1,name:'Automotive glazing'});
  const keep=new Set([seeGlass]),wheels=[];
