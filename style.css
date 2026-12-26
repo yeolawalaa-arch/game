@@ -35,3 +35,7 @@
 /* Daily missions are part of the journal, not intrusive game pop-ups. */
 .daily-list{display:grid;gap:10px;margin:12px 0}.daily-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid #ffffff20;border-radius:10px;background:#0003}.daily-row b,.daily-row small{display:block}.daily-row small{opacity:.72;margin-top:3px;font-size:12px}.daily-row strong{color:#bde9ce;white-space:nowrap;font-size:13px}
 .private-time-fade{position:fixed;inset:0;z-index:120;background:#0a0b10;color:#e6dfd3;display:grid;place-items:center;font:20px system-ui;animation:life-fade 1.2s both;pointer-events:none}@keyframes life-fade{0%,100%{opacity:0}25%,75%{opacity:1}}
+
+/* Notch-safe mobile portrait and landscape; controls stay outside the central view. */
+@media(pointer:coarse){#game{height:100dvh} .top-left{top:max(10px,env(safe-area-inset-top))}.bottom-right{bottom:max(12px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right))}.touch-controls{padding-bottom:env(safe-area-inset-bottom)} #phone{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:500px){.top-left{transform:scale(.76);transform-origin:top left}.top-center{top:10px}.objective{display:none}.bottom-right{max-width:160px}.bottom-right button{padding:8px;font-size:11px}.modal,.modal-card{max-height:90dvh;overflow:auto}}
