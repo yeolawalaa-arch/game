@@ -12,7 +12,7 @@ export class Grid{
  query(x0,z0,x1,z1){const set=new Set();for(let x=cell(x0);x<=cell(x1);x++)for(let z=cell(z0);z<=cell(z1);z++)for(let i of this.cells.get(key(x,z))||[])set.add(i);return [...set].map(i=>this.boxes[i])}
 }
 export function prepareCollision(world){
- const dynamic=new Set([world.player.g,world.rail.g,...world.npcs.map(n=>n.g),...world.traffic.map(t=>t.g),...world.vehicles.map(t=>t.g),...world.birds.map(n=>n.g)]);
+ const dynamic=new Set([world.player.g,world.rail.g,world.metro?.g,...world.npcs.map(n=>n.g),...world.traffic.map(t=>t.g),...world.vehicles.map(t=>t.g),...world.birds.map(n=>n.g)]);
  function collect(root){const grid=new Grid(),seenTrunks=new Set();root.updateWorldMatrix(true,true);
   function visit(o){if(dynamic.has(o)||o.userData.noCollider)return;
    if(o.isMesh&&!o.material?.isMeshBasicMaterial&&!o.material?.transparent&&o.geometry){
