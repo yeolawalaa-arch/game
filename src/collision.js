@@ -40,6 +40,24 @@ function dimensions(car){const p=car.g.userData.bounds||[car.len>=6?1.08:car.len
 function foot(car,x=car.g.position.x,z=car.g.position.z,yaw=car.g.rotation.y){const [w,l]=dimensions(car),c=Math.cos(yaw),s=Math.sin(yaw);return {x,z,w,l,ax:[c,-s],az:[s,c]}}
 function intersectDepth(a,b){let min=Infinity;for(const ax of [a.ax,a.az,b.ax,b.az]){const dot=(u,v)=>u[0]*v[0]+u[1]*v[1],dist=Math.abs((b.x-a.x)*ax[0]+(b.z-a.z)*ax[1]);const r=a.w*Math.abs(dot(ax,a.ax))+a.l*Math.abs(dot(ax,a.az))+b.w*Math.abs(dot(ax,b.ax))+b.l*Math.abs(dot(ax,b.az));if(dist>=r)return 0;min=Math.min(min,r-dist)}return min}
 export function vehicleOverlap(a,b){return intersectDepth(foot(a),foot(b))}
+// Test traffic footprint against static exterior geometry at vehicle height.
+export function vehicleStaticOverlap(world,car){const grid=world.collision?.exterior;if(!grid)return 0;
+ const a=foot(car),r=Math.hypot(a.w,a.l)+.05;let deepest=0;
+ for(const o of grid.query(a.x-r,a.z-r,a.x+r,a.z+r)){
+  if(o[1]>=Math.min(car.len>=6?3.15:1.85,5)||o[4]<=.30)continue;
+  const b={x:(o[0]+o[3])*.5,z:(o[2]+o[5])*.5,w:(o[3]-o[0])*.5,l:(o[5]-o[2])*.5,ax:[1,0],az:[0,1]};deepest=Math.max(deepest,intersectDepth(a,b));
+ }return deepest;
+}
+// Outdoor pedestrians use the same physical boxes as traffic, even when the player is in an interior.
+export function pedestrianStaticClear(world,x,z,r=.24){const grid=world.collision?.exterior;if(!grid)return true;
+ return !grid.query(x-r,z-r,x+r,z+r).some(b=>b[1]<1.25&&b[4]>.40&&x>b[0]-r&&x<b[3]+r&&z>b[2]-r&&z<b[5]+r);
+}
+export function pedestrianVehicleClear(world,x,z,oldX=x,oldZ=z){const out={x,z,w:.24,l:.24,ax:[1,0],az:[0,1]},old={...out,x:oldX,z:oldZ};
+ for(const q of [...world.traffic,...world.vehicles,...(world.parked||[])]){if(q.active===false||Math.hypot(q.g.position.x-x,q.g.position.z-z)>8)continue;
+  const b=foot(q),depth=intersectDepth(out,b);if(depth>.002&&depth>=intersectDepth(old,b)-.001)return false;
+  if(q.vel>.25){const d=Math.min(q.vel*.65,2.6),ahead={...b,x:b.x+b.az[0]*d,z:b.z+b.az[1]*d};if(intersectDepth(out,ahead)>.002&&intersectDepth(old,ahead)<.002)return false}
+ }return true;
+}
 function carBox(car){const p=car.g.position,s=car.g.scale,yaw=car.g.rotation.y,[w,l]=dimensions(car);let dx=Math.abs(Math.cos(yaw))*w+Math.abs(Math.sin(yaw))*l,dz=Math.abs(Math.sin(yaw))*w+Math.abs(Math.cos(yaw))*l;return [p.x-dx,p.y,p.z-dz,p.x+dx,p.y+(car.len>=6?2.95:1.8)*s.y,p.z+dz]}
 function nearbyDynamics(world,exclude=null){if(world.indoor)return [];return [...world.traffic,...world.vehicles,...(world.parked||[])].filter(v=>v!==exclude).map(carBox)}
 const querySegment=(grid,a,b,r)=>grid.query(Math.min(a.x,b.x)-r,Math.min(a.z,b.z)-r,Math.max(a.x,b.x)+r,Math.max(a.z,b.z)+r);

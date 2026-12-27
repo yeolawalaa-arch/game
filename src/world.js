@@ -195,8 +195,8 @@ export function createWorld(scene){
   {const jb=mat(0xb9b4a8),st=mat(0x2f3436);for(const zz of [-47,47]){box(city,jb,103.3,.42,zz,.55,.84,72,false);box(city,st,103.3,.88,zz,.2,.08,72,false);}for(const z of [-83.3,83.3]){box(city,jb,0,.42,z,208,.84,.55,false);box(city,st,0,.88,z,208,.08,.2,false)}for(let i=-100;i<=100;i+=20){box(city,st,i,.98,-83.3,.12,.25,.12,false);box(city,st,i,.98,83.3,.12,.25,.12,false)}}
   for(const [x,z] of [[-96,0],[96,0],[0,-76],[0,76]])for(let k=-2;k<=2;k++){const along=x?[x+(x>0?-7.8:7.8),z+k*1.6]:[x+k*1.6,z+(z>0?-7.8:7.8)];box(city,white2,along[0],.044,along[1],x?.5:1,.012,x?1:.5,false)}}
  const tile=roughTexture('#b4aea2','tile');tile.repeat.set(32,2);let tileMat=std(0xc1b8a8,{map:tile,bumpMap:tile,bumpScale:.018,roughness:.87});
- for(let z of [-9.0,9.0]){box(city,tileMat,0,.125,z,170,.23,3.7,false);box(city,curbMat,0,.23,z>0?7.2:-7.2,170,.22,.24,false)}
- for(let x of [-9,9]){box(city,tileMat,x,.125,0,3.7,.23,130,false);box(city,curbMat,x>0?7.2:-7.2,.23,0,.24,.22,130,false)}
+ for(let z of [-9.0,9.0])for(const side of [-1,1]){const c=side*46.5;box(city,tileMat,c,.125,z,77,.23,3.7,false);box(city,curbMat,c,.23,z>0?7.2:-7.2,77,.22,.24,false)}
+ for(let x of [-9,9])for(const side of [-1,1]){const c=side*36.5;box(city,tileMat,x,.125,c,3.7,.23,57,false);box(city,curbMat,x>0?7.2:-7.2,.23,c,.24,.22,57,false)}
  for(let x=-78;x<82;x+=8)if(Math.abs(x)>10)box(city,stripe,x,.05,0,3.5,.015,.13,false);
  for(let z=-57;z<60;z+=8)if(Math.abs(z)>10)box(city,stripe,0,.05,z,.13,.015,3.5,false);
  for(let x of [-8.5,8.5])for(let z=-5.9;z<=6.2;z+=1.3)box(city,white,x,.06,z,2.6,.015,.65,false);
@@ -241,10 +241,10 @@ export function createWorld(scene){
  // Walkable eastern neighbourhood: a separate hospital, riverside gardens, nightlife and mixed housing.
  box(city,std(0xb8b2a2,{map:groundTex}),150,-.075,0,98,.14,165,false);
  box(city,roadMat,151,.015,0,100,.04,14.8,false);
- const eastRoad=verticalMat;box(city,eastRoad,186,.02,0,12,.05,138,false);box(city,eastRoad,110,.017,23,10,.045,46,false);
- for(const z of [-9,9]){box(city,tileMat,149,.125,z,94,.23,3.7,false);box(city,curbMat,149,.23,z>0?7.2:-7.2,94,.22,.24,false)}
+ const eastRoad=verticalMat;box(city,eastRoad,186,.02,0,12,.05,138,false);box(city,eastRoad,110,.017,23,10,.045,58,false);
+ for(const z of [-9,9])for(const [lo,hi] of [[102,104],[116,179],[193,196]]){const c=(lo+hi)/2;box(city,tileMat,c,.125,z,hi-lo,.23,3.7,false);box(city,curbMat,c,.23,z>0?7.2:-7.2,hi-lo,.22,.24,false)}
  for(let x=110;x<180;x+=8)box(city,stripe,x,.05,0,3.5,.015,.13,false);
- for(const z of [-46,46]){box(city,roadMat,151,.017,z,88,.045,12,false);for(let x=112;x<184;x+=8)box(city,stripe,x,.045,z,3,.012,.16,false)}
+ for(const z of [-46,46]){box(city,roadMat,150,.017,z,90,.045,12,false);for(let x=112;x<184;x+=8)box(city,stripe,x,.045,z,3,.012,.16,false)}
  facade(city,124,-25,18,23,16,2,'SADAN COLONY','COMMUNITY HOUSING',1);
  facade(city,155,-26,24,25,19,1,'CITY HOSPITAL','CHECK-UP • FAMILY CARE',1);
  facade(city,178,-26,11,21,32,1,'HARBOUR HEIGHTS','PREMIUM RESIDENCES',1);
@@ -266,6 +266,11 @@ export function createWorld(scene){
  return {city,traffic,parked,sea,npcs:npcList,player,buildingRects};
 }
 let rm;function roofColor(){return rm||(rm=mat(0x858f8c))}
-export function stepTraffic(traffic,dt){for(let t of traffic){t.u+=t.dir*t.speed*dt;let lim=t.axis==='x'?88:66;if(t.u>lim)t.u=-lim;if(t.u< -lim)t.u=lim;let x=t.axis==='x'?t.u:t.lane,z=t.axis==='x'?t.lane:t.u;t.g.position.set(x,.04,z);t.g.rotation.y=t.axis==='x'?(t.dir>0?Math.PI/2:-Math.PI/2):(t.dir>0?0:Math.PI)}}
 export function canWalk(rects,x,z){if(x<-102.5||x>195.5||Math.abs(z)>82.5)return false;for(let r of rects)if(Math.abs(x-r.x)<r.w/2+.4&&Math.abs(z-r.z)<r.d/2+.4)return false;return true;}
 export { mat, std, mesh, box, ball, cyl, sign, human, car, rounded, geoBox, rail, white, glass, darkGlass, cement, leafMats, canvasTexture, roughTexture };
+
+// A sidewalk stops at a crossing; characters stay level on zebra markings.
+export function sidewalkAt(x,z){
+ const h=Math.abs(Math.abs(z)-9)<1.86, v=Math.abs(Math.abs(x)-9)<1.86;
+ return h&&((Math.abs(x)>8&&Math.abs(x)<85)||(x>=102&&x<=104)||(x>=116&&x<=179)||(x>=193&&x<=196))||v&&Math.abs(z)>8&&Math.abs(z)<65;
+}
