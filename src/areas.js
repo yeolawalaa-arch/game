@@ -94,6 +94,6 @@ export function addStalls(world) {
     spots.push(spot); world.stalls.push({ spot, g, vendor: v });
   }
   // every place now reports the area it is really in
-  for (const s of spots) if (Number.isFinite(s.x)) s.district = districtAt(s.x, s.z);
+  for (const s of spots) if (Number.isFinite(s.x) && s.kind!=='travel') s.district = districtAt(s.x, s.z);
   return world;
 }
