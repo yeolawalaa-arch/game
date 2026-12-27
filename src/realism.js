@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import {detailBuildings} from './visuals.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {model,vehicleModel,spinWheels,hasModel} from './assets.js';
-import {prepareCollision,vehicleOverlap} from './collision.js';
+import {prepareCollision} from './collision.js';
+import {setupRoutes,stepTrafficRoutes} from './traffic.js';
 import {mat,std,mesh,box,ball,cyl,sign,rounded,rail,glass,darkGlass,white,cement,roughTexture,spots} from './world.js';
 import {sneaker,catalog} from './sneaker.js';
 import {human} from './world.js';
@@ -12,7 +13,7 @@ const group=(p,x=0,y=0,z=0)=>{let g=new THREE.Group();p.add(g);g.position.set(x,
 const rod=(p,m,a,b,r=.025)=>{const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),mid=av.clone().add(bv).multiplyScalar(.5);let o=cyl(p,m,mid.x,mid.y,mid.z,r,av.distanceTo(bv),false);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),bv.sub(av).normalize());return o};
 function buildRail(city,metro=false){
  const offset=metro?104:0,g=group(city,offset,0,0),h=metro?8.4:7.4;box(g,concrete,0,h-.45,0,4.65,.9,202);
- for(let z=-76;z<80;z+=14){if(metro&&Math.abs(z)<13)continue;box(g,concrete,0,3.5,z,.95,7,1.25);box(g,concrete,0,6.64,z,4.35,.65,1.4);}
+ for(let z=-76;z<80;z+=14){if(Math.abs(z)<13||Math.abs(z)>69)continue;box(g,concrete,0,3.5,z,.95,7,1.25);box(g,concrete,0,6.64,z,4.35,.65,1.4);}
  for(let x of [-.86,.86])box(g,steel,x,h+.095,0,.09,.15,202);
  for(let z=-100;z<101;z+=1.17)box(g,wood,0,h+.035,z,2.25,.075,.21,false);
  for(let z=-74;z<79;z+=16){box(g,steel,-2.15,h+2.8,z,.12,5.5,.12);box(g,steel,0,h+5.35,z,4.4,.11,.11)}
@@ -129,7 +130,7 @@ export function enhanceWorld(scene,world){skyline(world.city);varietyPass(world)
  }
  sign(g,'OFFICIAL NAAW CATALOG','Product photography • wearnaaw.com',0,3.77,exp.room.d/2-.12,8.1,.5,Math.PI,'#26372e','#eee3d4');
  exp.room.points.push({id:'naaw-gallery',label:'Official NAAW catalog',sub:'View every shoe photo and inspect a 3D sample',kind:'catalog',x:exp.room.cx-5.1,z:8.2,store:exp.id});
- addRickshaws(world);seatDrivers(world);world.traffic.forEach(t=>{t.vel=t.speed;t.len||=3.6});prepareCollision(world);const exclude=new Set([world.rail.g,world.metro.g,...world.traffic.map(t=>t.g),...(world.parked||[]).map(t=>t.g),...world.vehicles.map(t=>t.g),...world.npcs.map(n=>n.g),...world.birds.map(b=>b.g)]);const protect=new Set([...world.roadSurfaces,...world.signals.flatMap(x=>x.m)]);batchStatic(world.city,exclude,protect);{const ex=new Set([...exclude,...world.stores.map(st=>st.room?.group).filter(Boolean)]);world.city.traverse(o=>{if(o.userData.dynamic||o.userData.homeOf)ex.add(o)});const keepM=new Set(world.signals.flatMap(x=>x.m));splitMultiMaterial(world.city,ex);trimShadows(world.city,ex);world.matShared=dedupeMaterials(world.city,ex,keepM);world.baked=bakeMerge(world.city,{exclude:ex,keep:keepM,sectorSize:40});world.frozen=freezeStatic(world.city,ex);{const r=world.rail,keep=new Set([...(r.doors||[]),...(r.wheels||[])].flatMap(d=>d?.isObject3D?[d]:Object.values(d||{}).filter(x=>x?.isObject3D)));bakeMerge(r.g,{exclude:keep})}trimShadows(world.rail.g,new Set(),2.5);{const r=world.metro,keep=new Set([...(r.doors||[]),...(r.wheels||[])].flatMap(d=>d?.isObject3D?[d]:Object.values(d||{}).filter(x=>x?.isObject3D)));bakeMerge(r.g,{exclude:keep});trimShadows(r.g,new Set(),2.5);}world.birds.forEach(b=>b.g.traverse(o=>{if(o.isMesh)o.castShadow=false}))}for(let shop of world.stores)batchStatic(shop.room.group);seatRailPassengers(world);return world;
+ addRickshaws(world);seatDrivers(world);world.traffic.forEach(t=>{t.vel=t.speed;t.len||=3.6});prepareCollision(world);setupRoutes(world);const exclude=new Set([world.rail.g,world.metro.g,...world.traffic.map(t=>t.g),...(world.parked||[]).map(t=>t.g),...world.vehicles.map(t=>t.g),...world.npcs.map(n=>n.g),...world.birds.map(b=>b.g)]);const protect=new Set([...world.roadSurfaces,...world.signals.flatMap(x=>x.m)]);batchStatic(world.city,exclude,protect);{const ex=new Set([...exclude,...world.stores.map(st=>st.room?.group).filter(Boolean)]);world.city.traverse(o=>{if(o.userData.dynamic||o.userData.homeOf)ex.add(o)});const keepM=new Set(world.signals.flatMap(x=>x.m));splitMultiMaterial(world.city,ex);trimShadows(world.city,ex);world.matShared=dedupeMaterials(world.city,ex,keepM);world.baked=bakeMerge(world.city,{exclude:ex,keep:keepM,sectorSize:40});world.frozen=freezeStatic(world.city,ex);{const r=world.rail,keep=new Set([...(r.doors||[]),...(r.wheels||[])].flatMap(d=>d?.isObject3D?[d]:Object.values(d||{}).filter(x=>x?.isObject3D)));bakeMerge(r.g,{exclude:keep})}trimShadows(world.rail.g,new Set(),2.5);{const r=world.metro,keep=new Set([...(r.doors||[]),...(r.wheels||[])].flatMap(d=>d?.isObject3D?[d]:Object.values(d||{}).filter(x=>x?.isObject3D)));bakeMerge(r.g,{exclude:keep});trimShadows(r.g,new Set(),2.5);}world.birds.forEach(b=>b.g.traverse(o=>{if(o.isMesh)o.castShadow=false}))}for(let shop of world.stores)batchStatic(shop.room.group);seatRailPassengers(world);return world;
 }
 // Auto-rickshaws join the traffic, and every moving vehicle has a person at the wheel.
 
@@ -142,33 +143,8 @@ function seatDrivers(world){world.traffic.forEach((t,i)=>{const look=DRIVER_LOOK
   const seat=t.g.userData.seat?{x:t.g.userData.seat[0],y:t.g.userData.seat[1],z:t.g.userData.seat[2]}:t.rick?{x:0,y:-.14,z:.3}:t.len>5?{x:-.75,y:.45,z:t.len*.5-1.1}:{x:-.42,y:-.36,z:.05};d.g.position.set(seat.x,seat.y,seat.z);
   d.legs.forEach(l=>{l.thigh.rotation.x=-1.45;l.knee.rotation.x=1.35});d.arms.forEach((a,k)=>{a.shoulder.rotation.x=-1.05;a.elbow.rotation.x=-.55;a.shoulder.rotation.z=(k?-1:1)*.12});
   d.head.rotation.x=.05;t.driver=d;d.g.traverse(o=>{o.userData.noCollider=true})})}
-// Traffic follows closed loops over the main roads and the ring road, keeping left, with rounded turns. No car is
-// ever teleported from one end of a road to the other any more.
-const LOOPS=[[[-96,0],[96,0],[96,76],[-96,76]],[[96,0],[-96,0],[-96,-76],[96,-76]],[[0,-76],[0,76],[96,76],[96,-76]],[[0,76],[0,-76],[-96,-76],[-96,76]],[[110,0],[186,0],[186,46],[110,46]]];
-function buildRoute(pts,lane=3.1,r=8){const n=pts.length,c=[];for(let i=0;i<n;i++){const p=pts[i],a=pts[(i+n-1)%n],b=pts[(i+1)%n];const da=Math.hypot(p[0]-a[0],p[1]-a[1]),db=Math.hypot(b[0]-p[0],b[1]-p[1]);const ux=(p[0]-a[0])/da,uz=(p[1]-a[1])/da,vx=(b[0]-p[0])/db,vz=(b[1]-p[1])/db;const s0=[p[0]-ux*r,p[1]-uz*r],s1=[p[0]+vx*r,p[1]+vz*r];
-  for(let k=0;k<=8;k++){const t=k/8,x=(1-t)*(1-t)*s0[0]+2*(1-t)*t*p[0]+t*t*s1[0],z=(1-t)*(1-t)*s0[1]+2*(1-t)*t*p[1]+t*t*s1[1];c.push([x,z])}
-  const e=[b[0]-vx*r,b[1]-vz*r];for(let d=4;d<db-2*r;d+=4)c.push([s1[0]+vx*d,s1[1]+vz*d])}
- const pts2=c.map((p,i)=>{const a=c[(i+c.length-1)%c.length],b=c[(i+1)%c.length];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;return {x:p[0]+dz*lane,z:p[1]-dx*lane}});
- const cum=[0];for(let i=1;i<=pts2.length;i++){const a=pts2[i-1],b=pts2[i%pts2.length];cum.push(cum[i-1]+Math.hypot(b.x-a.x,b.z-a.z))}return {p:pts2,cum,L:cum[pts2.length]}}
-function placeOnRoute(t){const R=t.route,P=R.p,C=R.cum;let i=t.i||0;if(C[i]>t.s)i=0;while(i<P.length-1&&C[i+1]<=t.s)i++;t.i=i;const a=P[i],b=P[(i+1)%P.length],f=(t.s-C[i])/((C[i+1]-C[i])||1);const x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f;t.g.position.set(x,.04,z);const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;t.dx=dx/l;t.dz=dz/l;const want=Math.atan2(t.dx,t.dz);let cur=t.g.rotation.y,d=((want-cur+Math.PI*3)%(Math.PI*2))-Math.PI;t.g.rotation.y=t.placed?cur+d*Math.min(1,.35):want;t.placed=true}
-function routeDir(t){return {x:t.dx??0,z:t.dz??1}}
-export function setupRoutes(world){world.routes=LOOPS.map(l=>buildRoute(l));const by=Array.from({length:world.routes.length},()=>[]);
- for(const t of world.traffic){const k=t.axis==='x'?(t.dir>0?0:1):(t.dir>0?2:3);by[k].push(t)}
- // balance the loops so every road has cars on it
- const all=by.flat();for(let k=0;k<by.length;k++)by[k]=[];all.forEach((t,i)=>by[i%by.length].push(t));
- by.forEach((list,k)=>{const R=world.routes[k];list.forEach((t,j)=>{t.route=R;t.s=(j/list.length)*R.L+((k*37)%23);t.seed=k*1.7+j;t.i=0;placeOnRoute(t)})})}
 export function stepDetail(world,dt,seconds,time,player){stepRail(world.rail,dt);stepRail(world.metro,dt);let cycle=seconds%26,green=cycle<11?'x':cycle<13?'none':cycle<24?'z':'none';for(let s of world.signals){s.m[0].emissiveIntensity=green===s.axis?.04:1.2;s.m[1].emissiveIntensity=green==='none'?.95:.03;s.m[2].emissiveIntensity=green===s.axis?1.25:.03}
- const a=world.traffic;if(!world.routes)setupRoutes(world);for(let t of a){let allowed=t.speed;const tp=t.g.position,hd=routeDir(t),fx=hd.x,fz=hd.z,L=t.len||3.6;
-  {const rx=player.x-tp.x,rz=player.z-tp.z,along=rx*fx+rz*fz,lat=Math.abs(rx*fz-rz*fx),gap=along-L*.5;if(!world.indoor&&lat<1.2&&gap>-.3&&gap<7)allowed=Math.min(allowed,Math.max(0,(gap-.65)*.85))}
-  // Signal at the central crossing.
-  {const ax=Math.abs(fx)>Math.abs(fz)?'x':'z',u=ax==='x'?tp.x:tp.z,dir=Math.sign(ax==='x'?fx:fz),perp=Math.abs(ax==='x'?tp.z:tp.x);const stopline=8.6+L*.5;if(perp<8&&u*dir<0&&Math.abs(u)<16&&Math.abs(u)>7.5&&green!==ax&&Math.abs(u)<stopline+3.4)allowed=Math.min(allowed,Math.max(0,(Math.abs(u)-stopline)*1.3))}
-  for(let q of [...a,...(world.vehicles||[]),...(world.parked||[])]){if(q===t||!q.g.parent)continue;const qp=q.g.position,rx=qp.x-tp.x,rz=qp.z-tp.z;if(rx*rx+rz*rz>100)continue;const along=rx*fx+rz*fz,lat=Math.abs(rx*fz-rz*fx);if(lat>1.85)continue;const gap=along-L*.5-(q.len||3.6)*.5;if(gap>-.4&&gap<6.5)allowed=Math.min(allowed,Math.max(0,(gap-.35)*.8))}
-  if(t.hazardUntil&&t.hazardUntil>seconds)allowed=0;
-  // Solid vehicles: evaluate actual oriented footprints after advancing. Never phase through stalled traffic.
-  const near=[...a,...world.vehicles,...(world.parked||[])].filter(q=>q!==t&&q.g.position.distanceToSquared(tp)<90),oldDepth=near.map(q=>vehicleOverlap(t,q));
-  t.vel+=(allowed-t.vel)*Math.min(1,dt*4);const oldS=t.s;t.s=(t.s+t.vel*dt)%t.route.L;placeOnRoute(t);
-  if(near.some((q,i)=>vehicleOverlap(t,q)>Math.max(.005,oldDepth[i]+.001))){t.s=oldS;placeOnRoute(t);t.vel=0}
-  t.g.visible=Math.hypot(tp.x-player.x,tp.z-player.z)<78;spinWheels(t.g,t.vel*dt);if(t.driver){const h=t.driver.head;h.rotation.y=Math.sin(seconds*.3+t.s*.05)*.25*Math.max(0,Math.sin(seconds*.17+t.seed))}}
+ stepTrafficRoutes(world,dt,seconds,green,player);
  for(let b of world.birds){const s=b.seed,p=b.g.position;let x,y,z,flap=0;
   if(b.land){// ground flock: walk, peck, scatter when someone comes close, glide back down
    const [hx,hz]=b.home,ox=hx+Math.sin(s*3.1)*1.6,oz=hz+Math.cos(s*2.3)*.7,near=Math.hypot(player.x-p.x,player.z-p.z)<3.4||world.traffic.some(t=>Math.hypot(t.g.position.x-p.x,t.g.position.z-p.z)<3)||!(time>390&&time<1110)||((Math.floor(seconds/150)+GROUND.indexOf(b.home))%3!==0);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {model,hasModel} from './assets.js';
+import {pedestrianStaticClear,pedestrianVehicleClear} from './collision.js';
 import {sneaker} from './sneaker.js';
 import {catalog} from './catalog.js';
 import {naawShoe,naawPair} from './naawShoe.js';
@@ -137,14 +138,17 @@ export function clockHour(time){return time/60%24}
 function routeWalker(world,n,x,z){ // A* pedestrian routes through the city, with costs favoring footpaths.
  const g=2, key=(a,b)=>a+','+b, snap=(a,b)=>[Math.round(a/g),Math.round(b/g)];
  let [sx,sz]=snap(n.g.position.x,n.g.position.z),[tx,tz]=snap(x,z);
- const clear=(a,b)=>canWalk(world.buildingRects,a*g,b*g);
+ const walkCache=world.pedestrianGrid||(world.pedestrianGrid=new Map());const clear=(a,b)=>{const k=key(a,b);if(!walkCache.has(k))walkCache.set(k,canWalk(world.buildingRects,a*g,b*g)&&pedestrianStaticClear(world,a*g,b*g,.25));return walkCache.get(k)};
  function nearest(a,b){for(let r=0;r<=4;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(clear(a+i,b+j))return [a+i,b+j];return [a,b]}
  [sx,sz]=nearest(sx,sz);[tx,tz]=nearest(tx,tz);
- let open=[{a:sx,b:sz,c:0,f:Math.hypot(tx-sx,tz-sz)}],best=new Map([[key(sx,sz),0]]),parents=new Map(),seen=new Set();let finish=null,limit=0;
- while(open.length&&limit++<5000){open.sort((a,b)=>b.f-a.f);let cur=open.pop(),k=key(cur.a,cur.b);if(seen.has(k))continue;seen.add(k);if(cur.a===tx&&cur.b===tz){finish=k;break}
-  for(let [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){let a=cur.a+dx,b=cur.b+dz;if(!clear(a,b))continue;let nk=key(a,b),road=(Math.abs(a*g)<7||Math.abs(b*g)<7)?1.4:1,c=cur.c+road;if(c>=(best.get(nk)??Infinity))continue;best.set(nk,c);parents.set(nk,k);open.push({a,b,c,f:c+Math.hypot(a-tx,b-tz)})}
+ // Binary min-heap keeps route searches responsive when an entire neighbourhood
+ // changes schedule at the start of rush hour. Static walkability is cached.
+ const heap=[],push=o=>{let i=heap.length;heap.push(o);while(i>0){const p=(i-1)>>1;if(heap[p].f<=o.f)break;heap[i]=heap[p];i=p}heap[i]=o},pop=()=>{const root=heap[0],last=heap.pop();if(heap.length){let i=0;while(2*i+1<heap.length){let j=2*i+1;if(j+1<heap.length&&heap[j+1].f<heap[j].f)j++;if(heap[j].f>=last.f)break;heap[i]=heap[j];i=j}heap[i]=last}return root};
+ const best=new Map([[key(sx,sz),0]]),parents=new Map(),seen=new Set();let finish=null,limit=0;push({a:sx,b:sz,c:0,f:Math.abs(tx-sx)+Math.abs(tz-sz)});
+ while(heap.length&&limit++<6000){let cur=pop(),k=key(cur.a,cur.b);if(seen.has(k))continue;seen.add(k);if(cur.a===tx&&cur.b===tz){finish=k;break}
+  for(let [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){let a=cur.a+dx,b=cur.b+dz;if(!clear(a,b))continue;let nk=key(a,b),road=(Math.abs(a*g)<7||Math.abs(b*g)<7)?1.8:1,c=cur.c+road;if(c>=(best.get(nk)??Infinity))continue;best.set(nk,c);parents.set(nk,k);push({a,b,c,f:c+Math.abs(a-tx)+Math.abs(b-tz)})}
  }
- if(!finish)return [{x,z}];let p=[],k=finish;while(k&&k!==key(sx,sz)){let [a,b]=k.split(',').map(Number);p.push({x:a*g,z:b*g});k=parents.get(k)}p.reverse();p.push({x,z});return p;
+ if(!finish)return [];let p=[],k=finish;while(k&&k!==key(sx,sz)){let [a,b]=k.split(',').map(Number);p.push({x:a*g,z:b*g});k=parents.get(k)}p.reverse();p.push({x,z});return p;
 }
 const homeList=['luxHome','midHome','poorHome'];
 const routineProfiles=[
@@ -246,7 +250,7 @@ export function extendWorld(scene,world){
  const vehicles=[];
  // Every life has its own ride parked near home (no real brands): plus rentable cars and scooters around town.
  for(let [id,x,z,color,kind,owner] of [['bike-poor',-40,5.6,0x2f6db5,'Scooter','poor'],['bike-rent1',22,-5.6,0xd64534,'Scooter','rental'],['bike-rent2',-58,-5.6,0xf2f2f2,'Scooter','rental'],['bike-rent3',62,5.6,0x2b2b2b,'Scooter','rental'],['superbike-1',139,-5.6,0xd93924,'Superbike','rental'],['superbike-2',167,5.6,0x233e61,'Superbike','rental']]){let g=kind==='Superbike'?sportBike(color):scooter(color);city.add(g);g.position.set(x,.045,z);g.rotation.y=Math.PI/2;vehicles.push({id,g,label:kind,owner,heading:Math.PI/2,speed:0,len:1.9,bike:true})}
- for(let [id,x,z,color,kind,owner] of [['car-lux',-48,-5.2,0x202b34,'Premium sedan','lux'],['car-rental',48,5.3,0xd8dedb,'Luxury SUV','rental'],['car-sport',-66,5.4,0x984c39,'Sport saloon','rental'],['car-mid',36,-5.3,0x5d6d7e,'Family hatchback','mid'],['car-rent4',-20,5.3,0x8c2424,'Sport coupe','rental'],['car-rent5',70,-5.3,0x1f3d2b,'Luxury SUV','rental'],['car-rent6',-74,-5.3,0xc9c4b8,'Executive sedan','rental'],['car-rent7',4,-5.3,0x2c2c2c,'Grand tourer','rental'],['supercar-east',176,5.3,0xe24f19,'Supercar','rental']]){
+ for(let [id,x,z,color,kind,owner] of [['car-lux',-48,-5.2,0x202b34,'Premium sedan','lux'],['car-rental',48,5.3,0xd8dedb,'Luxury SUV','rental'],['car-sport',-66,5.4,0x984c39,'Sport saloon','rental'],['car-mid',36,-5.3,0x5d6d7e,'Family hatchback','mid'],['car-rent4',-20,5.3,0x8c2424,'Sport coupe','rental'],['car-rent5',70,-5.3,0x1f3d2b,'Luxury SUV','rental'],['car-rent6',-74,-5.3,0xc9c4b8,'Executive sedan','rental'],['car-rent7',14,-5.7,0x2c2c2c,'Grand tourer','rental'],['supercar-east',176,5.3,0xe24f19,'Supercar','rental']]){
   let g=car(city,kind==='Supercar'?'Supercar':kind.includes('SUV')?'SUV':kind.includes('hatchback')?'Hatchback':kind.includes('coupe')||kind.includes('tourer')?'Coupe':'Sedan',color);g.position.set(x,.045,z);g.rotation.y=Math.PI/2;if(!g.userData.assetName){box(g,steel,0,.52,1.84,1.1,.27,.05,false);for(let k=-.41;k<=.42;k+=.17)box(g,dark,k,.52,1.87,.055,.24,.045,false);box(g,glass,0,1.49,-.2,1.08,.025,1.3,false);}vehicles.push({id,g,label:kind,owner,heading:Math.PI/2,speed:0,len:3.85,color});
  }
  // Give each outdoor civilian a home, workplace, and clock-driven routine.
@@ -271,11 +275,12 @@ export function pathRoutine(world,n,time,dt,playerPos,talking,now,overrideId=nul
  let x=dest.x+((n.seed%5)-2)*.65,z=dest.z+(dest.z>=0?-1:1)*.55;const p=n.g.position;
  if(n.targetId!==r.id){n.targetId=r.id;n.path=routeWalker(world,n,x,z);n.lastRoutine=r.activity;n.idle=0}
  let distance=Math.hypot(p.x-x,p.z-z);
- if(distance<1.05||!n.path.length){n.g.visible=r.activity!=='home';if(r.activity==='home')return 0;const a=now*.12+n.seed;if(r.activity==='shopping'||r.activity==='lunch'){let tx=x+Math.sin(a)*1.02,tz=z+Math.cos(a)*.55;if(canWalk(world.buildingRects,tx,tz)){let dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d>.08){p.x+=dx/d*Math.min(d,dt*.37);p.z+=dz/d*Math.min(d,dt*.37);n.g.rotation.y=Math.atan2(dx,dz);return .37}}}return 0}
+ if(distance>=1.05&&!n.path.length){n.idle+=dt;if(n.idle>4){n.path=routeWalker(world,n,x,z);n.idle=0}n.g.visible=true;n.activity='Finding a way';return 0}
+ if(distance<1.05){n.g.visible=r.activity!=='home';if(r.activity==='home')return 0;const a=now*.12+n.seed;if(r.activity==='shopping'||r.activity==='lunch'){let tx=x+Math.sin(a)*1.02,tz=z+Math.cos(a)*.55;if(canWalk(world.buildingRects,tx,tz)){let dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d>.08){const nx=p.x+dx/d*Math.min(d,dt*.37),nz=p.z+dz/d*Math.min(d,dt*.37);if(pedestrianStaticClear(world,nx,nz)&&pedestrianVehicleClear(world,nx,nz,p.x,p.z)){p.x=nx;p.z=nz;n.g.rotation.y+=Math.atan2(Math.sin(Math.atan2(dx,dz)-n.g.rotation.y),Math.cos(Math.atan2(dx,dz)-n.g.rotation.y))*Math.min(1,dt*7);return .37}}}}return 0}
  n.g.visible=true;if(n.sayUntil>now)return 0;
  let point=n.path[0],dx=point.x-p.x,dz=point.z-p.z,dist=Math.hypot(dx,dz);if(dist<.30){n.path.shift();return 0}
- let speed=.9+(n.seed%4)*.10,step=Math.min(dist,dt*speed),nx=p.x+dx/dist*step,nz=p.z+dz/dist*step;
- if(canWalk(world.buildingRects,nx,nz)){p.x=nx;p.z=nz;n.g.rotation.y=Math.atan2(dx,dz);return speed}
+ let speed=1.03+(n.seed%4)*.12,step=Math.min(dist,dt*speed),nx=p.x+dx/dist*step,nz=p.z+dz/dist*step;
+ if(canWalk(world.buildingRects,nx,nz)&&pedestrianStaticClear(world,nx,nz)){if(!pedestrianVehicleClear(world,nx,nz,p.x,p.z)){n.activity='Waiting for traffic';return 0}p.x=nx;p.z=nz;n.idle=0;const want=Math.atan2(dx,dz);n.g.rotation.y+=Math.atan2(Math.sin(want-n.g.rotation.y),Math.cos(want-n.g.rotation.y))*Math.min(dt*7,1);return speed}
  n.idle+=dt;if(n.idle>2){n.path=routeWalker(world,n,x,z);n.idle=0}return 0;
 }
 export function vehicleWalkable(world,x,z){return !world.indoor&&[-.85,.85].every(dx=>[-1.4,1.4].every(dz=>canWalk(world.buildingRects,x+dx,z+dz)))}
