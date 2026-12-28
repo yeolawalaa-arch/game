@@ -96,11 +96,51 @@ function batchStatic(root,exclude=new Set(),protectedMaterials=new Set()){
  visit(root);for(let a of bins.values()){if(a.length<4)continue;const exemplar=a[0],inst=new THREE.InstancedMesh(exemplar.geometry,exemplar.material,a.length);inst.castShadow=exemplar.castShadow;inst.receiveShadow=exemplar.receiveShadow;for(let i=0;i<a.length;i++){inst.setMatrixAt(i,new THREE.Matrix4().multiplyMatrices(inv,a[i].matrixWorld));a[i].removeFromParent()}inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();root.add(inst)}
 }
 // Skyline: rings of tall glass and concrete towers around the neighbourhood (outside the walkable streets, not over the sea).
-function skyline(scene){const mk=(seed,base,glass)=>{const c=document.createElement('canvas');c.width=128;c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,128,512);for(let r=0;r<64;r++)for(let k=0;k<8;k++){const lit=Math.random()<.32;x.fillStyle=lit?'rgba(255,226,160,'+(0.55+Math.random()*.4)+')':glass;x.fillRect(4+k*15.5,4+r*8,11,5)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
- const looks=[['#6f7f8c','rgba(40,60,80,.9)'],['#b9b2a6','rgba(50,62,70,.85)'],['#3d4a57','rgba(90,130,160,.8)'],['#d8d2c4','rgba(70,80,90,.8)']].map(([b,g])=>{const t=mk(0,b,g);return new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.18,roughness:.35,metalness:.35})});
- const roof=new THREE.MeshStandardMaterial({color:0x5a5f63,roughness:.8});let n=0;const add=(x,z)=>{const h=30+((n*53)%110),w=10+((n*17)%9),d=10+((n*29)%9),m=looks[n%looks.length].clone();m.map=m.map.clone();m.map.repeat.set(Math.max(1,w/10),Math.max(1,h/40));m.map.needsUpdate=true;m.emissiveMap=m.map;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[m,m,roof,roof,m,m]);b.position.set(x,h/2,z);b.userData.noCollider=true;scene.add(b);if(n%3===0){const top=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,6,6),roof);top.position.set(x,h+3,z);scene.add(top)}n++};
+function skyline(scene){
+ // Correctly scaled 3m floor bands and 1.8–2m window modules replace the old
+ // dense postage-stamp windows. One deterministic atlas per building family;
+ // the separate dark emissive atlas lights only occupied windows after dusk.
+ function mk(seed,base,glass,frame,band){
+  const c=document.createElement('canvas'),e=document.createElement('canvas');c.width=e.width=192;c.height=e.height=432;
+  const x=c.getContext('2d'),l=e.getContext('2d');let n=seed+917;
+  const rand=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+  x.fillStyle=base;x.fillRect(0,0,c.width,c.height);l.fillStyle='#000';l.fillRect(0,0,e.width,e.height);
+  for(let row=0;row<12;row++){
+   const y=row*36;
+   x.fillStyle=band;x.fillRect(0,y+30,192,4);x.fillStyle='rgba(15,23,28,.28)';x.fillRect(0,y+34,192,2);
+   for(let col=0;col<6;col++){
+    const px=col*32+4,py=y+5,ww=24,hh=24;
+    x.fillStyle=frame;x.fillRect(px-2,py-2,ww+4,hh+4);
+    const g=x.createLinearGradient(px,py,px+ww,py+hh);g.addColorStop(0,glass[0]);g.addColorStop(.42,glass[1]);g.addColorStop(1,glass[2]);x.fillStyle=g;x.fillRect(px,py,ww,hh);
+    x.fillStyle='rgba(210,225,227,'+(.035+rand()*.14)+')';x.fillRect(px,py,ww,1+rand()*4);
+    x.fillStyle=frame;x.fillRect(px+11,py,2,hh);
+    if(rand()>.73){const tone=['#D9B27B','#FFE3BC','#E2C7A1','#C8DDEA'][Math.floor(rand()*4)];l.fillStyle=tone;l.fillRect(px+1,py+2,ww-2,hh-4);l.fillStyle='#101318';l.fillRect(px+11,py,2,hh);if(rand()>.55){l.fillStyle='rgba(8,10,12,.65)';l.fillRect(px,py+hh*.56,ww,hh*.44)}}
+   }
+  }
+  const map=new THREE.CanvasTexture(c),light=new THREE.CanvasTexture(e);
+  for(const t of [map,light]){t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=2;}
+  return {map,light};
+ }
+ const styles=[
+  ['#86949c',['#89A2B5','#506C82','#283D50'],'#43515d','#677680'],
+  ['#c0b8a8',['#738B96','#53666C','#303F46'],'#73746d','#9d968b'],
+  ['#50616e',['#95BAC6','#567F97','#294B65'],'#30414c','#435461'],
+  ['#d0c8b7',['#90a5a8','#596f77','#354850'],'#87857d','#b0a998']
+ ];
+ const looks=styles.map(([base,glass,frame,band],i)=>{const {map,light}=mk(i*771,base,glass,frame,band);return new THREE.MeshStandardMaterial({map,emissiveMap:light,emissive:0xffffff,emissiveIntensity:.035,roughness:.56,metalness:.20})});
+ const roof=new THREE.MeshStandardMaterial({color:0x62666a,roughness:.87});let n=0;
+ const mats=scene.userData.skylineMaterials=[];
+ const add=(x,z)=>{const h=30+((n*53)%110),w=10+((n*17)%9),d=10+((n*29)%9),m=looks[n%looks.length].clone();
+  m.map=m.map.clone();m.emissiveMap=m.emissiveMap.clone();const v=Math.max(.7,h/36),u=Math.max(.75,w/12);
+  for(const t of [m.map,m.emissiveMap]){t.repeat.set(u,v);t.needsUpdate=true;}
+  mats.push(m);const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[m,m,roof,roof,m,m]);b.position.set(x,h/2,z);b.userData.noCollider=true;scene.add(b);
+  if(n%3===0){const top=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,6,6),roof);top.position.set(x,h+3,z);top.userData.noCollider=true;scene.add(top)}
+  n++;
+ };
  for(let x=-70;x<=210;x+=19)for(const z of [-101,-123,-147,100,122,146])add(x+((x*7)%5),z+((x*3)%7));
- for(let z=-78;z<=78;z+=18)for(const x of [211,233,255])add(x+((z*5)%6),z);}
+ for(let z=-78;z<=78;z+=18)for(const x of [211,233,255])add(x+((z*5)%6),z);
+}
+
 // Variety: every building gets its own paint and roof details; planters, gardens and flower beds along the
 // pavements; patched asphalt, manholes and speed breakers so no two stretches of road look the same.
 function varietyPass(world){const city=world.city;const paints=[0xf1e6cf,0xe8d9a8,0xcfe0e3,0xe9c2b0,0xcfe3cf,0xd9d4cc,0xf2d6c8,0xc9cfe0,0xe6e0c4,0xbfcab8];let k=0;
@@ -158,7 +198,7 @@ export function stepDetail(world,dt,seconds,time,player){stepRail(world.rail,dt)
    const glide=Math.sin(seconds*(b.species==='crow'?.6:1.1)+s)>(b.species==='crow'?-.1:.35);flap=glide?Math.sin(seconds*2+s)*.12:Math.sin(seconds*(b.species==='crow'?8:13)+s)}
   const dx=x-p.x,dz=z-p.z;if(Math.hypot(dx,dz)>.004)b.g.rotation.y=Math.atan2(dx,dz);p.set(x,y,z);
   for(let k=0;k<2;k++)if(b.wings[k])b.wings[k].rotation.z=(k?1:-1)*flap*.75}
- let mode=world.weather.mode,raining=mode==='rain'||(mode==='auto'&&Math.floor(seconds/75)%4===2);world.weather.wet+=(Number(raining)-world.weather.wet)*Math.min(1,dt*.65);for(let road of world.roadSurfaces){road.roughness=.77-world.weather.wet*.45;road.metalness=world.weather.wet*.17}let rain=world.rain;rain.visible=world.weather.wet>.1&&!world.indoor;rain.material.opacity=world.weather.wet*.38;if(rain.visible){rain.position.set(player.x,.18,player.z);let p=rain.geometry.attributes.position;for(let i=0;i<p.count;i+=2){let y=p.getY(i)-dt*11;if(y<0)y+=15;p.setY(i,y);p.setY(i+1,y+.48)}p.needsUpdate=true}
+ let mode=world.weather.mode,raining=mode==='rain'||(mode==='auto'&&Math.floor(seconds/75)%4===2);world.weather.wet+=(Number(raining)-world.weather.wet)*Math.min(1,dt*.65);for(let road of world.roadSurfaces){road.roughness=.81-world.weather.wet*.40;road.metalness=world.weather.wet*.09}let rain=world.rain;rain.visible=world.weather.wet>.1&&!world.indoor;rain.material.opacity=world.weather.wet*.38;if(rain.visible){rain.position.set(player.x,.18,player.z);let p=rain.geometry.attributes.position;for(let i=0;i<p.count;i+=2){let y=p.getY(i)-dt*11;if(y<0)y+=15;p.setY(i,y);p.setY(i+1,y+.48)}p.needsUpdate=true}
 }
 // Monsoon gear: when it rains, people on the street open umbrellas or wear raincoats (and the player opens one too).
 const GEAR_COLS=[0x1f2733,0x6b1f2a,0x24476b,0x2d5a3c,0x5a3e6b,0xb8862b];const COAT_COLS=[0xd9b23a,0x2c4f7c,0x9b2f2f,0x3f6b4a];

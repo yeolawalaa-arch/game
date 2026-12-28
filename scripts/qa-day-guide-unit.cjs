@@ -1,0 +1,13 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const src=fs.readFileSync('src/game.js','utf8'),piece=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
+let mode='day',notes=[],toasts=[],saves=0;
+const path={mid:{home:'midHome',money:85000,area:'Andheri'}};
+const places=[{id:'midHome',x:31,z:-11.2,label:'Shanti Apartments'},{id:'midWork',x:64,z:-11.2,label:'Lotus Ledger'},{id:'coffee2',x:14.5,z:11.4,label:'Local Grounds Café',from:6,to:22},{id:'chai',x:-22,z:11.2,label:'Anita Tai'},{id:'andheriStation',x:10.8,z:-36,label:'Andheri'},{id:'park',x:20,z:-33,label:'Park'}];
+const ctx={document:{querySelector:()=>({value:mode})},Math,PATHS:path,spots:places,selected:'mid',mumbaiNow:()=>({minutes:1100,date:'2026-12-28'}),startRun(){},note(t){notes.push(t)},toast(t){toasts.push(t)},persist(){saves++},updateHUD(){},world:{player:{g:{position:{x:31,z:-11.2}}}},dailyState(s){return s.dailyLife||(s.dailyLife={paid:{},progress:{}})},spotAny(id){return places.find(x=>x.id===id)},jobSpot:()=>places[1],storeOpen:(s,t)=>t/60>=s.from&&t/60<s.to,inc(k,n){ctx.state[k]=Math.min(100,ctx.state[k]+n)},advance(min){ctx.state.time+=min;while(ctx.state.time>=1440){ctx.state.time-=1440;ctx.state.day++}},yaw:0,state:null};
+vm.createContext(ctx);vm.runInContext(piece('function newLife(name)','function loadSaved()')+piece('function isGuided()','function dailyRhythm'),ctx);
+ctx.newLife('Mid');assert.equal(ctx.state.time,420);assert.equal(ctx.state.clockMode,'sim');assert.equal(ctx.guidedGoal().id,'coffee2');assert.equal(ctx.state.dayGuide.day,1);
+ctx.state.dailyLife.paid.meal=true;assert.equal(ctx.guidedGoal().id,'andheriStation');ctx.guideEvening();assert.equal(ctx.state.dayGuide.evening,false);
+ctx.state.dailyLife.paid.commute=true;assert.equal(ctx.guidedGoal().id,'midWork');ctx.state.jobDay=1;assert.equal(ctx.guidedGoal().id,'park');ctx.guideEvening();assert.equal(ctx.guidedGoal().id,'midHome');
+ctx.state.time=1200;ctx.sleepAtHome();assert.equal(ctx.state.day,2);assert.equal(ctx.state.time,480);assert.equal(ctx.state.dayGuide.lastSummary.completed,5);assert.equal(ctx.state.dayGuide.enabled,false);assert.equal(ctx.guidedGoal(),null);
+mode='live';ctx.newLife('Live');assert.equal(ctx.state.time,1100);assert.equal(ctx.state.clockMode,'live');assert.equal(ctx.state.dayGuide,null);assert.equal(ctx.guidedGoal(),null);
+ctx.state={path:'mid',clockMode:'sim',day:8,time:600,dailyLife:{paid:{}}};assert.equal(ctx.guidedGoal(),null);console.log('PASS 07:00 fresh guided start, all five stages, early relaxation ignored, sleep summary, live start, legacy save compatibility');
