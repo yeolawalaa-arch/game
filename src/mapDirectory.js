@@ -1,3 +1,4 @@
+import {buildPropertyDirectory,PROPERTY_SEARCH_FIELDS,matchingProperties,gameCoordinateText} from './propertyDirectory.js';
 /* A compact city atlas of the actual playable coordinate system, not a real-world Mumbai street map. */
 const roads=[[-102,-7.4,300,14.8],[-7.4,-82,14.8,164],[-102,-82,12,164],[90,-82,12,164],[-102,-82,204,12],[-102,70,204,12],[180,-69,12,138],[105,-6,10,58],[105,-52,90,12],[105,40,90,12]];
 const districtRegions=[
@@ -7,7 +8,7 @@ const districtRegions=[
 const labels=[['BANDRA WEST','Bandra West',-48,-58],['ANDHERI','Andheri',49,-58],['DADAR','Dadar',-52,58],['BKC','BKC',50,58],['HARBOUR','Harbour Extension',146,-57],['HARBOUR SOUTH','Harbour Extension',150,36],['MARINE DRIVE','Marine Drive',-93,23],['COLABA','Colaba Waterfront',-81,39]];
 export const CATEGORIES=[
  ['all','All places'],['day','Your day'],['transport','Transport'],['food','Food & cafés'],
- ['shops','Shops & games'],['buildings','Buildings & services'],['parks','Parks & leisure']
+ ['shops','Shops & games'],['properties','Commercial spaces'],['buildings','Buildings & services'],['parks','Parks & leisure']
 ];
 const icons={day:'◆',transport:'▣',food:'●',shops:'■',buildings:'▥',parks:'✳'};
 const palettes={day:'#ffc788',transport:'#bb9df9',food:'#ffc58b',shops:'#77d9d0',buildings:'#9fe2b8',parks:'#9fd27e'};
@@ -20,11 +21,13 @@ export function atlasCategory(s,ctx={}){
  return 'parks';
 }
 export function atlasEntries(spots,ctx={}){
- const seen=new Set();return spots.filter(s=>s&&s.id&&s.label&&Number.isFinite(s.x)&&Number.isFinite(s.z)&&!s.indoor&&s.kind!=='exit'&&s.kind!=='exitHome'&&!s.homeOf&&!s.lobbyOf&&!seen.has(s.id)&&seen.add(s.id)).map(s=>({spot:s,category:atlasCategory(s,ctx),district:s.district||ctx.districtAt?.(s.x,s.z)||'Mumbai streets',day:s.id===ctx.home||s.id===ctx.work||s.id===ctx.route,dist:Math.round(Math.hypot((ctx.player?.x??0)-s.x,(ctx.player?.z??0)-s.z))}));
+ const registry=buildPropertyDirectory(spots,ctx.world||{},ctx),byId=new Map(spots.filter(Boolean).map(s=>[s.id,s]));
+ return registry.map(property=>{const s=byId.get(property.routeId);return {spot:s,property,category:atlasCategory(s,ctx),district:property.district,day:s.id===ctx.home||s.id===ctx.work||s.id===ctx.route,dist:Math.round(Math.hypot((ctx.player?.x??0)-s.x,(ctx.player?.z??0)-s.z))}});
 }
-export function filterAtlas(entries,category='all',query='',district=''){
+export function filterAtlas(entries,category='all',query='',district='',field='all'){
  const words=lower(query).split(' ').filter(Boolean);let d=lower(district);
- return entries.filter(e=>(category==='all'||e.category===category||category==='day'&&e.day)&&(!d||lower(e.district).startsWith(d))&&words.every(w=>lower(e.spot.label+' '+(e.spot.sub||'')+' '+e.district+' '+e.spot.kind+' '+(e.spot.service||'')+' '+CATEGORIES.find(c=>c[0]===e.category)?.[1]).includes(w))).sort((a,b)=>Number(b.day)-Number(a.day)||a.dist-b.dist||a.spot.label.localeCompare(b.spot.label));
+ const queryMatches=e=>matchingProperties(e.property,query,field).length>0||(field==='all'&&words.every(w=>lower(e.spot.label+' '+(e.spot.sub||'')+' '+e.district+' '+e.spot.kind+' '+(e.spot.service||'')+' '+CATEGORIES.find(c=>c[0]===e.category)?.[1]).includes(w)));
+ return entries.filter(e=>(category==='all'||e.category===category||category==='day'&&e.day||category==='properties'&&e.property.commercial)&&(!d||lower(e.district).startsWith(d))&&queryMatches(e)).sort((a,b)=>Number(b.day)-Number(a.day)||a.dist-b.dist||a.spot.label.localeCompare(b.spot.label));
 }
 const m=(c,txt,x,z,size=16,col='#a3b9ae',align='center')=>{c.fillStyle=col;c.textAlign=align;c.font='800 '+size+'px system-ui';c.fillText(txt,x,z)};
 const line=(c,x,y,xx,yy)=>{c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.stroke()};
@@ -55,24 +58,34 @@ export function drawAtlas(canvas,world,ctx,entries,filtered=entries,district='')
  m(c,'N ↑',w-28,25,15,'#e4bf8d');m(c,'GAME WORLD  ·  50 m',w-32,h-9,12,'#c4d7cd','right');c.strokeStyle='#c4d7cd';c.lineWidth=2;line(c,w-42-50*s,h-15,w-42,h-15);
  return hits
 }
-export const atlasMarkup=()=>'<div class="city-atlas"><div class="atlas-map-side"><div class="atlas-tag">PLAYABLE CITY • MUMBAI-INSPIRED</div><canvas class="map-large atlas-canvas" id="largeMap" width="800" height="490" aria-label="Interactive fictional Mumbai map; use destination directory for keyboard navigation"></canvas><div class="atlas-legend"><span><i style="background:#fffdf2"></i>You</span><span><i style="background:#ffc788"></i>Home</span><span><i style="background:#96e8ba"></i>Work</span><span><i style="background:#bb9df9"></i>Transit</span><span><i style="background:#73b9ff"></i>Waypoint</span></div><div class="atlas-help">Tap a pin for directions or a district label to filter. Dotted blue line = bearing, not a street route.</div><div id="atlasRoute" class="atlas-route" aria-live="polite"></div></div><section class="atlas-dir-side" aria-label="Destination directory"><div class="atlas-filter"><label for="atlasSearch">Find a place</label><input type="search" autocomplete="off" id="atlasSearch" placeholder="Try bus, station, hospital, NAAW…" /><label for="atlasDistrict">District</label><select id="atlasDistrict"><option value="">All districts</option></select><div class="atlas-chips" id="atlasChips"></div></div><div id="atlasCount" class="atlas-help" aria-live="polite"></div><div class="shop-directory atlas-list" id="shopDirectory"></div></section></div>';
+export const atlasMarkup=()=>'<div class="city-atlas"><div class="atlas-map-side"><div class="atlas-tag">PLAYABLE CITY • MUMBAI-INSPIRED</div><canvas class="map-large atlas-canvas" id="largeMap" width="800" height="490" aria-label="Interactive fictional Mumbai map; use destination directory for keyboard navigation"></canvas><div class="atlas-legend"><span><i style="background:#fffdf2"></i>You</span><span><i style="background:#ffc788"></i>Home</span><span><i style="background:#96e8ba"></i>Work</span><span><i style="background:#bb9df9"></i>Transit</span><span><i style="background:#73b9ff"></i>Waypoint</span></div><div class="atlas-help">Tap a pin for an in-game waypoint or a district label to filter. Dotted blue line = bearing, not a street route. Game GPS uses local X/Z coordinates, not real latitude/longitude.</div><div id="atlasRoute" class="atlas-route" aria-live="polite"></div></div><section class="atlas-dir-side" aria-label="Destination directory"><div class="atlas-filter"><label for="atlasSearch">Find a place or game address</label><input type="search" autocomplete="off" id="atlasSearch" placeholder="Name, MBL ID, locality, game street…" /><label for="atlasSearchField">Search field</label><select id="atlasSearchField" aria-describedby="atlasAddressHelp"></select><p id="atlasAddressHelp" class="atlas-help">All addresses and MBL property IDs are fictional. Real PIN codes and latitude/longitude are not verified.</p><label for="atlasDistrict">District</label><select id="atlasDistrict"><option value="">All districts</option></select><div class="atlas-chips" id="atlasChips"></div></div><div id="atlasCount" class="atlas-help" aria-live="polite"></div><div class="shop-directory atlas-list" id="shopDirectory"></div></section></div>';
 function el(tag,txt,cls){const n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;return n}
 export function mountAtlas(root,{world,spots,ctx,storeOpen,onNavigate,locked}){
- const find=id=>root.querySelector('#'+id),canvas=find('largeMap'),search=find('atlasSearch'),selector=find('atlasDistrict'),chips=find('atlasChips'),list=find('shopDirectory'),count=find('atlasCount'),routeEl=find('atlasRoute');
- const entries=atlasEntries(spots,ctx);let cats='all',district='',hits=[];
+ const find=id=>root.querySelector('#'+id),canvas=find('largeMap'),search=find('atlasSearch'),fieldSelect=find('atlasSearchField'),selector=find('atlasDistrict'),chips=find('atlasChips'),list=find('shopDirectory'),count=find('atlasCount'),routeEl=find('atlasRoute');
+ for(const [id,label] of PROPERTY_SEARCH_FIELDS){const o=el('option',label);o.value=id;fieldSelect.append(o)}
+ const entries=atlasEntries(spots,{...ctx,world});let cats='all',district='',hits=[];
  const unique=new Set();for(const e of entries)unique.add(e.district.split(' · ')[0]);for(const d of [...unique].sort()){const o=el('option',d);o.value=d;selector.append(o)}
  const dest=entries.find(e=>e.spot.id===ctx.route);routeEl.textContent=locked?'Current mission navigation is locked until finished or cancelled.':dest?'Current destination · '+dest.spot.label+' · ~'+dest.dist+' m':'Choose a destination to set an in-game waypoint.';
  for(const [cat,name] of CATEGORIES){const b=el('button',name,'atlas-chip');b.type='button';b.dataset.cat=cat;b.onclick=()=>{cats=cat;refresh()};chips.append(b)}
  function refresh(){
   for(const b of chips.children){b.classList.toggle('active',b.dataset.cat===cats);b.setAttribute('aria-pressed',b.dataset.cat===cats?'true':'false')}
-  const filtered=filterAtlas(entries,cats,search.value,district);hits=drawAtlas(canvas,world,ctx,entries,filtered,district);count.textContent=filtered.length+' playable destination'+(filtered.length===1?'':'s');list.replaceChildren();
+  const field=fieldSelect.value||'all';const filtered=filterAtlas(entries,cats,search.value,district,field);hits=drawAtlas(canvas,world,ctx,entries,filtered,district);
+  count.textContent=filtered.length+' playable destination'+(filtered.length===1?'':'s')+' · '+filtered.reduce((n,e)=>n+(e.property.units?.length||0),0)+' linked indoor points';list.replaceChildren();
   for(const e of filtered){
-   const s=e.spot,b=el('button','','atlas-entry'),sym=el('span',icons[e.category]||'●','atlas-pin'),text=el('span','','atlas-entry-text'),name=el('strong',s.label),hours=s.from!==undefined&&s.to!==undefined?(storeOpen(s,ctx.time)?'Open':'Closed'):'',meta=el('small',e.district+' · '+e.dist+' m'+(hours?' · '+hours:''));
-   sym.style.color=pinColor(e,ctx);b.type='button';b.dataset.spot=s.id;b.classList.toggle('recommended',s.id===ctx.route);b.disabled=!!locked;text.append(name,meta);b.append(sym,text,el('span','›','atlas-chevron'));b.onclick=()=>onNavigate(s);list.append(b)
+   const s=e.spot,p=e.property,b=el('button','','atlas-entry'),record=el('article','','atlas-record'),sym=el('span',icons[e.category]||'●','atlas-pin'),text=el('span','','atlas-entry-text'),name=el('strong',s.label),hours=s.from!==undefined&&s.to!==undefined?(storeOpen(s,ctx.time)?'Open':'Closed'):'',meta=el('small',e.district+' · '+e.dist+' game m'+(hours?' · '+hours:'')),code=el('small',p.propertyId+' · '+gameCoordinateText(p),'atlas-id');
+   sym.style.color=pinColor(e,ctx);b.type='button';b.dataset.spot=s.id;b.classList.toggle('recommended',s.id===ctx.route);b.disabled=!!locked;text.append(name,meta,code);b.append(sym,text,el('span','›','atlas-chevron'));b.onclick=()=>onNavigate(s);record.append(b);
+   const details=el('details','','atlas-address'),summary=el('summary','Game address & property details');details.append(summary);
+   const dl=el('dl','','atlas-property-fields');const row=(k,v)=>{dl.append(el('dt',k),el('dd',String(v??'Not known')))};
+   row('Property ID',p.propertyId);row('Type',p.type);row('Building',p.building);row('Unit',p.unit);row('Floor',p.floor);row('Game street',p.street);row('Locality',p.locality);row('District',p.district);row('City',p.city);row('State',p.state);row('Game coordinates',gameCoordinateText(p));row('Real PIN code','Not verified');row('Real latitude / longitude','Not verified');if(p.commercial)row('Commercial status',p.commercialStatus);details.append(dl);
+   if(p.units?.length){const hits=matchingProperties(p,search.value,field).filter(u=>u!==p),units=el('section','','atlas-indoor-addresses');units.append(el('h5','Linked interior destinations'));
+    const show=hits.length?hits:p.units;for(const u of show){const item=el('div','','atlas-unit'),title=el('strong',u.name),sub=el('small',u.propertyId+' · '+u.floor),coords=el('small',gameCoordinateText(u)+' (interior)');item.append(title,sub,coords,el('small','Waypoint: '+p.name+' entrance'));units.append(item)}
+    details.append(units);if(search.value.trim()&&hits.length)details.open=true;
+   }
+   record.append(details);list.append(record)
   }
-  if(!filtered.length)list.append(el('div','No matching playable places. Try another search or district.','atlas-empty'))
+  if(!filtered.length)list.append(el('div',field==='pinCode'?'Real PIN codes are not verified. Use a game property ID or locality instead.':'No matching playable addresses. Try another search field or district.','atlas-empty'))
  }
- search.addEventListener('input',refresh);selector.onchange=()=>{district=selector.value;refresh()};
+ search.addEventListener('input',refresh);fieldSelect.onchange=()=>{search.placeholder=fieldSelect.value==='coordinates'?'Enter X, Z e.g. -25, -10.4':'Name, MBL ID, locality, game street…';refresh()};selector.onchange=()=>{district=selector.value;refresh()};
  canvas.onclick=e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height,ps=hits.filter(h=>h.type==='spot').map(h=>({h,d:Math.hypot(x-h.x,y-h.y)})).filter(q=>q.d<q.h.r).sort((a,b)=>a.d-b.d);
   if(ps.length&&!locked){const found=entries.find(q=>q.spot.id===ps[0].h.id);if(found)onNavigate(found.spot);return}
   const hit=hits.find(h=>h.type==='district'&&Math.abs(x-h.x)<h.w/2&&Math.abs(y-h.y)<h.h/2);if(hit){district=district===hit.district?'':hit.district;selector.value=district;refresh()}

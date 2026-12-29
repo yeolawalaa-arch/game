@@ -77,3 +77,10 @@ An expanded playable eastern neighbourhood has mixed-income housing, a fictional
 - NAAW design studio: game-only custom uppers, soles and stitching, interactive 3D preview and purchase/equip, wardrobe presets and persistent owned sneakers. No real checkout or physical product order.
 - Citizen conversation language preference (Hinglish, Hindi, Marathi, English), localized everyday small talk and bounded local topic memory. Existing job/shop/task dialogue remains authoritative; Marathi speech depends on installed voices. No external model, recorded voice actors or storage of raw messages.
 - This is a staged original browser simulation. Full geographic replication, motion capture, UE5/Nanite/Lumen, real online multiplayer, all major accessible buildings and native mobile performance remain separate work; this release does not claim these capabilities.
+
+### V13 — City systems
+- Securely separated fictional wallet/savings transfers, transfer history and current-day income/expense dashboard. No real bank account or payments; existing jobs and business progression preserved.
+- Fictional property directory with unique property IDs, structured game addresses and game-coordinate search. Linked interior entries navigate to actual accessible street entrances. Unverified real-world PIN and geographic coordinates stay absent.
+- Original driver instruments, energy use, game-only petrol/EV charging, service and condition, headlights/indicators/hazards and braking/reverse lights. No real vehicle models/brand marks, no real service payments.
+- Adaptive Low/Medium/High/Ultra and Auto web profiles with device caps and conservative 30/60 target pacing, touch sensitivity/size/opacity settings and standard Gamepad API compatibility. Physical device FPS, thermal and battery benchmarks remain unverified.
+- Separate commercial platform local prototype is not bundled into this public static game. External business data, admin accounts, contracts, payments and analytics require their own secured backend, deployment and verified businesses. Fictional property directory is not a real commercial property registry.

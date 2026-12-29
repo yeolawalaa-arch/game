@@ -52,3 +52,39 @@
 .chat-language-label{display:grid;gap:3px;align-self:center;min-width:0}.chat-language-label select{min-height:34px;max-width:104px;color:var(--text,#fff);background:#192c3a;border:1px solid #60737f;border-radius:8px;padding:5px;font-size:12px}
 .dialogue-header>div:last-child{flex-wrap:wrap;justify-content:flex-end;align-items:center}
 @media(max-width:480px){.chat-language-label .tiny{display:none}.chat-language-label select{max-width:92px;min-height:36px}.dialogue-header>div:last-child{gap:4px}.dialogue-header button{padding:8px}}
+
+/* V13 economy: touch-friendly local fictional wallet and savings account */
+.economy-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.economy-cards>div{padding:13px 11px;border:1px solid #5f7b6d88;border-radius:12px;background:linear-gradient(130deg,#263f32,#182d25);min-width:0}.economy-cards span{display:block;font-size:12px;color:#c7d3c4}.economy-cards b{display:block;font-size:clamp(17px,4vw,24px);margin-top:4px;overflow-wrap:anywhere;color:#f3e5c1}.economy-section{padding:9px 12px;margin:9px 0;background:#15282088;border-radius:10px;border:1px solid #4e68584a}.economy-section h3{margin:3px 0 7px;font-size:14px;color:#e9ca8e}.economy-section p{margin:5px 0;font-size:13px}.bank-form{padding:14px;background:#172e2666;border:1px solid #607b6f80;border-radius:13px}.bank-form label{display:block;font-size:14px;margin-bottom:7px;color:#dce9d6}.bank-form input{display:block;width:100%;box-sizing:border-box;background:#0f211c;color:#f4e6c9;border:1px solid #6d9582;border-radius:10px;padding:13px;font:600 19px system-ui}.bank-actions,.bank-presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.bank-actions button{flex:1 1 100px;min-height:44px}.bank-presets button{min-height:40px;flex:1 1 55px;padding:7px;border:1px solid #739487;background:#29493b;color:#f0e5c8;border-radius:8px}.bank-form #bankStatus{min-height:26px;margin:10px 0 0;font-size:13px}.bank-form .pos{color:#a6eab8}.bank-form .neg{color:#ffb1a1}@media(min-width:700px){.economy-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* V13 fictional property and address directory */
+.atlas-record{display:flex;flex-direction:column;min-width:0;gap:2px;border:1px solid #426b59;border-radius:9px;background:#182e28;padding:2px}
+.atlas-record>.atlas-entry{width:100%;border:0;min-width:0}
+.atlas-record:focus-within{outline:2px solid #86c8a9;outline-offset:1px}
+.atlas-entry-text .atlas-id{font-size:10px;color:#d1d6a7;overflow-wrap:anywhere}
+.atlas-address{margin:1px 4px 4px;padding:4px 5px;color:#c5e3d4;font-size:11px;line-height:1.45}
+.atlas-address summary{cursor:pointer;min-height:26px;padding:5px 2px;color:#a5d4ba;font-weight:700;touch-action:manipulation}
+.atlas-address summary:focus-visible{outline:2px solid #8ed4b3;border-radius:4px}
+.atlas-property-fields{display:grid;grid-template-columns:minmax(72px, .8fr) minmax(0,1.3fr);gap:4px 7px;margin:6px 0;border-top:1px solid #426557;padding-top:6px}
+.atlas-property-fields dt{color:#8cb6a3;font-weight:700;overflow-wrap:anywhere}
+.atlas-property-fields dd{margin:0;color:#e3eee6;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.atlas-indoor-addresses{border-top:1px solid #426557;padding:7px 0 0}
+.atlas-indoor-addresses h5{font-size:11px;margin:0 0 5px;color:#d0e8d9}
+.atlas-unit{display:grid;gap:2px;padding:6px 7px;border:1px solid #456d5a;border-radius:5px;margin:3px 0;background:#21382e;overflow-wrap:anywhere}
+.atlas-unit small{color:#afd0bc}
+@media(max-width:700px){.atlas-address summary{min-height:36px;padding:8px 4px}.atlas-property-fields{grid-template-columns:minmax(84px,.85fr) minmax(0,1.4fr)}}
+
+
+/* V13 device-local input preferences. The interactive control bounds change
+   rather than scaling the entire HUD, so labels and map do not jump. */
+#touch{opacity:var(--touch-opacity,1)}
+#touch .joystick{width:calc(110px * var(--joy-scale,1));height:calc(110px * var(--joy-scale,1))}
+#touch .joystick span{width:calc(46px * var(--joy-scale,1));height:calc(46px * var(--joy-scale,1))}
+@media(max-width:640px){#touch .joystick{width:calc(88px * var(--joy-scale,1));height:calc(88px * var(--joy-scale,1))}#touch .joystick span{width:calc(38px * var(--joy-scale,1));height:calc(38px * var(--joy-scale,1))}}
+.control-settings{display:grid;gap:12px;margin:14px 0}
+.control-settings>label{display:grid;gap:6px;color:#e4eee5;font-size:14px}
+.control-settings>label span{display:flex;justify-content:space-between;gap:8px}
+.control-settings output{color:var(--gold);font-variant-numeric:tabular-nums}
+.control-settings input[type=range]{width:100%;min-height:40px;accent-color:var(--gold);touch-action:pan-x}
+.control-settings .control-toggle{display:flex;align-items:center;gap:9px;min-height:40px}
+.control-settings .control-toggle input{width:20px;height:20px;accent-color:var(--gold)}
+@media(prefers-reduced-motion:reduce){button,#notify{transition:none}}
