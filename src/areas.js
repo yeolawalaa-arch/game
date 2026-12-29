@@ -6,6 +6,7 @@ import {isFemaleName} from './living.js';
 
 // The four blocks round the crossing, the sea road, and the main roads between them.
 export function districtAt(x, z) {
+ if(x>=-89.5&&x<=-75&&z>=34&&z<=70)return 'Colaba Waterfront';
   if (x>105) return z<0?'Harbour Extension · business & hospital':'Harbour Extension · community district';
   if (x < -83) return 'Marine Drive';
   if (Math.abs(z) < 8 && Math.abs(x) < 90) return 'S.V. Road';

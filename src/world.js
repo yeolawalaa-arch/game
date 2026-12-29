@@ -1,3 +1,4 @@
+import {WATERFRONT_SPOTS,addWaterfront} from './waterfront.js';
 import {speechPose} from './conversation.js';
 import * as THREE from 'three';
 import {asphaltTexture,makeSea} from './visuals.js';
@@ -28,6 +29,7 @@ function signTexture(text,sub,bg='#e9b962',fg='#22251e'){return canvasTexture(64
 function sign(parent,text,sub,x,y,z,w,h,rotation=0,bg,fg){if(w>=2.5&&h>=.3&&hasModel('SignBoard')){let f=model('SignBoard',parent,x-Math.sin(rotation)*.095,y,z-Math.cos(rotation)*.095,1,rotation);f.scale.set(w/6.2,h/.82,.65);f.userData.noCollider=true}let m=new THREE.MeshBasicMaterial({map:signTexture(text,sub,bg,fg)});let s=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);s.position.set(x,y,z);s.rotation.y=rotation;parent.add(s);return s}
 function billboardText(parent,text,x,y,z,scale=1){const t=signTexture(text,'MUMBAI','#243e30','#f6d295');let s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:true}));s.position.set(x,y,z);s.scale.set(4*scale,1.2*scale,1);parent.add(s);return s}
 export const spots=[
+ ...WATERFRONT_SPOTS,
  {id:'luxHome',x:-47,z:-11.2,label:'Sea View Residence',sub:'Bandra West · home',kind:'home',path:'lux',district:'Bandra West'},
  {id:'midHome',x:31,z:-11.2,label:'Shanti Apartments',sub:'Andheri · home',kind:'home',path:'mid',district:'Andheri'},
  {id:'poorHome',x:-45,z:11.2,label:'Ganesh Chawl',sub:'Dharavi · home',kind:'home',path:'poor',district:'Dharavi'},
@@ -118,7 +120,7 @@ function human(parent,opts={}){
  }
  if(opts.bag){mesh(hip,rounded,mat(0x35392b),0,.32,-.16,.26,.38,.17);for(let s of [-1,1])mesh(hip,rounded,rail,s*.12,.32,.12,.035,.42,.024,false)}
  let h=opts.height||rand(.94,1.09);g.scale.setScalar(h);
- return {g,hip,head,legs,arms,shoeMat:shoe,eyes,mouth,phase:rand(0,6),walk:0,opts};
+ return {g,hip,head,legs,arms,shirtMat:shirt,pantsMat:pants,shoeMat:shoe,eyes,mouth,phase:rand(0,6),walk:0,opts};
 }
 export function walkHuman(person,speed,dt,talking=false){
  // Natural gait: stride grows with speed, knee flexes in swing and stays almost straight at heel strike,
@@ -260,12 +262,13 @@ export function createWorld(scene){
  for(let x=112;x<183;x+=14){lamppost(city,x,-7.7);lamppost(city,x,7.7)}
  for(const [x,z,rot] of [[132,10.4,Math.PI],[166,10.2,Math.PI]])bench(city,x,z,rot);
  const outer=mat(0x979b98);box(city,outer,196.4,.45,0,.7,.9,166,false);for(const z of [-83.3,83.3])box(city,outer,150,.45,z,97,.9,.6,false);
+ const waterfront=addWaterfront(city,scene);
  // Interactive marker signs.
  for(let spot of spots){let ring=new THREE.Mesh(new THREE.RingGeometry(.51,.68,32),new THREE.MeshBasicMaterial({color:spot.kind==='home'?0xffbd74:spot.kind==='work'?0x8ee7a6:0xf1e9ab,side:THREE.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.set(spot.x,.275,spot.z);city.add(ring)}
  const traffic=[];for(let i=0;i<7;i++){const c=car(city,i%3===2?1:0,i%3===2?pick([0x9cafa9,0x8d4941,0x36616d]):0x272e29);traffic.push({g:c,axis:i===6?'z':'x',dir:i%2===0?1:-1,u:-75+i*23,speed:3.4+i*.38,lane:i%2===0?-3.25:3.25})}
  const npcList=names.map((n,i)=>{const [name,role,x,z,shirt,pants,skin,long]=n;const p=human(city,{shirt,pants,skin,hairLong:long,beard:i===1||i===10,bag:i%4===3,build:rand(.86,1.15),height:rand(.94,1.06)});p.g.position.set(x,.24,z);p.g.rotation.y=i%2?Math.PI/2:-Math.PI/2;return Object.assign(p,{id:'npc'+i,name,role,baseX:x,baseZ:z,route:(i<3||[4,5,7,8].includes(i))?0:rand(3,10),pace:rand(.56,1.14),direction:i%2?1:-1,wait:rand(0,4),say:'',sayUntil:0,talkPartner:null,talking:false,seed:i})});
  const player=human(scene,{shirt:0x496e65,pants:0x313d46,skin:0xb67e57,person:'M2',bag:true,height:1.04,build:1.00});player.g.position.y=.24;
- return {city,traffic,parked,sea,npcs:npcList,player,buildingRects};
+ return {city,traffic,parked,sea,npcs:npcList,player,buildingRects,waterfront};
 }
 let rm;function roofColor(){return rm||(rm=mat(0x858f8c))}
 export function canWalk(rects,x,z){if(x<-102.5||x>195.5||Math.abs(z)>82.5)return false;for(let r of rects)if(Math.abs(x-r.x)<r.w/2+.4&&Math.abs(z-r.z)<r.d/2+.4)return false;return true;}

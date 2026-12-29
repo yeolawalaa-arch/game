@@ -1,0 +1,20 @@
+const {chromium}=require('playwright-core'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.glb':'model/gltf-binary','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.json':'application/json'};
+const server=http.createServer((req,res)=>{let f=path.join(__dirname,'..',decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(err,b)=>{if(err){res.writeHead(404);res.end();return}res.setHeader('Content-Type',types[path.extname(f)]||'application/octet-stream');res.end(b)})});
+const errors=[];let browser;const pass=(msg,value=true)=>console.log('PASS',msg,JSON.stringify(value));
+(async()=>{await new Promise(r=>server.listen(8977,'127.0.0.1',r));const sc=(await import('@sparticuz/chromium')).default;browser=await chromium.launch({executablePath:await sc.executablePath(),args:[...sc.args,'--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});p.on('pageerror',e=>{console.log('PAGE ERROR',e.message);errors.push(e.message)});const url='http://127.0.0.1:8977/?qa=1&qaManual=1';
+const st=()=>p.evaluate(()=>JSON.parse(JSON.stringify(window.__qa.state)));
+const ui=async loc=>{await loc.waitFor({state:'visible',timeout:120000});await loc.evaluate(e=>{if(e.disabled)throw Error('disabled control');e.click()})};
+await p.goto(url,{waitUntil:'commit',timeout:120000});await p.waitForFunction(()=>document.getElementById('newGame')&&!document.getElementById('newGame').disabled&&!!window.__mumbaiQA,undefined,{timeout:180000});await ui(p.locator('#newGame'));await p.waitForFunction(()=>!!window.__mumbaiQA,undefined,{timeout:120000});await p.evaluate(()=>window.__qa.step(2,1/60));console.log('ready');
+const place=await p.evaluate(()=>{const q=window.__qa,w=q.world;q.state.clockMode='sim';q.state.time=720;q.step(8,.02);const n=w.npcs.find(n=>!n.indoor&&n.g.visible&&!['Anita Tai','Rafiq'].includes(n.name));if(!n)throw Error('no visible citizen');w.player.g.position.copy(n.g.position);w.player.g.position.x+=1.05;q.step(2,.02);return {id:n.id,name:n.name,near:document.getElementById('interactName').textContent}});
+assert.equal(place.near,'Talk to '+place.name);await ui(p.locator('#touchInteract'));
+assert(await p.locator('#conversation').isVisible());await p.locator('#chatLanguage').selectOption('mr');
+if((await p.locator('#voice').innerText()).includes('on'))await ui(p.locator('#voice'));
+await ui(p.getByRole('button',{name:'नमस्कार',exact:true}));
+await p.waitForFunction(()=>document.querySelectorAll('#chatLog .bubble:not(.player)').length===2,undefined,{timeout:45000});
+assert.match(await p.locator('#chatLog .bubble').last().innerText(),/मी ठीक|भेटून/);
+let saved=await st();assert.equal(saved.dialogLanguage,'mr');assert.equal(saved.citizenMemories[place.id].last,'greet');
+await ui(p.locator('#closeChat'));await p.evaluate(()=>window.__qa.step(2,.02));await ui(p.locator('#touchInteract'));assert.match(await p.locator('#chatLog .bubble').last().innerText(),/पुन्हा भेटून/);
+assert(!errors.length,errors.join('\n'));console.log('FINAL PASS actual Marathi conversation, repeat greeting, preference and bounded topic persistence');
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{await browser?.close();server.close()})

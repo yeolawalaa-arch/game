@@ -2,9 +2,9 @@
 const roads=[[-102,-7.4,300,14.8],[-7.4,-82,14.8,164],[-102,-82,12,164],[90,-82,12,164],[-102,-82,204,12],[-102,70,204,12],[180,-69,12,138],[105,-6,10,58],[105,-52,90,12],[105,40,90,12]];
 const districtRegions=[
  ['Bandra West',-81,-65,72,56],['Andheri',9,-65,74,56],['Dadar',-81,9,72,56],['BKC',9,9,74,56],
- ['Harbour Extension',106,-65,72,57],['Harbour Extension',116,10,61,29]
+ ['Harbour Extension',106,-65,72,57],['Harbour Extension',116,10,61,29],['Colaba Waterfront',-89,34,14,35]
 ];
-const labels=[['BANDRA WEST','Bandra West',-48,-58],['ANDHERI','Andheri',49,-58],['DADAR','Dadar',-52,58],['BKC','BKC',50,58],['HARBOUR','Harbour Extension',146,-57],['HARBOUR SOUTH','Harbour Extension',150,36],['MARINE DRIVE','Marine Drive',-93,23]];
+const labels=[['BANDRA WEST','Bandra West',-48,-58],['ANDHERI','Andheri',49,-58],['DADAR','Dadar',-52,58],['BKC','BKC',50,58],['HARBOUR','Harbour Extension',146,-57],['HARBOUR SOUTH','Harbour Extension',150,36],['MARINE DRIVE','Marine Drive',-93,23],['COLABA','Colaba Waterfront',-81,39]];
 export const CATEGORIES=[
  ['all','All places'],['day','Your day'],['transport','Transport'],['food','Food & cafés'],
  ['shops','Shops & games'],['buildings','Buildings & services'],['parks','Parks & leisure']
@@ -13,7 +13,7 @@ const icons={day:'◆',transport:'▣',food:'●',shops:'■',buildings:'▥',pa
 const palettes={day:'#ffc788',transport:'#bb9df9',food:'#ffc58b',shops:'#77d9d0',buildings:'#9fe2b8',parks:'#9fd27e'};
 const lower=(v)=>String(v||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim();
 export function atlasCategory(s,ctx={}){
- if(s.kind==='airport'||s.kind==='travel'||s.kind==='bus'||s.kind==='busStop'||/bus|metro|rail|local station/i.test(s.service||'')||/\bbus stop\b/i.test(s.label))return 'transport';
+ if(s.kind==='ferry'||s.kind==='airport'||s.kind==='travel'||s.kind==='bus'||s.kind==='busStop'||/bus|metro|rail|local station/i.test(s.service||'')||/\bbus stop\b/i.test(s.label))return 'transport';
  if(s.kind==='food'||s.kind==='stall'||s.type==='cafe')return 'food';
  if(s.kind==='store'&&!['hospital','office','clinic','lobby','residential'].includes(s.type))return 'shops';
  if(['work','home','hospital','building','office','clinic','lobby','service','civic'].includes(s.kind)||['hospital','office','clinic','lobby','residential'].includes(s.type))return 'buildings';

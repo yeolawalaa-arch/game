@@ -150,8 +150,9 @@ export function buildPremiumShowroom(g,r,s,indoorMark){
   for(let i=0;i<5;i++)box(p,[olive,warmRed,sand,ivory,walnut][i],-.55+i*.26,1.125,-.62,.21,.025,.26,false);
   addRect(r,0,4.5,2.74,2.74);
   const gallery=group(g,w/2-.15,3.17,-5.5,-Math.PI/2);plate(gallery,canvasLabel('wearnaaw.com','Instagram  @naaw_official',{dark:true}),0,0,0,3.5,.88);
-  const studio=group(g,-w/2+.15,3.16,3.8,Math.PI/2);plate(studio,canvasLabel('NAAW studio','Original designs · materials · fit',{dark:true}),0,0,0,4.9,.92);
+  const studio=group(g,-w/2+.15,3.16,3.8,Math.PI/2);plate(studio,canvasLabel('NAAW custom studio','Virtual materials · colour lab · game only',{dark:true}),0,0,0,4.9,.92);
   indoorMark(g,r.points,s.id+'-online','NAAW online','Website & Instagram',5.2,-5.5,'brand');
+  indoorMark(g,r.points,s.id+'-custom','Customization studio','Design a virtual sneaker · game cash',0,-.7,'customStudio');
   indoorMark(g,r.points,s.id+'-experience','Experience table','Try a sneaker, explore materials',0,2.0,'experience');
   indoorMark(g,r.points,s.id+'-try','Try-on lounge','Choose your sneaker size',-3.5,-2.5,'try');
  }else{

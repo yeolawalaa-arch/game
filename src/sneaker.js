@@ -1,3 +1,4 @@
+import {customShoe} from './customization.js';
 import * as THREE from 'three';
 import {model} from './assets.js';
 import {naawShoe} from './naawShoe.js';
@@ -60,6 +61,6 @@ export function makeInspection(env){const scene=new THREE.Scene();scene.environm
   const lt=new THREE.TextureLoader().load('assets/naaw/logo-red.png');lt.colorSpace=THREE.SRGBColorSpace;const logo=new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.3*429/853),new THREE.MeshBasicMaterial({map:lt,transparent:true,opacity:.9}));logo.position.set(0,.78,-2.6);logo.scale.setScalar(.8);scene.add(logo);
   const pod=new THREE.Mesh(new THREE.CylinderGeometry(.62,.66,.06,64),new THREE.MeshStandardMaterial({color:0x8c2424,roughness:.45}));pod.position.set(0,-.62,0);pod.receiveShadow=true;scene.add(pod);
   const floor=new THREE.Mesh(new THREE.CircleGeometry(3,64),new THREE.MeshStandardMaterial({color:0xe6d7c5,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.655;floor.receiveShadow=true;scene.add(floor)}let product=null;const hands=new THREE.Group();holder.add(hands);hand(hands,-1);hand(hands,1);const camera=new THREE.PerspectiveCamera(35,1,.01,10);let zoom=1.95,rx=.18,ry=-.72,drag=null,lift=0;
- function set(color,slug){if(product){if(!product.userData.assetName&&!product.userData.naaw)product.traverse(o=>{if(o.isMesh)o.geometry.dispose()});holder.remove(product)}if(slug){product=new THREE.Group();const s=naawShoe(slug,.82);s.position.y=-.02;product.add(s);product.userData.naaw=slug}else product=sneaker(color,1,true);holder.add(product);lift=0;rx=.18;ry=-.72;zoom=1.95;hands.visible=true;}
+ function set(color,slug,design){if(product){if(!product.userData.assetName&&!product.userData.naaw)product.traverse(o=>{if(o.isMesh)o.geometry.dispose()});holder.remove(product)}if(design){product=customShoe(design,.783);product.userData.customDesign=true}else if(slug){product=new THREE.Group();const s=naawShoe(slug,.82);s.position.y=-.02;product.add(s);product.userData.naaw=slug}else product=sneaker(color,1,true);holder.add(product);lift=0;rx=.18;ry=-.72;zoom=1.95;hands.visible=true;}
  return {scene,camera,set,rotate(dx,dy){ry+=dx*.009;rx=Math.max(-2.8,Math.min(2.8,rx+dy*.009))},zoom(value){zoom=Math.max(.78,Math.min(2.8,value));return zoom},getZoom(){return zoom},sole(){rx=2.45;ry=-.6;hands.visible=false},grip(){rx=.18;ry=-.72;hands.visible=true},step(dt,w,h){lift=Math.min(1,lift+dt*2.5);holder.rotation.set(rx,ry,0);holder.position.y=(1-lift)*-.37;camera.aspect=w/h;camera.updateProjectionMatrix();camera.position.set(0,.24,zoom);camera.lookAt(0,.08,0)}};
 }

@@ -70,3 +70,10 @@ An expanded playable eastern neighbourhood has mixed-income housing, a fictional
 - Additional daily objectives for getting ready at home, errands, household management, leisure and sleep. The existing five-stage guided day and old save format remain compatible.
 - Nine sandbox cheat codes are discoverable in the menu; usage is recorded locally. Detailed vehicle bodywork, wheels, cabin and lower-detail distant vehicles; balcony props and storm drain details.
 - Adaptive frame-budget controller reduces resolution and shadow update frequency during sustained rendering slowdown; single render-side updates per frame and cached visible labels reduce avoidable DOM churn. Physics and gameplay use the same collision logic. Device FPS depends on GPU; high quality is selectable.
+
+### V12 — Waterfront, sports and personal style
+- Colaba-inspired heritage arch, coastal pedestrian plaza, chai kiosk and a scheduled sightseeing ferry with a game-cash ticket, real looping boat motion and safe dry-land disembarkation.
+- Community Sports Centre: walkable gym and accessible football, cricket and badminton practice rooms. Original skill/timing activities track scores, fitness, time and cash. Not full team-sports simulations.
+- NAAW design studio: game-only custom uppers, soles and stitching, interactive 3D preview and purchase/equip, wardrobe presets and persistent owned sneakers. No real checkout or physical product order.
+- Citizen conversation language preference (Hinglish, Hindi, Marathi, English), localized everyday small talk and bounded local topic memory. Existing job/shop/task dialogue remains authoritative; Marathi speech depends on installed voices. No external model, recorded voice actors or storage of raw messages.
+- This is a staged original browser simulation. Full geographic replication, motion capture, UE5/Nanite/Lumen, real online multiplayer, all major accessible buildings and native mobile performance remain separate work; this release does not claim these capabilities.

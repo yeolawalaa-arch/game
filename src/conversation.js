@@ -43,10 +43,12 @@ function voiceScore(v,female,hindi){
  if(v.localService)score+=2;
  return score;
 }
-export function chooseVoice(voices,person,text){
+export function chooseVoice(voices,person,text,language){
  const female=!!(person?.opts?.hairLong??person?.hairLong),hindi=/[\u0900-\u097f]/.test(text);
  // Use Indian English for Latin Hinglish. Use Hindi for Devanagari, not a pitch-shifted wrong voice.
- const compatible=voices.filter(v=>hindi?/^(hi|en)[-_]/i.test(v.lang):/^en[-_]/i.test(v.lang));
+ const preferred=language==='mr'&&hindi?voices.filter(v=>/^mr[-_]/i.test(v.lang)):language==='hi'&&hindi?voices.filter(v=>/^hi[-_]/i.test(v.lang)):[];
+ const compatible=preferred.length?preferred:voices.filter(v=>hindi?/^(hi|en)[-_]/i.test(v.lang):/^en[-_]/i.test(v.lang));
+ if(language==='mr'&&hindi&&!preferred.length)return null;
  const pool=(compatible.length?compatible:voices).slice().sort((a,b)=>voiceScore(b,female,hindi)-voiceScore(a,female,hindi));
  return pool[0]||null;
 }
@@ -60,14 +62,14 @@ export class VoiceDirector {
   this.serial++;if(this.active)endVisualSpeech(this.active.person);
   this.active=null;try{this.synth?.cancel()}catch{};if(!silent)this.status('Listening');
  }
- speak(person,text,{enabled=true,volume=1,ambient=false}={}){
+ speak(person,text,{enabled=true,volume=1,ambient=false,language}={}){
   this.stop({silent:true});const token=this.serial,clean=String(text).replace(/₹\s*([\d,]+)/g,'$1 rupees').replace(/\bNAAW\b/g,'Naaw').replace(/\s+/g,' ').trim();
   if(!clean)return;
   beginVisualSpeech(person,clean);const rec=this.active={person,text:clean,ambient,token,start:now(),audio:false};
   if(!ambient)this.status(enabled?'Speaking…':'Subtitles');
   if(!enabled||!this.synth||!this.Utterance)return;
   try{
-   const voice=chooseVoice(this.synth.getVoices(),person,clean);if(!voice){if(!ambient)this.status('Subtitles · voice unavailable');return}
+   const voice=chooseVoice(this.synth.getVoices(),person,clean,language);if(!voice){if(!ambient)this.status('Subtitles · voice unavailable');return}
    const u=new this.Utterance(clean);u.voice=voice;u.lang=voice.lang;const seed=String(person.id||person.name||'x').split('').reduce((s,c)=>s+c.charCodeAt(0),0);
    u.rate=.94+(seed%7)*.018;u.pitch=.97+(seed%5)*.018;u.volume=cap(volume,0,1);
    u.onstart=()=>{if(this.serial!==token)return;beginVisualSpeech(person,clean);rec.audio=true;rec.start=now();if(!ambient)this.status('Speaking…')};

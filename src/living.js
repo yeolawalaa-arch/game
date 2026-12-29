@@ -4,6 +4,7 @@ import {pedestrianStaticClear,pedestrianVehicleClear} from './collision.js';
 import {sneaker} from './sneaker.js';
 import {catalog} from './catalog.js';
 import {naawShoe,naawPair} from './naawShoe.js';
+import {buildSportsCentre} from './v12Sports.js';
 import {buildAirport} from './airport.js';
 import {buildArcadeHall} from './arcadeHall.js';
 import {buildPremiumShowroom} from './showroom.js';
@@ -128,6 +129,7 @@ function buildHome(scene,world,spot,i){
  box(g,std(0x8ba8b6,{metalness:.75,roughness:.10}),wx,1.43,wz-.238,.56,.70,.015,false);
  box(g,std(0xd5b491),wx+.25,.92,wz+.08,.09,.035,.07,false);
  addRect(r.rects,cx+wx,cz+wz,.80,.50);
+ indoorMark(g,r.points,H.id+'-wardrobe','Wardrobe & shoes','Customize outfit or equip owned sneakers',-w/2+1.45,-d/2+1.1,'wardrobe');
  indoorMark(g,r.points,H.id+'-ready','Washbasin & mirror','Freshen up · 10 min',wx,wz+1.04,'ready');
  indoorMark(g,r.points,H.id+'-exit','Bahar jao',spot.path==='poor'?'Seedhi se neeche':'Lift se neeche',0,-d/2+.9,'exitHome');
  const staff={g:new THREE.Group()};g.add(staff.g);H.room.staff=staff;
@@ -266,6 +268,7 @@ export function extendWorld(scene,world){
  ['luxHome','midHome','poorHome'].forEach((id,i)=>{const sp=spots.find(x=>x.id===id);if(sp){stores.push(buildHome(scene,world,sp,i));stores.push(buildLobby(scene,world,sp,i))}});
  addBuildingInteriors(scene,world,stores,indoorMark);
  const airport=buildAirport(scene,world);stores.push(airport);spots.push(airport);
+ const sports=buildSportsCentre(scene,world);stores.push(sports);spots.push(sports);
  world.stores=stores;world.vehicles=vehicles;world.indoor=null;return world;
 }
 export function activateRoom(world,id){for(let s of stores){const active=s.id===id;s.room.group.visible=active;s.room.staff.g.visible=active;s.room.shoppers.forEach(n=>n.g.visible=active)}world.indoor=id?storeById(id):null;world.city.visible=!id;return world.indoor}
