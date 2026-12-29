@@ -4,8 +4,10 @@ import {pedestrianStaticClear,pedestrianVehicleClear} from './collision.js';
 import {sneaker} from './sneaker.js';
 import {catalog} from './catalog.js';
 import {naawShoe,naawPair} from './naawShoe.js';
+import {buildAirport} from './airport.js';
 import {buildArcadeHall} from './arcadeHall.js';
 import {buildPremiumShowroom} from './showroom.js';
+import {addBuildingInteriors} from './buildingInteriors.js';
 import {scooter,sportBike} from './lifeApps.js';
 import {spots, mat, std, mesh, box, ball, cyl, sign, human, car, rounded, geoBox, rail, white, glass, darkGlass, cement, leafMats, canvasTexture, roughTexture, walkHuman, canWalk} from './world.js';
 const gold=0xe7b969, dark=mat(0x212823), oak=mat(0xa68158), cream=mat(0xece3cc), steel=mat(0xa5a39a,.35,.65), wall=mat(0xc2b7a4);
@@ -117,6 +119,16 @@ function buildHome(scene,world,spot,i){
  // plants + wall art + NAAW shoe rack by the door
  for(const [px,pz] of [[-w/2+.5,d/2-.6],[w/2-.5,-d/2+.6]]){cyl(g,std(0x7a5a44),px,.25,pz,.22,.5);for(let k=0;k<7;k++)ball(g,pick2(leafMats),px+Math.sin(k)*.18,.7+k*.08,pz+Math.cos(k)*.18,.18,.22,.18)}
  const rack=new THREE.Group();rack.position.set(-w/2+.5,0,-d/2+1.2);g.add(rack);box(rack,std(0x6b4e3a),0,.35,0,.4,.7,1.1);NAAW_PRODUCTS.slice(0,3).forEach((it,k)=>{const o=naawShoe(it[3],.3);o.rotation.y=Math.PI/2;o.position.set(0,.72,-.35+k*.35);rack.add(o)});addRect(r.rects,cx-w/2+.5,cz-d/2+1.2,.5,1.2);
+ // Compact washbasin and mirror beside the door, reachable even in the chawl.
+ const wx=-1.85,wz=-d/2+.34,ceramic=std(0xe5dfd5,{roughness:.25}),tap=std(0xa6afb0,{metalness:.76,roughness:.29});
+ box(g,std(big?0x84745f:0x777c72),wx,.40,wz,.70,.80,.43);box(g,ceramic,wx,.83,wz,.76,.14,.47);
+ const basin=mesh(g,rounded,std(0x84929a,{roughness:.32}),wx,.911,wz+.032,.40,.013,.29,false);
+ cyl(g,tap,wx,.98,wz-.10,.024,.17,false);box(g,tap,wx,1.07,wz-.035,.045,.045,.14,false);
+ box(g,std(0x3d4546,{roughness:.65}),wx,1.43,wz-.28,.64,.79,.06,false);
+ box(g,std(0x8ba8b6,{metalness:.75,roughness:.10}),wx,1.43,wz-.238,.56,.70,.015,false);
+ box(g,std(0xd5b491),wx+.25,.92,wz+.08,.09,.035,.07,false);
+ addRect(r.rects,cx+wx,cz+wz,.80,.50);
+ indoorMark(g,r.points,H.id+'-ready','Washbasin & mirror','Freshen up · 10 min',wx,wz+1.04,'ready');
  indoorMark(g,r.points,H.id+'-exit','Bahar jao',spot.path==='poor'?'Seedhi se neeche':'Lift se neeche',0,-d/2+.9,'exitHome');
  const staff={g:new THREE.Group()};g.add(staff.g);H.room.staff=staff;
  r.points.forEach(p=>{p.x+=cx;p.z+=cz;p.store=H.id});
@@ -252,6 +264,8 @@ export function extendWorld(scene,world){
  // treated as individuals, not obstacles or stereotypes.
  for(const [id,name,role,x,z,col] of [['clinic-npc','Dr. Shah','Doctor',155,-10.2,0xe2e5e1],['garden-npc','Maya','Café worker',161,10.4,0x5d7162],['harbour-npc','Nikhil','Resident',124,10.3,0x65809a],['help-npc','Ramesh','Person seeking help',132,10.2,0x8c8175],['help-npc-2','Salim','Person seeking help',-31,10.2,0x74877c]]){let p=human(city,{shirt:col,pants:0x454746,skin:0xa36a4d,hairLong:name==='Maya',height:1});p.g.position.set(x,.24,z);world.npcs.push(Object.assign(p,{id,name,role,baseX:x,baseZ:z,seed:70,activity:'In the neighbourhood',profile:null,path:[],idle:0,pace:0,say:'',sayUntil:0}))}
  ['luxHome','midHome','poorHome'].forEach((id,i)=>{const sp=spots.find(x=>x.id===id);if(sp){stores.push(buildHome(scene,world,sp,i));stores.push(buildLobby(scene,world,sp,i))}});
+ addBuildingInteriors(scene,world,stores,indoorMark);
+ const airport=buildAirport(scene,world);stores.push(airport);spots.push(airport);
  world.stores=stores;world.vehicles=vehicles;world.indoor=null;return world;
 }
 export function activateRoom(world,id){for(let s of stores){const active=s.id===id;s.room.group.visible=active;s.room.staff.g.visible=active;s.room.shoppers.forEach(n=>n.g.visible=active)}world.indoor=id?storeById(id):null;world.city.visible=!id;return world.indoor}

@@ -1,0 +1,6 @@
+// Fictional game-only incident ledger; these charges and proceedings are not real Indian law.
+export function lawState(s){if(!s.law||!Array.isArray(s.law.cases))s.law={next:1,cases:[],resolved:0};return s.law}
+export function pendingCases(s){return lawState(s).cases.filter(c=>c.status!=='closed')}
+export function recordIncident(s,vehicle,speed,otherVehicle){const fine=otherVehicle?1500:speed>7?800:0;if(!fine)return null;const l=lawState(s),c={id:l.next++,day:s.day,vehicle:String(vehicle||'Vehicle'),description:otherVehicle?'Collision with another vehicle':'High-speed collision',amount:fine,paid:0,status:'reported',heard:false};l.cases.push(c);return c}
+export function reviewCase(s,id){const c=pendingCases(s).find(c=>c.id===id);if(!c||c.heard)return null;c.heard=true;c.status='reviewed';return c}
+export function payCase(s,id,amount,charge){const l=lawState(s),c=pendingCases(s).find(c=>c.id===id);if(!c||!Number.isFinite(amount))return false;const due=c.amount-c.paid,n=Math.min(due,Math.floor(amount));if(n<=0||!charge(n,c))return false;c.paid+=n;if(c.paid===c.amount){c.status='closed';l.resolved++;if(l.cases.length>100){const old=l.cases.findIndex(x=>x.status==='closed');if(old>=0)l.cases.splice(old,1)}}return true}

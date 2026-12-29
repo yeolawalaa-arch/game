@@ -43,6 +43,8 @@ export const spots=[
  {id:'cityHospital',x:155,z:-12,label:'City Hospital',sub:'Check-up · family care',kind:'hospital',district:'Harbour Extension'},
  {id:'gardenDate',x:161,z:11,label:'Garden café & promenade',sub:'Meet friends · relax',kind:'date',district:'Harbour Extension'},
  {id:'nightVenue',x:180,z:12,label:'Lantern Night Lounge',sub:'Adult nightlife · mocktail bar',kind:'nightlife',district:'Harbour Extension'},
+ {id:'policeStation',x:43,z:-40.3,label:'Neighbourhood Police Station',sub:'Incident desk · resolve game fines',kind:'civic',district:'Andheri'},
+ {id:'districtCourt',x:66,z:-38.3,label:'District Court',sub:'Fictional hearings · legal assistance',kind:'civic',district:'Andheri'},
  {id:'andheriMetro',x:99.5,z:-36,label:'Andheri Metro entrance',sub:'Metro · ₹20 game ticket',kind:'travel',district:'Andheri',station:'Andheri Metro',service:'metro'}
 ];
 const buildingRects=[];
@@ -53,7 +55,7 @@ function facade(parent, x,z,w,d,h, style,label,sub,front=1){
  const asset=style===1?'OfficeFloor':style===2?'ChawlFloor':'ApartmentFloor';
  if(hasModel(asset)){
   const g=new THREE.Group();g.position.set(x,0,z);g.userData.building=true;parent.add(g);
-  const levels=Math.max(2,Math.round(h/3.2)),height=h/levels;
+  const levels=Math.max(2,Math.round(h/3.2)),height=h/levels;g.userData.facadeSpec={x,z,w,d,h,style,front,levels,height};
   for(let i=0;i<levels;i++){let f=model(i===0?'OfficeFloor':asset,g,0,i*height,0,1,front<0?Math.PI:0);f.scale.set(w/16,height/3.2,d/20);}
   const roof=model('RoofServices',g,0,h,0);if(roof)roof.scale.set(w/16,1,d/20);
   buildingRects.push({x,z,w:w+.36,d:d+.36});if(label){let fz=z+front*(d/2+.46);sign(parent,label,sub,x,2.38,fz,Math.min(w-1.15,8.5),.76,front===1?0:Math.PI,'#2d3e3b','#f1dfbd');}
@@ -216,7 +218,7 @@ export function createWorld(scene){
  facade(city,70,25,17,26,16,0,'MUMBAI PLAZA','LOCAL SHOPS',-1);
  // Back streets, park and distant skyline.
  facade(city,-46,-50,19,18,18,0,null,null,1);facade(city,-22,-50,18,19,10,2,null,null,1);
- facade(city,43,-51,16,18,26,1,null,null,1);facade(city,66,-50,15,20,31,1,null,null,1);
+ facade(city,43,-51,16,18,26,1,'POLICE STATION','INCIDENT REPORTS',1);facade(city,66,-50,15,20,31,1,'DISTRICT COURT','PUBLIC HEARING ROOM',1);
  facade(city,-47,49,20,17,10,2,null,null,-1);facade(city,-23,49,15,18,13,2,null,null,-1);
  facade(city,46,51,21,18,21,1,null,null,-1);facade(city,68,51,16,18,16,0,null,null,-1);
  // Neighborhood park in the north/east corner.

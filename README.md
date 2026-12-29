@@ -60,3 +60,13 @@ An expanded playable eastern neighbourhood has mixed-income housing, a fictional
 - Oriented vehicle collision footprints with short-step sweep; removed deliberate traffic ghosting, and parked vehicles now participate in collision tests. Road traffic may queue instead of clipping.
 - Phone NAAW links directly to the official external website while Missions remains an independent in-game app. This remains a stylized browser game, not a full photoreal Mumbai replica.
 - Mobile optimization: sector-based static geometry culling, responsive touch-safe HUD, Auto/High/Smooth graphics settings and adaptive resolution, with reduced detail on distant wheel meshes. Actual phone FPS varies by hardware.
+
+### V11 — Living City
+- The compact original Mumbai-inspired city has a searchable, interactive atlas with district and category filters, real playable pins and destination bearings. It is **not** a 1:1 map of the real city.
+- Four city bus shelters and two route buses: wait at the stop, board an actual simulated bus, travel on its road route and exit safely at a stop. The game reserves curbside bus bays at startup to avoid parking obstruction.
+- Enter furnished office/reception, general-store, hospital, police-station and court interiors. Work at the correct job site, buy goods and obtain fictional health services. Public apartment lobbies are accessible; your private home remains resident-only.
+- Airport terminal with game-cash check-in, gate/lounge and separate 3D jet/helicopter sightseeing passenger rides. No real bookings or real-world piloting.
+- Simulated traffic incident reports, police desk, lawyer and court hearing with recorded game-cash fines/instalments. These are fictional and not an accurate representation of Indian law. No new violent attack mechanics.
+- Additional daily objectives for getting ready at home, errands, household management, leisure and sleep. The existing five-stage guided day and old save format remain compatible.
+- Nine sandbox cheat codes are discoverable in the menu; usage is recorded locally. Detailed vehicle bodywork, wheels, cabin and lower-detail distant vehicles; balcony props and storm drain details.
+- Adaptive frame-budget controller reduces resolution and shadow update frequency during sustained rendering slowdown; single render-side updates per frame and cached visible labels reduce avoidable DOM churn. Physics and gameplay use the same collision logic. Device FPS depends on GPU; high quality is selectable.

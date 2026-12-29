@@ -9,10 +9,10 @@ const vertex = `
 const fragment = `
  varying vec3 vDir;
  uniform vec3 uSun;
- uniform float uDay, uWet, uTime, uDusk;
+ uniform float uDay, uWet, uTime, uDusk, uQuality;
  float hash(vec2 x){return fract(sin(dot(x,vec2(127.1,311.7)))*43758.5453);}
  float noise(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
- float fbm(vec2 p){return .56*noise(p)+.27*noise(p*2.11)+.12*noise(p*4.29)+.05*noise(p*8.57);}
+ float fbm(vec2 p){float f=.56*noise(p)+.27*noise(p*2.11)+.12*noise(p*4.29);if(uQuality<1.5)f+=.05*noise(p*8.57);else f+=.025;return f;}
  void main(){
  vec3 d=normalize(vDir);
  float h=max(0.,d.y), day=clamp(uDay,0.,1.), moisture=clamp(uWet,0.,1.);
@@ -59,20 +59,20 @@ function panorama(night=false){
 const cityNight={value:0},cityWet={value:0};
 let previousSkylineGlow=-1;
 export function createVisuals(scene,renderer,pmrem,interior){
- const u={uSun:{value:new THREE.Vector3(-.55,.65,.32).normalize()},uDay:{value:1},uWet:{value:0},uTime:{value:0},uDusk:{value:0}};
+ const u={uSun:{value:new THREE.Vector3(-.55,.65,.32).normalize()},uDay:{value:1},uWet:{value:0},uTime:{value:0},uDusk:{value:0},uQuality:{value:0}};
  const sky=new THREE.Mesh(new THREE.SphereGeometry(160,28,18),new THREE.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,side:THREE.BackSide,depthWrite:false,depthTest:true,fog:false}));
  sky.frustumCulled=false;sky.renderOrder=-100;sky.name='Mumbai atmospheric sky';sky.userData.noCollider=true;scene.add(sky);
  const day=panorama(),night=panorama(true);
  const dayEnv=pmrem.fromEquirectangular(day).texture,nightEnv=pmrem.fromEquirectangular(night).texture;day.dispose();night.dispose();
  const fogNight=new THREE.Color(0x253448),fogDay=new THREE.Color(0xb2c4cc),fogRain=new THREE.Color(0x89989e),fogDusk=new THREE.Color(0xb8a79b);
  const amb=new THREE.Color(0xd5e4ee),ambNight=new THREE.Color(0xa0b4d5),sunDay=new THREE.Color(0xfff5e7),sunDusk=new THREE.Color(0xffa66e),groundDay=new THREE.Color(0xa3947e),groundNight=new THREE.Color(0x565f70),direction=new THREE.Vector3();
- return {sky,step({camera,sun,hemi,world,hour,seconds,target,solar,daylight,dusk}){
+ return {sky,step({camera,sun,hemi,world,hour,seconds,target,solar,daylight,dusk,qualityTier=0}){
    const wet=world.weather?.wet||0,indoor=!!world.indoor,night=solar<.05;
    const darkness=1-THREE.MathUtils.smoothstep(solar,.015,.28),twilight=THREE.MathUtils.clamp(1-Math.abs(solar)*3.1,0,1);
    cityNight.value=darkness;cityWet.value=wet;
    const skyGlow=.03+darkness*.85;
    if(Math.abs(previousSkylineGlow-skyGlow)>.012){for(const m of world.city.userData.skylineMaterials||[])m.emissiveIntensity=skyGlow;previousSkylineGlow=skyGlow;}
-   sky.visible=!indoor;sky.position.copy(camera.position);u.uDay.value=daylight;u.uWet.value=wet;u.uTime.value=seconds;u.uDusk.value=dusk;
+   sky.visible=!indoor;sky.position.copy(camera.position);u.uDay.value=daylight;u.uWet.value=wet;u.uTime.value=seconds;u.uDusk.value=dusk;u.uQuality.value=qualityTier;
    const az=(hour-5.7)/12.8*Math.PI,alt=Math.max(-.22,solar*1.32);
    u.uSun.value.set(-Math.cos(az),alt,Math.sin(az*.75)*.65+.2).normalize();
    if(world.sea){const s=world.sea.material.uniforms;s.time.value=seconds;s.day.value=daylight;s.wet.value=wet;s.sunDir.value.copy(u.uSun.value)}
@@ -152,6 +152,14 @@ function streetSurfaceDetails(city){
  const arrow=new THREE.ShapeGeometry(shape);arrow.rotateX(-Math.PI/2);
  for(const x of [-68,-39,-18,18,39,70,127,157]){marking(x,-3.25,1,1,-Math.PI/2,arrow);marking(x,3.25,1,1,Math.PI/2,arrow)}
  for(const z of [-50,-25,25,50]){marking(3.25,z,1,1,Math.PI,arrow);marking(-3.25,z,1,1,0,arrow)}
+ // Recessed storm drain covers sit flush at the pavement edge, with
+ // individually spaced dark slots (visual, not collision geometry).
+ const grateMat=new THREE.MeshStandardMaterial({color:0x303538,metalness:.62,roughness:.61}),slotMat=new THREE.MeshStandardMaterial({color:0x171a1b,roughness:.93});
+ const grate=(x,z,rot=0)=>{const base=new THREE.Mesh(line,grateMat);base.position.set(x,.052,z);base.scale.set(.67,1,.34);base.rotation.y=rot;base.userData.noCollider=true;base.receiveShadow=true;city.add(base);
+ for(let j=-2;j<=2;j++){const o=new THREE.Mesh(line,slotMat);const d=j*.10;o.position.set(x+Math.cos(rot)*d,.055,z-Math.sin(rot)*d);o.scale.set(.045,1,.25);o.rotation.y=rot;o.userData.noCollider=true;city.add(o)}};
+ for(const x of [-70,-46,-22,22,46,70,128,151,171])for(const z of [-6.72,6.72])grate(x,z);
+ for(const z of [-48,-24,24,48])for(const x of [-6.72,6.72])grate(x,z,Math.PI/2);
+
 }
 const architecturalGlass=new WeakSet(),urbanRoads=new WeakSet();
 function materialWorldVarying(shader,name){
@@ -225,6 +233,30 @@ export function detailBuildings(city){
    let o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.receiveShadow=true;o.castShadow=false;o.userData.noCollider=true;city.add(o);return o;
  };
  const buildings=city.children.filter(o=>o.userData.building);let seq=0;
+ const terracotta=new THREE.MeshStandardMaterial({color:0x935b40,roughness:.93}),potGrey=new THREE.MeshStandardMaterial({color:0x58635a,roughness:.83}),greens=[0x435f36,0x627e45,0x778b4b].map(color=>new THREE.MeshStandardMaterial({color,roughness:.96}));
+ const textiles=[0xd2c4ad,0x6d829d,0xb47861,0x657a64,0xb0a7a0].map(color=>new THREE.MeshStandardMaterial({color,roughness:.94,side:THREE.DoubleSide}));
+ const planterGeo=new THREE.CylinderGeometry(.13,.095,.20,8),leafGeo=new THREE.IcosahedronGeometry(1,0),clothGeo=new THREE.PlaneGeometry(1,1,3,2);
+ // Subtle ripples in the draped fabric, not perfectly rigid rectangles.
+ {const p=clothGeo.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,Math.sin(p.getX(i)*15)*.023*Math.max(.2,.5-p.getY(i)));clothGeo.computeVertexNormals()}
+ function decorateBalconies(b,index){
+   const t=b.userData.facadeSpec;if(!t||t.style===1)return;
+   // ApartmentFloor's balcony centers are -6,-2,2,6 and the front lip
+   // is at local z=11.02; first floor uses OfficeFloor and has no balcony.
+   for(let floor=1;floor<t.levels;floor++){
+     const sy=t.height/3.2,sz=t.d/20,sx=t.w/16,fy=floor*t.height,dir=t.front;
+     const frontZ=t.z+dir*(10.55*sz);
+     const cell=(index*7+floor*3)%4,x=t.x+(-6+cell*4)*sx;
+     if((index+floor)%3!==0){const px=x-.83*sx,py=fy+.62*sy+.11;
+       add(planterGeo,index%2?terracotta:potGrey,px,py,frontZ,1.12,1,1.12);
+       for(let k=0;k<3;k++)add(leafGeo,greens[(floor+k)%3],px+(k-1)*.12,py+.22+(k%2)*.09,frontZ+(k%2)*.08,.13,.18,.12);
+     }
+     if(t.style===0&&(index+floor)%4===1){
+       const drape=add(clothGeo,textiles[(index+floor)%textiles.length],x+.35*sx,fy+1.20*sy,t.z+dir*(11.11*sz),.73*sx,.63*sy,1);
+       drape.rotation.y=dir<0?Math.PI:0;
+     }
+   }
+ }
+
  for(const b of buildings){
    b.traverse(o=>{if(o.isMesh)for(const m of (Array.isArray(o.material)?o.material:[o.material])){weatherWall(m);polishWindow(m)}});
    const bb=new THREE.Box3().setFromObject(b),mid=new THREE.Vector3();bb.getCenter(mid);
@@ -238,7 +270,7 @@ export function detailBuildings(city){
      add(cube,steel,x-.33,y-.28,face+dir*.12,.045,.12,.44);
      add(cube,steel,x+.33,y-.28,face+dir*.12,.045,.12,.44);
    }
-   seq++;
+   decorateBalconies(b,seq);seq++;
  }
  streetSurfaceDetails(city);
 }

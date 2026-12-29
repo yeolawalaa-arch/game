@@ -4,6 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {model,vehicleModel,spinWheels,hasModel} from './assets.js';
 import {prepareCollision} from './collision.js';
 import {setupRoutes,stepTrafficRoutes} from './traffic.js';
+import {addBusStops} from './bus.js';
 import {mat,std,mesh,box,ball,cyl,sign,rounded,rail,glass,darkGlass,white,cement,roughTexture,spots} from './world.js';
 import {sneaker,catalog} from './sneaker.js';
 import {human} from './world.js';
@@ -157,7 +158,7 @@ function varietyPass(world){const city=world.city;const paints=[0xf1e6cf,0xe8d9a
  for(let i=0;i<26;i++){const onX=i%2===0,u=-75+((i*37)%150),v=((i*13)%11)-5.5;const x=onX?u:v*.9,z=onX?v:u*.8;if(Math.abs(x)<9&&Math.abs(z)<9)continue;put(i%3?patch:patch2,bx,x,.038+i*.0001,z,1.2+(i%4)*.7,.004,.9+(i%3)*.6).userData.noCollider=true}
  for(let i=0;i<10;i++){const x=-70+i*15.5,z=(i%2?1.6:-1.6);if(Math.abs(x)<10)continue;const m=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.012,20),iron);m.position.set(x,.042,z);m.userData.noCollider=true;city.add(m)}
 }
-export function enhanceWorld(scene,world){skyline(world.city);varietyPass(world);detailBuildings(world.city);world.rail=buildRail(world.city);world.metro=buildRail(world.city,true);world.signals=streetDetails(world);world.birds=Array.from({length:24},(_,i)=>bird(world.city,i));world.roadSurfaces=world.city.children.filter(o=>o.isMesh&&o.scale.x>=14&&o.scale.y<=.055&&o.material?.map&&o.position.y<.04).map(o=>o.material);world.weather={mode:'auto',wet:0};world.traffic.push({g:auto(world.city),axis:'x',dir:1,u:-52,lane:-3.25,speed:4,len:2.7},{g:auto(world.city),axis:'z',dir:-1,u:52,lane:3.25,speed:3.8,len:2.7},{g:bus(world.city),axis:'x',dir:-1,u:64,lane:3.25,speed:3.7,len:7});
+export function enhanceWorld(scene,world){skyline(world.city);varietyPass(world);detailBuildings(world.city);world.rail=buildRail(world.city);world.metro=buildRail(world.city,true);world.signals=streetDetails(world);world.birds=Array.from({length:24},(_,i)=>bird(world.city,i));world.roadSurfaces=world.city.children.filter(o=>o.isMesh&&o.scale.x>=14&&o.scale.y<=.055&&o.material?.map&&o.position.y<.04).map(o=>o.material);world.weather={mode:'auto',wet:0};world.traffic.push({g:auto(world.city),axis:'x',dir:1,u:-52,lane:-3.25,speed:4,len:2.7},{g:auto(world.city),axis:'z',dir:-1,u:52,lane:3.25,speed:3.8,len:2.7},{g:bus(world.city),axis:'x',dir:1,u:-64,lane:-3.25,speed:5.2,len:7,busRoute:0},{g:bus(world.city),axis:'x',dir:-1,u:64,lane:3.25,speed:5.2,len:7,busRoute:1});addBusStops(world);
  // Rain is local precipitation in real 3D, attached to the player instead of a full-screen image.
  const count=750,pos=new Float32Array(count*6);for(let i=0;i<count;i++){let x=(Math.random()-.5)*28,y=Math.random()*15,z=(Math.random()-.5)*28;pos.set([x,y,z,x+.065,y+.48,z+.025],i*6)}const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(pos,3));const rain=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0xbad2e5,transparent:true,opacity:.35}));rain.frustumCulled=false;rain.visible=false;scene.add(rain);world.rain=rain;
  cafeDetails(world);const exp=world.stores.find(s=>s.id==='naawExperience'),g=exp.room.group;

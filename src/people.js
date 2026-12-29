@@ -180,24 +180,24 @@ const LEGGINGS=[0xe6e0d2,0xd8ccb4,0x2b2b2e,0xf2efe8,0x8c2424,0x34445a];
  // train, lift, jumping or scripted poses. The shoe's contact point stays level with the ground.
 const UP=new THREE.Vector3(0,1,0),FORWARD=new THREE.Vector3(0,0,1),X_AXIS=new THREE.Vector3(1,0,0);
 const clamp=THREE.MathUtils.clamp;
+// Reuse scratch vectors/quaternions across sequential solves. Previously each
+// visible avatar allocated dozens of temporary objects every animation frame,
+// which could produce garbage-collection spikes on mobile.
+const ik={start:new THREE.Vector3(),footQ:new THREE.Quaternion(),desired:new THREE.Vector3(),anchor:new THREE.Vector3(),axis:new THREE.Vector3(),end:new THREE.Vector3(),bend:new THREE.Vector3(),knee:new THREE.Vector3(),base:new THREE.Vector3(),dir:new THREE.Vector3(),q1:new THREE.Quaternion(),q2:new THREE.Quaternion()};
 function solveLeg(l,rest,pelvisQ,pelvisP,target,pitch){
  const u=l.upper,c=l.lower,f=l.foot;if(!u||!c||!f)return;
- const A=c.position.length(),B=f.position.length(),start=u.position.clone().applyQuaternion(pelvisQ).add(pelvisP);
- const footQ=new THREE.Quaternion().setFromAxisAngle(X_AXIS,pitch).multiply(rest['foot_'+l.side].q);
- const desired=target.clone().sub(l.shoeAnchor.position.clone().applyQuaternion(footQ));
- const diff=desired.clone().sub(start);let dist=diff.length();if(dist<.001)return;
- const axis=diff.multiplyScalar(1/dist);dist=clamp(dist,Math.abs(A-B)+.002,A+B-.0015);
- const end=start.clone().addScaledVector(axis,dist);
- let bend=FORWARD.clone().addScaledVector(axis,-FORWARD.dot(axis));
- if(bend.lengthSq()<1e-5)bend=UP.clone().addScaledVector(axis,-UP.dot(axis));bend.normalize();
+ const A=c.position.length(),B=f.position.length(),start=ik.start.copy(u.position).applyQuaternion(pelvisQ).add(pelvisP);
+ const footQ=ik.footQ.setFromAxisAngle(X_AXIS,pitch).multiply(rest['foot_'+l.side].q);
+ const desired=ik.desired.copy(target).sub(ik.anchor.copy(l.shoeAnchor.position).applyQuaternion(footQ));
+ const axis=ik.axis.copy(desired).sub(start);let dist=axis.length();if(dist<.001)return;
+ axis.multiplyScalar(1/dist);dist=clamp(dist,Math.abs(A-B)+.002,A+B-.0015);
+ const end=ik.end.copy(start).addScaledVector(axis,dist);
+ const bend=ik.bend.copy(FORWARD).addScaledVector(axis,-FORWARD.dot(axis));
+ if(bend.lengthSq()<1e-5)bend.copy(UP).addScaledVector(axis,-UP.dot(axis));bend.normalize();
  const along=(A*A-B*B+dist*dist)/(2*dist),off=Math.sqrt(Math.max(0,A*A-along*along));
- const knee=start.clone().addScaledVector(axis,along).addScaledVector(bend,off);
- const aim=(b,next,from,to)=>{
-  const restQ=rest[b.name].q;
-  const base=next.position.clone().applyQuaternion(restQ).normalize(),dir=to.clone().sub(from).normalize();
-  return new THREE.Quaternion().setFromUnitVectors(base,dir).multiply(restQ);
- };
- const q1=aim(u,c,start,knee),q2=aim(c,f,knee,end);
+ const knee=ik.knee.copy(start).addScaledVector(axis,along).addScaledVector(bend,off);
+ const aim=(out,b,next,from,to)=>{const restQ=rest[b.name].q;const base=ik.base.copy(next.position).applyQuaternion(restQ).normalize(),dir=ik.dir.copy(to).sub(from).normalize();return out.setFromUnitVectors(base,dir).multiply(restQ)};
+ const q1=aim(ik.q1,u,c,start,knee),q2=aim(ik.q2,c,f,knee,end);
  u.quaternion.copy(pelvisQ).invert().multiply(q1);c.quaternion.copy(q1).invert().multiply(q2);
  f.quaternion.copy(q2).invert().multiply(footQ);
 }
@@ -228,16 +228,17 @@ export function realPerson(parent,opts={},height=1){
  const headAnchor=anchor('head',new THREE.Vector3(0,t.eyeC.y-.009,t.eyeC.z-.094));
  const hand=t.rest.hand_r?.p;const handAnchor=hand?anchor('hand_r',hand):null;
  const faces=[];root.traverse(o=>{if(o.isSkinnedMesh&&o.geometry.morphAttributes.position){o.updateMorphTargets();faces.push(o)}});
+ const poseScratch={delta:new THREE.Vector3(),tmp:new THREE.Vector3(),pq:new THREE.Quaternion(),pp:new THREE.Vector3(),target:new THREE.Vector3()};
  const person={g,hip,head,legs,arms,face:{jaw:0,round:0,smile:0,blink:0},faces,bagFit:t.bagFit,handAnchor,eyes:[],mouth:null,phase:rnd()*6,walk:0,opts,blender:true,real:true,headAnchor,bagAnchor,shoeMat:new THREE.MeshStandardMaterial({color:0x323432}),id:t.id,
   sync(){if(!g.visible)return;if(bagAnchor)bagAnchor.visible=!legs.every(l=>l.thigh.rotation.x<-.70&&l.knee.rotation.x>.50);for(const mesh of faces){const a=mesh.morphTargetInfluences;if(a){const active=this.useFace!==false;a[0]=active&&this.face.jaw>.006?this.face.jaw:0;a[1]=active&&this.face.round>.006?this.face.round:0;a[2]=active&&this.face.smile>.006?this.face.smile:0;a[3]=active&&this.face.blink>.006?this.face.blink:0}}for(const L of links){_q.setFromEuler(L.pivot.rotation);L.b.quaternion.copy(L.A).multiply(_q).multiply(L.B)}
    if(pelvis){
-    const delta=new THREE.Vector3(hip.position.x,hip.position.y-.92,hip.position.z);
-    pelvis.position.copy(pelvisRest).add(delta.clone().applyQuaternion(rootQinv));
+    const delta=poseScratch.delta.set(hip.position.x,hip.position.y-.92,hip.position.z);
+    pelvis.position.copy(pelvisRest).add(poseScratch.tmp.copy(delta).applyQuaternion(rootQinv));
     // Every frame starts from the original foot bind rotation so seated/jump poses do not inherit locomotion IK.
     for(const l of legs)if(l.footRest)l.foot.quaternion.copy(l.footRest);
     if(this.useIK!==false&&this.gait&&legs.every((l,i)=>Math.abs(l.thigh.rotation.x-this.gait.signature[i][0])<.0001&&Math.abs(l.knee.rotation.x-this.gait.signature[i][1])<.0001&&Math.abs(l.thigh.rotation.z)<.001)){
-      const pq=(t.rest[pelvis.parent.name]?.q||new THREE.Quaternion()).clone().multiply(pelvis.quaternion),pp=t.rest.pelvis.p.clone().add(delta);
-      for(let i=0;i<legs.length;i++){const l=legs[i],p=this.gait.feet[i];if(l.footBase&&l.shoeAnchor)solveLeg(l,t.rest,pq,pp,l.footBase.clone().add(new THREE.Vector3(p.x,p.y,p.z)),p.pitch)}
+      const pq=poseScratch.pq.identity();if(t.rest[pelvis.parent.name]?.q)pq.copy(t.rest[pelvis.parent.name].q);pq.multiply(pelvis.quaternion);const pp=poseScratch.pp.copy(t.rest.pelvis.p).add(delta);
+      for(let i=0;i<legs.length;i++){const l=legs[i],p=this.gait.feet[i];if(l.footBase&&l.shoeAnchor)solveLeg(l,t.rest,pq,pp,poseScratch.target.set(l.footBase.x+p.x,l.footBase.y+p.y,l.footBase.z+p.z),p.pitch)}
     }
    }}};
  g.scale.set(height*(opts.build||1),height,height);

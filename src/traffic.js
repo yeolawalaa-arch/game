@@ -1,7 +1,8 @@
 /* Continuous left-hand traffic on actual paved corridors. This module owns
  * all traffic movement; cars never use the player walkable area as a road. */
-import {vehicleOverlap,vehicleStaticOverlap} from './collision.js';
+import {vehicleOverlap,vehicleStaticOverlap,pedestrianStaticClear,pedestrianVehicleClear} from './collision.js';
 import {spinWheels} from './assets.js';
+import {curbRoute,initBusSchedule,busScheduleStep,updateBusDoors} from './bus-service.js';
 
 // Extents are the paved meshes in world.js, including each junction.
 const ROADS=[
@@ -56,14 +57,47 @@ function clearPose(world,t,p,others){
   const old={x:t.g.position.x,z:t.g.position.z,yaw:t.g.rotation.y};place(t,p);
   const ok=onRoad(t)&&vehicleStaticOverlap(world,t)<.002&&!overlap(t,others,.002);place(t,old);return ok;
 }
+// A bus bay must not be a permanent parking space. V10 put several
+// rentals and parked scenery cars at the curb on these same stretches.
+// Reserve the new bays once, before first render/traffic spawn, and move
+// only conflicting vehicles to the nearest viable existing road-side slot.
+// Never move a player's parked vehicle while a session is underway.
+export function reserveBusParking(world){
+ const fixed=staticCars(world),buses=world.traffic.filter(t=>t.busRoute!==undefined);
+ if(!buses.length||!fixed.length)return [];
+ const proxy=(pose,len=4.1,bounds=[1.0,len*.5])=>({len,g:{position:{x:pose.x,y:.04,z:pose.z},rotation:{y:pose.yaw},scale:{x:1,y:1,z:1},userData:{bounds}}});
+ const poses=(r,len,bounds,inc=.55)=>{const a=[];for(let s=0;s<r.L;s+=inc)a.push(proxy(sampleRoute(r,s),len,bounds));return a};
+ const bayPoses=buses.flatMap(t=>poses(curbRoute(world.routes[t.busRoute],t.busRoute),t.len,t.g.userData.bounds||[1.08,3.50],.26));
+ const ordinary=world.routes.flatMap(r=>poses(r,4.1,[1.02,2.05],.65));
+ const clashes=(q,pp)=>pp.some(t=>Math.hypot(q.g.position.x-t.g.position.x,q.g.position.z-t.g.position.z)<9&&vehicleOverlap(q,t)>.003);
+ const candidates=[];
+ for(let x=-84;x<=84;x+=4){if(Math.abs(x)<15)continue;for(const side of [-1,1])candidates.push({x,z:side*5.45,yaw:side<0?Math.PI/2:-Math.PI/2})}
+ for(let z=-64;z<=64;z+=4.5){if(Math.abs(z)<16)continue;for(const side of [-1,1])candidates.push({x:side*5.48,z,yaw:side>0?0:Math.PI})}
+ const moved=[];for(const q of fixed){
+   if(!clashes(q,bayPoses))continue;
+   const old={x:q.g.position.x,z:q.g.position.z,yaw:q.g.rotation.y,y:q.g.position.y};
+   const options=[...candidates].sort((a,b)=>Math.hypot(a.x-old.x,a.z-old.z)-Math.hypot(b.x-old.x,b.z-old.z));
+   let selected=null;
+   for(const p of options){
+     q.g.position.set(p.x,old.y,p.z);q.g.rotation.y=p.yaw;
+     if(!onRoad(q)||vehicleStaticOverlap(world,q)>.002||clashes(q,bayPoses)||clashes(q,ordinary)||fixed.some(o=>o!==q&&Math.hypot(o.g.position.x-p.x,o.g.position.z-p.z)<8&&vehicleOverlap(q,o)>.002))continue;
+     selected=p;break;
+   }
+   if(selected){q.heading=selected.yaw;q.busParking=true;moved.push({id:q.id||'parked',from:[old.x,old.z],to:[selected.x,selected.z]})}
+   else{q.g.position.set(old.x,old.y,old.z);q.g.rotation.y=old.yaw}
+ }
+ return moved;
+}
 export function setupRoutes(world){
   world.routes=LOOPS.map(nodes=>makeRoute(nodes));
+  world.busParking=reserveBusParking(world);
   const used=[],fixed=staticCars(world),a=world.traffic;
   // Buses stay on the broad main/ring roads; do not spawn on narrow east connector.
-  const order=[...a].sort((x,y)=>(y.len||0)-(x.len||0));
+  // Keep every V10 vehicle's route and spawn order; the new reverse bus is assigned last.
+  const order=[...a.filter(t=>t.busRoute!==1)].sort((x,y)=>(y.len||0)-(x.len||0)).concat(a.filter(t=>t.busRoute===1));
   for(let i=0;i<order.length;i++){
-    const t=order[i];let k=t.len>=6?0:i%world.routes.length;
-    t.route=world.routes[k];t.routeIndex=k;t.seed=i*1.31;t.vel=0;t.active=false;
+    const t=order[i];let k=t.busRoute??(t.len>=6?0:i%world.routes.length);
+    t.route=t.busRoute===undefined?world.routes[k]:curbRoute(world.routes[k],k);t.routeIndex=k;t.seed=i*1.31;t.vel=0;t.active=false;
     // All cars enter the simulation once, before first render, at safely spaced lanes.
     // If no free slot exists, keep the car out of service; never pop into occupied space.
     const start=(i*41+9)%t.route.L;
@@ -74,6 +108,7 @@ export function setupRoutes(world){
         t.s=s;place(t,p);t.active=true;used.push(t);break;
       }
     }
+    if(t.active&&t.busRoute!==undefined)initBusSchedule(t);
     t.g.visible=t.active;if(!t.active){t.g.position.set(10000,-50,10000);t.s=0;}
   }
   world.junctions=MIDPOINTS.map(([x,z])=>({x,z,owner:null}));
@@ -84,6 +119,30 @@ function speedLimitForSignal(t,green,j){
   const {x,z}=t.g.position,axis=Math.abs(t.dx)>Math.abs(t.dz)?'x':'z',u=axis==='x'?x:z,to=-(u)*(axis==='x'?t.dx:t.dz),line=8.6+(t.len||3.6)*.5;
   if(to<line-.1||green===axis)return Infinity;
   return Math.sqrt(Math.max(0,2*4.2*(to-line)));
+}
+// Pedestrians squeezed alongside a stopped bus give the vehicle room before
+// resuming their own route. Never waive the vehicle collision or relocate a
+// person: every step is physical, validated and directed toward a safer edge.
+export function yieldBusSpace(world,n,dt,walkable){
+ if(world.indoor||n.indoor||!n.g.visible)return null;
+ const p=n.g.position;let y=n.busYield;
+ if(y&&(!y.bus.active||Math.hypot(p.x-y.bus.g.position.x,p.z-y.bus.g.position.z)>7.0)){n.busYield=null;y=null;n.targetId=null;}
+ if(!y){for(const bus of world.traffic){if(bus.busRoute===undefined||!bus.active||bus.vel>.2)continue;
+  const q=bus.g.position,dx=p.x-q.x,dz=p.z-q.z,along=dx*bus.dx+dz*bus.dz,lat=dx*bus.dz-dz*bus.dx;
+  if(Math.abs(lat)>1.60||along<-(bus.len*.5+.45)||along>bus.len*.5+1)continue;
+  const side=Math.abs(lat)>.1?Math.sign(lat):1,rx=bus.dz*side,rz=-bus.dx*side,amount=2.12-Math.abs(lat);
+  y=n.busYield={bus,x:p.x+rx*amount,z:p.z+rz*amount,rx,rz};break;
+ }}
+ if(!y)return null;
+ const dx=y.x-p.x,dz=y.z-p.z,d=Math.hypot(dx,dz);n.activity='Giving bus room';
+ if(d<.08)return 0;
+ const m=Math.min(dt*1.65,d),ux=dx/d,uz=dz/d;
+ for(const [vx,vz] of [[ux,uz],[ux*.8+uz*.6,uz*.8-ux*.6],[ux*.8-uz*.6,uz*.8+ux*.6]]){
+  const x=p.x+vx*m,z=p.z+vz*m;
+  if(!walkable(world,x,z)||!pedestrianStaticClear(world,x,z)||!pedestrianVehicleClear(world,x,z,p.x,p.z))continue;
+  p.x=x;p.z=z;const want=Math.atan2(vx,vz);n.g.rotation.y+=angle(n.g.rotation.y,want)*Math.min(1,dt*7);return m/Math.max(dt,.001);
+ }
+ return 0;
 }
 export function stepTrafficRoutes(world,dt,seconds,green,player){
   if(!world.routes)setupRoutes(world);
@@ -104,7 +163,7 @@ export function stepTrafficRoutes(world,dt,seconds,green,player){
   }
   for(const t of active){
     const p=t.g.position,fx=t.dx,fz=t.dz,L=t.len||3.6,hit=nearestJunction(world,t);
-    let limit=t.speed,nearJ=hit?.j;
+    const bus=busScheduleStep(t,dt);let limit=Math.min(t.speed,bus.limit),nearJ=hit?.j;
     limit=Math.min(limit,speedLimitForSignal(t,green,nearJ));
     if(nearJ&&nearJ.owner!==t){
       const dx=nearJ.x-p.x,dz=nearJ.z-p.z,approach=dx*fx+dz*fz;
@@ -117,7 +176,16 @@ export function stepTrafficRoutes(world,dt,seconds,green,player){
     }
     for(const q of all){if(q===t)continue;const qp=q.g.position,rx=qp.x-p.x,rz=qp.z-p.z;if(rx*rx+rz*rz>250)continue;
       const along=rx*fx+rz*fz,lat=Math.abs(rx*fz-rz*fx),gap=along-L*.5-(q.len||3.6)*.5;
-      if(lat<1.85&&along>0&&gap<9)limit=Math.min(limit,Math.sqrt(Math.max(0,2*3.5*(gap-.65))));
+      if(lat<1.85&&along>0&&gap<9){
+        // A long bus easing out of a bay approaches curb parking at an
+        // angle. Use the actual planned path for stationary objects instead
+        // of treating every adjacent parked bike as if it were in its lane.
+        if(t.busRoute!==undefined&&fixed.includes(q)){
+          const bounds=t.g.userData.bounds||[1.08,L*.5],probe={len:L,g:{position:{x:0,z:0},rotation:{y:0},scale:t.g.scale,userData:{bounds:[bounds[0]+.08,bounds[1]+.15]}}};let hitDistance=Infinity;
+          for(let d=0;d<=Math.max(10,along+L*.5);d+=.25){const pose=sampleRoute(t.route,t.s+d);probe.g.position.x=pose.x;probe.g.position.z=pose.z;probe.g.rotation.y=pose.yaw;if(vehicleOverlap(probe,q)>.002){hitDistance=d;break;}}
+          if(Number.isFinite(hitDistance))limit=Math.min(limit,Math.sqrt(Math.max(0,2*3.5*(hitDistance-.15))));
+        }else limit=Math.min(limit,Math.sqrt(Math.max(0,2*3.5*(gap-.65))));
+      }
     }
     if(t.hazardUntil>seconds)limit=0;
     // Slow down naturally for the turn, not by rotating sideways mid-lane.
@@ -127,7 +195,7 @@ export function stepTrafficRoutes(world,dt,seconds,green,player){
     const old=t.s,oldPose={x:p.x,z:p.z,yaw:t.heading};
     let travel=0;
     // Swept increments keep collision safety even when a mobile frame stalls.
-    const d=t.vel*dt,n=Math.max(1,Math.ceil(d/.11));
+    const d=Math.min(t.vel*dt,bus.distance),n=Math.max(1,Math.ceil(d/.11));
     for(let i=0;i<n;i++){
       const advance=d/n,ss=(t.s+advance)%t.route.L,q=sampleRoute(t.route,ss);
       if(!clearPose(world,t,q,all)){
@@ -139,7 +207,7 @@ export function stepTrafficRoutes(world,dt,seconds,green,player){
     }
     if(!Number.isFinite(t.s)){t.s=old;place(t,oldPose);t.vel=0;}
     // Frustum culling handles far vehicles; no 78 m visibility pop.
-    t.g.visible=!world.indoor;spinWheels(t.g,travel);
+    t.g.visible=!world.indoor;spinWheels(t.g,travel);updateBusDoors(t,dt);
     if(t.driver)t.driver.head.rotation.y=Math.sin(seconds*.4+t.seed)*.07;
   }
 }

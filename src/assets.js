@@ -162,4 +162,14 @@ export function vehicleModel(name,parent,color){
  bakeMerge(g,{exclude:new Set(wheels),keep});for(const w of wheels){bakeMerge(w);w.traverse(o=>{if(o.isMesh)o.castShadow=false})}
  g.userData.wheels=wheels;g.userData.wheelRadius=name==='CityBus'?.44:name==='Rickshaw'?.29:.33;return g
 }
-export function spinWheels(g,distance){for(const w of g.userData.wheels||[])w.rotation.x=(w.rotation.x+distance/(g.userData.wheelRadius||.33))%(Math.PI*2)}
+export function spinWheels(g,distance){
+ const data=g.userData,r=data.wheelRadius||.33;
+ // Rotate the tyre/hub assembly independently of the stationary brake calipers.
+ for(const w of data.wheelSpinners||data.wheels||[])w.rotation.x=(w.rotation.x+distance/r)%(Math.PI*2);
+ if(data.frontWheelPivots?.length){const h=g.rotation.y,prev=data.wheelHeading??h,delta=Math.atan2(Math.sin(h-prev),Math.cos(h-prev));data.wheelHeading=h;
+  // Estimate steering from the actual chassis turn per metre, damping quick
+  // changes. Clamp it so the tyre remains in the existing wheel arch.
+  const target=Math.abs(distance)>.012?THREE.MathUtils.clamp(Math.atan(delta*(data.wheelbase||2)/distance),-.40,.40):0;
+  for(const w of data.frontWheelPivots)w.rotation.y=THREE.MathUtils.lerp(w.rotation.y,target,.23);
+ }
+}
