@@ -88,3 +88,18 @@
 .control-settings .control-toggle{display:flex;align-items:center;gap:9px;min-height:40px}
 .control-settings .control-toggle input{width:20px;height:20px;accent-color:var(--gold)}
 @media(prefers-reduced-motion:reduce){button,#notify{transition:none}}
+
+/* V14: mobile contextual action cluster and readable transit planner. */
+.touch-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;width:168px;pointer-events:none}
+#touch .touch-extra{width:72px;height:48px;border-radius:12px;font-size:11px;line-height:1.12;padding:4px;overflow-wrap:anywhere}
+#touch .touch-extra:active{background:#47765b}
+#touch .touch-actions #touchInteract{flex:none}
+.transit-list{display:grid;gap:8px;margin:12px 0;max-height:45vh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.transit-list article{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#233c30;border:1px solid #59776280;padding:12px;border-radius:12px}
+.transit-list article div{min-width:0;flex:1}
+.transit-list article small{color:#9fd7b8}
+.transit-list article b{display:block;margin-top:3px;font-size:14px}
+.transit-list article p{font-size:12px;margin:4px 0 0}
+.transit-list button{flex:none;font-size:12px;min-height:44px}
+#offlineOptions button{min-height:44px}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:500px){.touch-actions{width:160px}.touch-controls{bottom:74px}}

@@ -1,0 +1,22 @@
+const {chromium}=require('playwright-core'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.glb':'model/gltf-binary','.jpg':'image/jpeg','.png':'image/png','.json':'application/json'};
+const server=http.createServer((req,res)=>{let f=path.join(__dirname,'..',decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(err,b)=>{if(err){res.writeHead(404);res.end();return}res.setHeader('Content-Type',types[path.extname(f)]||'application/octet-stream');res.end(b)})});
+let browser;
+(async()=>{
+ await new Promise(r=>server.listen(8996,'127.0.0.1',r));
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1}),p=await ctx.newPage(),errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.goto('http://127.0.0.1:8996/?qa=1&qaManual=1',{waitUntil:'commit',timeout:120000});
+ await p.waitForFunction(()=>!document.getElementById('newGame').disabled&&!!window.__mumbaiQA,undefined,{timeout:180000});
+ const click=async id=>{const l=p.locator(id);await l.waitFor();await l.evaluate(e=>e.click())};
+ const step=async(n=3,dt=.04)=>p.evaluate(([n,dt])=>window.__qa.step(n,dt),[n,dt]);
+ await click('#newGame');await step();
+ await p.evaluate(()=>{const q=window.__qa,c=q.world.vehicles.find(v=>v.id==='car-mid');q.world.player.g.position.set(c.g.position.x,.24,c.g.position.z-2.8);q.step(3,.03)});await click('#driveButton');await step(55);assert.equal(await p.locator('#touchSprint').textContent(),'Accelerate');assert.equal(await p.locator('#touchJump').textContent(),'Brake');
+ await p.evaluate(()=>{const q=window.__qa,c=q.driving;c.g.position.set(20,.045,-2.65);c.heading=Math.PI/2;c.g.rotation.y=c.heading;q.step(6,.04)});
+ const cdp=await ctx.newCDPSession(p),center=async id=>{const b=await p.locator(id).boundingBox();assert(b&&b.width>=44);return{x:b.x+b.width/2,y:b.y+b.height/2}};
+ const acc=await center('#touchSprint'),brake=await center('#touchJump');
+ const snap=()=>p.evaluate(()=>{const q=window.__qa;return {id:q.driving?.id,pos:q.driving?.g.position.toArray(),km:q.state.vehicleRecords?.['car-mid']?.km,speed:Number(document.getElementById('vpSpeed').textContent)}});
+ let a=await snap();await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[acc]});await step(40);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});let b=await snap();assert(b.km>a.km&&b.speed>5,JSON.stringify({a,b}));await click('#driveButton');assert.equal((await snap()).id,'car-mid');assert(/Stop the vehicle/.test(await p.locator('#notify').textContent()));console.log('PASS real touch accelerator and moving exit rejected',b.speed);
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[brake]});await step(35);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await step(5);assert.equal((await snap()).speed,0);await click('#driveButton');await step(55);assert.equal((await snap()).id,undefined);assert.equal(await p.locator('#touchJump').textContent(),'Jump');assert.deepEqual(errors,[]);console.log('PASS real touch brake, stopped safe exit, on-foot controls restored; no JS errors');
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{await browser?.close();server.close()});

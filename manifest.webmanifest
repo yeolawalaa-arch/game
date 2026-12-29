@@ -1,0 +1,25 @@
+{
+  "name": "Mumbai Life 3D",
+  "short_name": "Mumbai Life",
+  "description": "Original fictional Mumbai-inspired life simulator",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101917",
+  "theme_color": "#101917",
+  "icons": [
+    {
+      "src": "assets/mumbai-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/mumbai-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
