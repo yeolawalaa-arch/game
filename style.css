@@ -103,3 +103,26 @@
 .transit-list button{flex:none;font-size:12px;min-height:44px}
 #offlineOptions button{min-height:44px}
 @media(pointer:coarse) and (orientation:landscape) and (max-height:500px){.touch-actions{width:160px}.touch-controls{bottom:74px}}
+
+/* V15: actual playable commercial venue and local approved directory, responsive */
+.commerce-intro{display:grid;gap:8px;text-align:left;max-width:100%;min-width:0}
+#commerceStatus{margin:0;padding:10px;border:1px solid #7c9f7e70;border-radius:9px;background:#243d30;color:#f3e5c6;font-size:12px;line-height:1.4}
+.commerce-tabs{display:flex;gap:7px;flex-wrap:wrap}
+.commerce-tabs button{min-height:44px;font-size:12px}
+.commerce-intro label{font-size:12px;color:#bacdc0;font-weight:650}
+.commerce-intro input,.commerce-intro select{width:100%;background:#192a24;color:#f5f8ef;padding:11px 10px;border:1px solid #76917a99;border-radius:9px;min-height:44px;font-size:15px;touch-action:manipulation}
+.commerce-list{display:grid;gap:8px;max-height:45vh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.commerce-card{background:#243b2f;border:1px solid #789d7d61;border-radius:11px;padding:11px;overflow-wrap:anywhere}
+.commerce-card h3{margin:6px 0;font-size:17px;color:#fff}
+.commerce-badge{font-size:10px;text-transform:uppercase;letter-spacing:.035em;color:#ffc381;font-weight:750}
+.commerce-card p{margin:5px 0;font-size:12px;line-height:1.4}
+.commerce-card .commerce-id{color:#c1cda9;font-size:11px}
+.commerce-card details{font-size:12px;padding:7px 4px}
+.commerce-card small{font-size:11px;line-height:1.4;color:#bbd0c0}
+.commerce-card details summary{color:#d6e9ce;cursor:pointer;min-height:28px}
+.commerce-items{display:grid;gap:8px}
+.commerce-items section{padding:8px;background:#14261e;border-radius:8px}
+.commerce-actions{gap:8px;display:flex;flex-wrap:wrap;align-items:center;margin-top:8px}
+.commerce-actions button,.commerce-actions a{font-size:12px;min-height:44px}
+.commerce-address{display:grid;grid-template-columns:minmax(65px,auto) 1fr;gap:4px 10px;font-size:11px}
+.commerce-address dt{color:#b3ccbd}.commerce-address dd{margin:0;min-width:0;overflow-wrap:anywhere}

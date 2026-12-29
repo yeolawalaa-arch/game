@@ -1,34 +1,35 @@
 /* Local single-player offline pack, explicitly downloaded by the player. */
-const RELEASE='life-20261229-v14-mobile-transit';
+const RELEASE='life-20261229-v15-commercial-directory';
 const CACHE='mumbai-offline-'+RELEASE;
 const SCOPE=self.registration.scope;
 const absolute=p=>new URL(p,SCOPE).href;
 const MARKER=absolute('__mumbai_offline_complete__');
 let pending=null;
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 async function ready(){return !!(await (await caches.open(CACHE)).match(MARKER))}
 async function pack(port){
- if(await ready()){port.postMessage({type:'ready'});return}
- if(pending){port.postMessage({type:'error',error:'Download already in progress.'});return}
+ if(await ready()){port.postMessage({release:RELEASE,type:'ready'});return}
+ if(pending){port.postMessage({release:RELEASE,type:'error',error:'Download already in progress.'});return}
  const job=async()=>{
   const manifest=await fetch(absolute('offline-files.json'),{cache:'no-store'});
   if(!manifest.ok)throw Error('Offline file list unavailable.');
   const list=await manifest.json();
   if(!Array.isArray(list)||list.length>150||list.some(p=>typeof p!=='string'||!(/^(?:assets\/[a-zA-Z0-9_./-]+|index\.html|manifest\.webmanifest|(?:bundle\.js|style\.css)\?v=life-[a-z0-9-]+)$/.test(p))||p.includes('..')))throw Error('Invalid release file list.');
   const c=await caches.open(CACHE);await c.delete(MARKER);
-  let count=0;for(const path of list){const url=absolute(path),res=await fetch(url,{cache:'reload'});if(!res.ok||res.type==='opaque')throw Error('Could not download '+path);await c.put(url,res);port.postMessage({type:'progress',done:++count,total:list.length})}
+  let count=0;for(const path of list){const url=absolute(path),res=await fetch(url,{cache:'reload'});if(!res.ok||res.type==='opaque')throw Error('Could not download '+path);await c.put(url,res);port.postMessage({release:RELEASE,type:'progress',done:++count,total:list.length})}
   await c.put(MARKER,new Response(RELEASE));return true;
  };
  pending=job();
- try{await pending;port.postMessage({type:'ready'})}
- catch(e){await caches.delete(CACHE);port.postMessage({type:'error',error:String(e.message||e)})}
+ try{await pending;port.postMessage({release:RELEASE,type:'ready'})}
+ catch(e){await caches.delete(CACHE);port.postMessage({release:RELEASE,type:'error',error:String(e.message||e)})}
  finally{pending=null}
 }
 self.addEventListener('message',event=>{
  const port=event.ports?.[0];if(!port)return;
  if(event.data?.type==='download')event.waitUntil(pack(port));
- if(event.data?.type==='status')event.waitUntil(ready().then(v=>port.postMessage({type:v?'ready':'empty'})));
- if(event.data?.type==='remove')event.waitUntil((async()=>{if(pending){port.postMessage({type:'error',error:'Wait for download to finish.'});return}await caches.delete(CACHE);port.postMessage({type:'empty'})})());
+ if(event.data?.type==='status')event.waitUntil(ready().then(v=>port.postMessage({release:RELEASE,type:v?'ready':'empty'})));
+ if(event.data?.type==='remove')event.waitUntil((async()=>{if(pending){port.postMessage({release:RELEASE,type:'error',error:'Wait for download to finish.'});return}await caches.delete(CACHE);port.postMessage({release:RELEASE,type:'empty'})})());
 });
 self.addEventListener('fetch',event=>{
  const req=event.request,u=new URL(req.url);

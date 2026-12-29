@@ -16,7 +16,7 @@ let browser;
  await p.goto(url,{waitUntil:'commit',timeout:120000});await ready();console.log('READY');
  await ui(p.locator('#offlineStart'));await p.getByRole('button',{name:'Download offline pack'}).waitFor({timeout:60000});
  await ui(p.getByRole('button',{name:'Download offline pack'}));await p.getByRole('button',{name:'Remove offline pack'}).waitFor({timeout:120000});
- const marker=await p.evaluate(async()=>{const c=await caches.open('mumbai-offline-life-20261229-v14-mobile-transit');return (await c.keys()).length});
+ const release=JSON.parse(fs.readFileSync(path.join(root,'offline-files.json'))).find(s=>s.startsWith('bundle.js?v=')).split('=')[1];const marker=await p.evaluate(async release=>{const c=await caches.open('mumbai-offline-'+release);return (await c.keys()).length},release);
  assert.equal(marker,JSON.parse(fs.readFileSync(path.join(root,'offline-files.json'))).length+1);console.log('PASS complete offline pack',marker);
  await ui(p.getByRole('button',{name:'Back',exact:true}));await ui(p.locator('#newGame'));await step();
  const r=await report();assert.equal(r.assets.loaded.length,30);assert.deepEqual(r.assets.errors,[]);

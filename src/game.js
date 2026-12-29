@@ -1,3 +1,4 @@
+import {playableCommercialRows,filterCommerce,fetchLocalDirectory,localGameOrigin} from './commercialDirectory.js';
 import {offlineRequest,offlineSupported} from './offline.js';
 import {transitRows} from './transitPlanner.js';
 import {SERVICE_POINTS,vehicleProfile,vehicleRecord,energyPercent,consumeVehicle,damageVehicle,serviceLocation,serviceQuote,applyVehicleService,setupVehicleLights,toggleVehicleControl,updateVehicleLights,parkVehicleLights,installServicePoints,mountVehiclePanel,renderVehiclePanel} from './vehicleSystems.js';
@@ -434,7 +435,7 @@ function moneyLog(){const tx=state.tx||[],today=tx.filter(t=>t.d===state.day),by
  modal('Paise ka hisaab','Cash '+fmt(state.cash)+' · Savings '+fmt(state.bankBalance||0)+' · Debt '+fmt(state.debt)+(state.pf?' · PF savings '+fmt(state.pf):'')+'. Har paisa kahan se aaya aur kahan gaya.',[['Economy manager',economyDashboard,true],['Back to journal',openJournal,false]],'<h3 class="slip-h">Aaj (Day '+state.day+')</h3><ul class="slip">'+sum+'</ul><h3 class="slip-h">Saare len-den</h3><ul class="slip log">'+rows+'</ul>')}
 function modal(title,body,actions,extra=''){paused=true;resetInput();show('modal',true);$('modalContent').innerHTML='<h2>'+escapeHtml(title)+'</h2><p>'+escapeHtml(body)+'</p>'+extra+'<div class="row" id="modalActions"></div>';actions.forEach(([label,fn,primary])=>{let b=document.createElement('button');b.textContent=label;b.className=primary?'primary':'secondary';b.onclick=fn;$('modalActions').append(b)});$('modalActions').querySelector('button')?.focus()}
 function closeModal(){show('modal',false);paused=false;resetInput();persist();}
-function openMenu(){if(!started||ride||inspecting)return;modal('Mumbai Life','The city follows real Mumbai time in live mode. Use the accelerated clock to experience a full routine faster. NPC routines continue while menus are open.',[['Back to game',closeModal,true],[state.clockMode==='live'?'Switch to 90× simulated time':'Use real Mumbai time',()=>{state.clockMode=state.clockMode==='live'?'sim':'live';if(state.clockMode==='live'){if(state.dayGuide)state.dayGuide.enabled=false;state.liveDate=mumbaiNow().date;syncLive()}closeModal();updateHUD();toast(state.clockMode==='live'?'Live Mumbai clock':'Accelerated clock · 90×')},false],['New life selector',()=>{if(driving)exitVehicle();persist();activateRoom(world,null);started=false;paused=false;dialog=null;show('modal',false);show('start',true);show('continueGame',true)},false],['Weather: '+world.weather.mode+' (change)',()=>{world.weather.mode=world.weather.mode==='auto'?'rain':world.weather.mode==='rain'?'clear':'auto';closeModal();toast('Weather · '+world.weather.mode)},false],['Graphics quality · '+qualityMode.toUpperCase(),graphicsMenu,false],['Economy manager',economyDashboard,false],['Touch & gamepad controls',controlsMenu,false],['Cheat codes · Sandbox',cheatMenu,false],['Travel planner',transitMenu,false],['Offline play',offlineMenu,false],['Save game',()=>{persist();closeModal();toast('Game saved')},false]])}
+function openMenu(){if(!started||ride||inspecting)return;modal('Mumbai Life','The city follows real Mumbai time in live mode. Use the accelerated clock to experience a full routine faster. NPC routines continue while menus are open.',[['Back to game',closeModal,true],[state.clockMode==='live'?'Switch to 90× simulated time':'Use real Mumbai time',()=>{state.clockMode=state.clockMode==='live'?'sim':'live';if(state.clockMode==='live'){if(state.dayGuide)state.dayGuide.enabled=false;state.liveDate=mumbaiNow().date;syncLive()}closeModal();updateHUD();toast(state.clockMode==='live'?'Live Mumbai clock':'Accelerated clock · 90×')},false],['New life selector',()=>{if(driving)exitVehicle();persist();activateRoom(world,null);started=false;paused=false;dialog=null;show('modal',false);show('start',true);show('continueGame',true)},false],['Weather: '+world.weather.mode+' (change)',()=>{world.weather.mode=world.weather.mode==='auto'?'rain':world.weather.mode==='rain'?'clear':'auto';closeModal();toast('Weather · '+world.weather.mode)},false],['Graphics quality · '+qualityMode.toUpperCase(),graphicsMenu,false],['Economy manager',economyDashboard,false],['Touch & gamepad controls',controlsMenu,false],['Cheat codes · Sandbox',cheatMenu,false],['Travel planner',transitMenu,false],['City marketplace',()=>commercialMenu(),false],['Offline play',offlineMenu,false],['Save game',()=>{persist();closeModal();toast('Game saved')},false]])}
 // --- Cheat codes: type them while walking (e.g. P A I S A) or enter them from Menu → Cheat code.
 let turbo=false,cheatBuf='',runToggle=false,e_caps=false,lastTiredMsg=-99,sprintT=0,jumpY=0,jumpV=0,baseY=.24;
 const CHEATS={
@@ -475,6 +476,7 @@ function phoneApps(){return [
  {id:'food1',name:FOOD_APPS[1].name,em:'🍛',bg:'#fc8019',run:()=>foodApp(FOOD_APPS[1])},
  {id:'ride',name:RIDE_APP,em:'🛺',bg:'#f9c80e',run:rideApp},
  {id:'transit',name:'City Transit',em:'🚆',bg:'#146b78',run:transitMenu},
+ {id:'commerce',name:'Marketplace',em:'🏬',bg:'#75583e',run:()=>commercialMenu()},
  {id:'jobs',name:JOB_APP,em:'💼',bg:'#2d6cdf',run:jobApp},
  {id:'gig',name:GIG_APP,em:'🛵',bg:'#16a085',run:gigApp},
  {id:'biz',name:BIZ_APP,em:'🏪',bg:'#8e44ad',run:bizApp},
@@ -484,6 +486,63 @@ function phoneApps(){return [
  {id:'bank',name:'Bank',em:'🏦',bg:'#267467',run:bankMenu},
  {id:'money',name:'Hisaab',em:'📒',bg:'#34495e',run:moneyLog}]}
 function openPhone(){if(!started||ride||inspecting||dialog)return;show('modal',false);if(!handset)handset=createPhone({state:()=>state,pause:v=>{paused=v;resetInput();if(!v)persist()},apps:phoneApps,player:()=>world.player.g.position,heading:()=>driving?driving.heading:world.player.g.rotation.y,places:()=>[...spots,...world.stores.filter(s=>!spots.some(x=>x.id===s.id)).map(s=>({...s,kind:s.kind||'store'}))].filter(s=>Number.isFinite(s.x)&&s.kind!=='homeRoom'&&s.kind!=='lobbyRoom'&&s.kind!=='buildingRoom'),homeId:()=>PATHS[state.path].home,workId:()=>job().spot,setWaypoint:id=>{state.waypoint=id;updateHUD()},waypoint:()=>state.waypoint,weatherText:()=>world.weather?.wet>.35?'🌧️ Baarish':'⛅ 29°C',buildings:()=>world.buildingRects,driving:()=>!!driving,hidden:()=>paused||!!world.indoor||!!ride,toast});handset.open()}
+// First-party marketplace catalogue: public sample city venues work offline;
+ // actual approved data is only requested on the dedicated local read-only origin.
+let commercialRows=null,commercialMode='game',localCommerceRows=null,commerceQuery='',commerceCategory='all';
+function commercialMenu(atDesk=false){
+ if(!started||ride||inspecting)return;
+ commercialRows ||= playableCommercialRows(spots,world,{districtAt});
+ const canLocal=localGameOrigin(location);
+ if(!canLocal)commercialMode='game';
+ const html='<section class="commerce-intro"><p id="commerceStatus" role="status"></p><div class="commerce-tabs" id="commerceTabs"></div><label for="commerceSearch">Search business, game property ID, venue or locality</label><input type="search" id="commerceSearch" autocomplete="off" maxlength="100" placeholder="NAAW, Dadar, MBL-NA..."><label for="commerceCategory">Category</label><select id="commerceCategory"></select><div id="commerceCount" class="tiny" aria-live="polite"></div><section id="commerceList" class="commerce-list"></section></section>';
+ modal(atDesk?'Marketplace · Central Plaza desk':'City marketplace','Discover places you can visit and shop with game cash. All locations and property IDs are fictional; no verified Mumbai PINs, real rental agreements or real payment inside the game. Public build has no business accounts; the local approved catalogue is separate.',[['Back to game',closeModal,true],['Back to phone',openPhone,false]],html);
+ const status=$('commerceStatus'),tabs=$('commerceTabs'),search=$('commerceSearch'),category=$('commerceCategory'),list=$('commerceList'),count=$('commerceCount');
+ const alive=()=>list.isConnected;
+ const rows=()=>commercialMode==='local'?(localCommerceRows||[]):commercialRows;
+ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+ const button=(txt,fn)=>{const e=el('button',txt,'secondary');e.type='button';e.onclick=fn;return e};
+ const link=(text,url)=>{const a=el('a',text,'catalog-link');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a};
+ const setRoute=id=>{
+  if(state.gig||state.meeting){toast('Finish the active mission before changing your waypoint.');return}
+  const p=spotAny(id);if(!p)return;
+  state.waypoint=p.id;persist();closeModal();updateHUD();toast('Route to '+p.label);
+ };
+ const detail=(r)=>{
+  const card=el('article',null,'commerce-card');
+  const badge=el('span',r.kind,'commerce-badge');card.append(badge,el('h3',r.title),el('p',r.category+' · '+r.area,'commerce-meta'),el('p',r.propertyId+(r.propertyName?' · '+r.propertyName:''),'commerce-id'));
+  if(r.address){const d=el('details');d.append(el('summary','Fictional game address'),el('p',r.address));const fields=[['Building',r.building],['Unit',r.unit],['Floor',r.floor],['Street',r.street],['Locality',r.area],['City',r.city],['State',r.state],['Game GPS',r.coordinates]];const dl=el('dl',null,'commerce-address');for(const [k,v] of fields)if(v){dl.append(el('dt',k),el('dd',v))}d.append(dl,el('small','Real PIN and geographic coordinates: not verified.'));card.append(d)}
+  if(r.openHours)card.append(el('small','Hours: '+r.openHours));
+  if(r.floorAreaM2)card.append(el('small','Proposed simulation floor area: '+r.floorAreaM2+' m².'));
+  if(r.catalog.length){const d=el('details');d.append(el('summary','Browse catalogue ('+r.catalog.length+')'));
+   const items=el('div',null,'commerce-items');for(const it of r.catalog){const item=el('section');item.append(el('b',it.title));if(it.description)item.append(el('p',it.description));if(it.price)item.append(el('small',it.price+(r.origin==='local'&& !r.founding?' · supplied catalogue label, not a game offer':'')));if(it.url)item.append(link('View on listed external website ↗',it.url));items.append(item)}d.append(items);card.append(d)}
+  const actions=el('div',null,'row commerce-actions');
+  if(r.routeId&&spotAny(r.routeId)){const go=button('Set route to venue',()=>setRoute(r.routeId));go.disabled=!!(state.gig||state.meeting);actions.append(go)}
+  if(r.deskRoute&&spotAny(r.deskRoute)){const go=button('Route to Central Plaza information desk',()=>setRoute(r.deskRoute));go.disabled=!!(state.gig||state.meeting);actions.append(go);card.append(el('small','Proposed unit is not an enterable branded store. The shared information desk is a separate existing venue.'))}
+  if(r.website)actions.append(link(r.founding||r.origin==='game'?'Official NAAW website ↗':'Business website ↗',r.website));
+  if(!r.routeId&&!r.deskRoute)card.append(el('small','No linked playable location yet.'));
+  card.append(actions);return card;
+ };
+ const draw=()=>{
+  if(!alive())return;const filtered=filterCommerce(rows(),commerceQuery,commerceCategory);list.replaceChildren();count.textContent=filtered.length+' listings · '+(commercialMode==='local'?'local approved snapshot and proposed units':'public fictional playable venues');
+  for(const r of filtered.slice(0,150))list.append(detail(r));if(filtered.length>150)list.append(el('p','Refine the search to view the remaining listings.'));
+  if(!filtered.length)list.append(el('p','No matching listings. Try another name, game property ID or locality.'));
+ };
+ const mode=next=>{commercialMode=next;commerceCategory='all';commerceQuery='';search.value='';refresh()};
+ const refresh=()=>{
+  if(!alive())return;
+  status.textContent=commercialMode==='local'?'LOCAL READ-ONLY SNAPSHOT · Only approved catalogue data, protected NAAW and proposed virtual units. No accounts or transactions.':'PUBLIC GAME DIRECTORY · Original fictional venues and protected NAAW showcase. No live third-party business listings.';
+  tabs.replaceChildren(button('Playable venues',()=>mode('game')));
+  if(canLocal){const b=button(localCommerceRows?'Refresh local approved catalogue':'Connect local approved catalogue',async()=>{
+   status.textContent='Loading the opt-in local read-only catalogue…';b.disabled=true;
+   try{const data=await fetchLocalDirectory(location,commercialRows);if(alive()){localCommerceRows=data;mode('local')}}
+   catch(e){if(alive()){localCommerceRows=null;mode('game');status.textContent='Local catalogue unavailable. Public venues are still usable.';}}
+  });tabs.append(b);if(localCommerceRows&&commercialMode!=='local')tabs.append(button('Show connected local catalogue',()=>mode('local')))}
+  category.replaceChildren();const o=el('option','All categories');o.value='all';category.append(o);
+  for(const c of [...new Set(rows().map(r=>r.category))].sort()){const o=el('option',c);o.value=c;category.append(o)}
+  if(![...category.options].some(o=>o.value===commerceCategory))commerceCategory='all';category.value=commerceCategory;draw();
+ };
+ search.value=commerceQuery;search.oninput=()=>{commerceQuery=search.value;draw()};category.onchange=()=>{commerceCategory=category.value;draw()};refresh();
+}
 function transitMenu(){
  if(!started||ride||inspecting)return;
  const rows=transitRows(spots,BUS_STOPS,world.traffic,busETA,world.indoor?(state.lastStreet||spotAny(PATHS[state.path].home)):world.player.g.position);
@@ -648,7 +707,7 @@ function startArcadeGame(game){
  catch(e){console.error(e);close();toast('Game could not open. No game cash charged.')}
 }
 
-function storeMenu(s){if(s.type==='arcade'){arcadeMenu();return}if(s.items[0]?.[3]){const owned=new Set((state.inventory||[]).map(i=>i.label));const cards=s.items.map((i,k)=>{const short=i[1]-state.cash;return '<button class="shoe-card'+(short>0?' short':'')+'" data-k="'+k+'"><img src="assets/naaw/cut/'+i[3]+'.png" alt=""><b>'+escapeHtml(i[0])+'</b><span>'+fmt(i[1])+(owned.has(i[0])?' · owned':'')+'</span>'+(short>0?'<small>'+fmt(short)+' aur chahiye</small>':'<small>Khareed ke pehno</small>')+'</button>'}).join('');modal(s.label,'Official NAAW designs from wearnaaw.com. Buy with game cash and wear them instantly. Game prices only, no real order.',[['Continue browsing',closeModal,true]],'<div class="shoe-grid">'+cards+'</div>');document.querySelectorAll('#modalContent .shoe-card').forEach(b=>b.onclick=()=>itemBuy(s,s.items[+b.dataset.k]));return}modal(s.label,'Browse the in-game selection. Prices are game prices, not real orders.',[...s.items.map(i=>[i[0]+' · '+fmt(i[1]),()=>itemBuy(s,i),false]),['Continue browsing',closeModal,true]])}
+function storeMenu(s){if(s.type==='arcade'){arcadeMenu();return}if(s.items[0]?.[3]){const owned=new Set((state.inventory||[]).map(i=>i.label));const cards=s.items.map((i,k)=>{const short=i[1]-state.cash;return '<button class="shoe-card'+(short>0?' short':'')+'" data-k="'+k+'"><img src="assets/naaw/cut/'+i[3]+'.png" alt=""><b>'+escapeHtml(i[0])+'</b><span>'+fmt(i[1])+(owned.has(i[0])?' · owned':'')+'</span>'+(short>0?'<small>'+fmt(short)+' aur chahiye</small>':'<small>Khareed ke pehno</small>')+'</button>'}).join('');modal(s.label,'Official NAAW designs from wearnaaw.com. Buy with game cash and wear them instantly. Game prices only, no real order.',[['Continue browsing',closeModal,true]],'<div class="shoe-grid">'+cards+'</div>');document.querySelectorAll('#modalContent .shoe-card').forEach(b=>b.onclick=()=>itemBuy(s,s.items[+b.dataset.k]));return}modal(s.label,'Browse the in-game selection. Prices are game prices, not real orders.',[...s.items.map(i=>[i[0]+' · '+fmt(i[1]),()=>itemBuy(s,i),false]),...(s.id==='mall1'?[['Marketplace catalogue desk',()=>commercialMenu(true),false]]:[]),['Continue browsing',closeModal,true]])}
 function tryOn(s){modal(s.type==='experience'?'NAAW · Experience table':'Sneaker inspection','Pick up a pair, rotate it, inspect it from every side, or try it on. Each 3D shoe is built from its official NAAW product photo.',[...s.items.map(i=>['Pick up '+i[0].replace('NAAW ',''),()=>beginInspection(i),false]),['Official catalog',openCatalog,false],...(s.type==='experience'?[['Virtual customization studio',customStudioMenu,false]]:[]),['Keep exploring',closeModal,true]])}
 function applyOwnedShoe(i){if(!i)return;world.player.shoeMat.color.setHex(i.color||0x303030);if(i.custom)wearCustom(world.player,i.custom);else if(i.slug){wearNaaw(world.player,i.slug);world.player.customDesign=null}}
 function equipOwned(i){for(const it of state.inventory)it.equipped=false;i.equipped=true;applyOwnedShoe(i);note('Equipped '+i.label);persist();updateHUD();toast(i.label+' equipped')}

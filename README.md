@@ -92,3 +92,8 @@ An expanded playable eastern neighbourhood has mixed-income housing, a fictional
 - This compact fictional city remains stylized, not a full or photo-real map of Mumbai.
 
 Run `node scripts/qa-v14-offline-transit.cjs` with local Chrome (or set CHROME_PATH). The test starts an isolated localhost server and temporary browser context; it does not mutate user browser data.
+
+### V15 — Integrated city marketplace directory
+Open the in-game phone → Marketplace (also in Menu) to search the existing playable fictional retail, food, sports, entertainment and work venues by business name, game property ID, category or locality. View venue catalogue and set a waypoint to a real **in-game** exterior entrance. At Mumbai Central Plaza's interior browsing point, use the Marketplace catalogue desk. Original NAAW founding showroom and retail links remain; virtual shoe purchases still use existing gameplay. No actual business registrations, leases, payments, geographic addresses or third-party live data on GitHub Pages.
+
+On an explicitly launched dedicated local gateway at http://localhost:8790/game/, select Connect local approved catalogue. It retrieves only the reviewed public directory from the local marketplace through a credential-free same-origin GET. The public hosted game never tries localhost. Proposed units not physically built are explicitly labeled, cannot be routed to as stores, and can instead route to the separate existing Central Plaza information desk. Reviewed external websites open only following player clicks; no auto-loaded remote photos, ad analytics, owner accounts or private contact details. No local API response is exported to GitHub or saved in the game cache.
