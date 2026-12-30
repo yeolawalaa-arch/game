@@ -51,7 +51,7 @@ function stepTo(world,o,x,z,speed,dt,stop=.16){
  }
  return 0;
 }
-function groundY(p){return p.x>12.5&&p.x<23.5&&p.z>-51&&p.z<-27?.31:sidewalkAt(p.x,p.z)?.24:.065}
+function groundY(p){if(p.x<-102.5&&p.z>=-64.5&&p.z<=-30.5)return p.x>-109.5?.15:.115;return p.x>12.5&&p.x<23.5&&p.z>-51&&p.z<-27?.31:sidewalkAt(p.x,p.z)?.24:.065}
 function animate(o,speed,dt,time){
  o.phase+=dt*(speed>0.05?speed*8:2);
  for(const l of o.legs)l.group.rotation.x=Math.sin(o.phase+l.phase)*Math.min(.58,speed*.43);
