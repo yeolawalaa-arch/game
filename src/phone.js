@@ -12,6 +12,11 @@ function nearestOnRoad(x, z) { let best = null; for (const [a, b] of EDGES) { co
 
 // Shortest road route from (sx,sz) to (tx,tz): off-road leg, roads, off-road leg.
 export function roadRoute(sx, sz, tx, tz) {
+  // Coast access is via the physical seawall gap at z=-46, not across the wall.
+  const fromBeach=sx<-102.5,toBeach=tx<-102.5;
+  if(fromBeach&&toBeach)return [[sx,sz],[tx,tz]];
+  if(toBeach)return [...roadRoute(sx,sz,-101.8,-46),[-108,-46],[tx,tz]];
+  if(fromBeach)return [[sx,sz],[-108,-46],...roadRoute(-101.8,-46,tx,tz)];
   const s = nearestOnRoad(sx, sz), t = nearestOnRoad(tx, tz);
   if (s.a === t.a && s.b === t.b || Math.hypot(sx - tx, sz - tz) < 12) return [[sx, sz], [s.x, s.z], [t.x, t.z], [tx, tz]].filter((p, i, A) => i === 0 || Math.hypot(p[0] - A[i - 1][0], p[1] - A[i - 1][1]) > .5);
   const pos = { ...NODES, _s: [s.x, s.z], _t: [t.x, t.z] }, adj = {};
@@ -160,9 +165,9 @@ export function createPhone(api) {
   }
   function drawMap(cv, route, dest) {
     const c = cv.getContext('2d'), W = cv.width, H = cv.height, p = api.player(), heading = api.heading();
-    const sc = Math.min(W / 320, H / 190), px = x => W / 2 + (x-46) * sc, pz = z => H / 2 + z * sc;
+    const sc = Math.min(W / 350, H / 190), px = x => W / 2 + (x-30) * sc, pz = z => H / 2 + z * sc;
     c.fillStyle = '#eef0eb'; c.fillRect(0, 0, W, H);
-    c.fillStyle = '#9fc9e8'; c.fillRect(0, 0, px(-104), H);
+    c.fillStyle = '#9fc9e8'; c.fillRect(0, 0, px(-104), H); c.fillStyle='#e1cda1';c.fillRect(px(-137),pz(-66),34*sc,37*sc);
     c.fillStyle = '#c9e7c3'; for (const [x, z, w, d] of [[-36.5, -14, 6, 5], [42, 14, 6, 5], [-12.7, 14, 6, 5], [42, -14, 6, 5], [14, -40, 18, 14]]) c.fillRect(px(x - w / 2), pz(z - d / 2), w * sc, d * sc);
     c.fillStyle = '#dcdad5'; for (const r of api.buildings()) c.fillRect(px(r.x - r.w / 2), pz(r.z - r.d / 2), r.w * sc, r.d * sc);
     const road = (x0, z0, x1, z1, wd) => { c.lineCap = 'butt'; c.strokeStyle = '#c4c7cc'; c.lineWidth = (wd + 1.4) * sc; c.beginPath(); c.moveTo(px(x0), pz(z0)); c.lineTo(px(x1), pz(z1)); c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = wd * sc; c.stroke(); };

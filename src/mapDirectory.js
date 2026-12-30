@@ -3,9 +3,9 @@ import {buildPropertyDirectory,PROPERTY_SEARCH_FIELDS,matchingProperties,gameCoo
 const roads=[[-102,-7.4,300,14.8],[-7.4,-82,14.8,164],[-102,-82,12,164],[90,-82,12,164],[-102,-82,204,12],[-102,70,204,12],[180,-69,12,138],[105,-6,10,58],[105,-52,90,12],[105,40,90,12]];
 const districtRegions=[
  ['Bandra West',-81,-65,72,56],['Andheri',9,-65,74,56],['Dadar',-81,9,72,56],['BKC',9,9,74,56],
- ['Harbour Extension',106,-65,72,57],['Harbour Extension',116,10,61,29],['Colaba Waterfront',-89,34,14,35]
+ ['Harbour Extension',106,-65,72,57],['Harbour Extension',116,10,61,29],['Colaba Waterfront',-89,34,14,35],['Juhu Coast (game)',-136,-64,32,33]
 ];
-const labels=[['BANDRA WEST','Bandra West',-48,-58],['ANDHERI','Andheri',49,-58],['DADAR','Dadar',-52,58],['BKC','BKC',50,58],['HARBOUR','Harbour Extension',146,-57],['HARBOUR SOUTH','Harbour Extension',150,36],['MARINE DRIVE','Marine Drive',-93,23],['COLABA','Colaba Waterfront',-81,39]];
+const labels=[['BANDRA WEST','Bandra West',-48,-58],['ANDHERI','Andheri',49,-58],['DADAR','Dadar',-52,58],['BKC','BKC',50,58],['HARBOUR','Harbour Extension',146,-57],['HARBOUR SOUTH','Harbour Extension',150,36],['MARINE DRIVE','Marine Drive',-93,23],['COLABA','Colaba Waterfront',-81,39],['JUHU','Juhu Coast (game)',-118,-60]];
 export const CATEGORIES=[
  ['all','All places'],['day','Your day'],['transport','Transport'],['food','Food & cafés'],
  ['shops','Shops & games'],['properties','Commercial spaces'],['buildings','Buildings & services'],['parks','Parks & leisure']
@@ -17,7 +17,7 @@ export function atlasCategory(s,ctx={}){
  if(s.kind==='ferry'||s.kind==='airport'||s.kind==='travel'||s.kind==='bus'||s.kind==='busStop'||/bus|metro|rail|local station/i.test(s.service||'')||/\bbus stop\b/i.test(s.label))return 'transport';
  if(s.kind==='food'||s.kind==='stall'||s.type==='cafe')return 'food';
  if(s.kind==='store'&&!['hospital','office','clinic','lobby','residential'].includes(s.type))return 'shops';
- if(['work','home','hospital','building','office','clinic','lobby','service','civic'].includes(s.kind)||['hospital','office','clinic','lobby','residential'].includes(s.type))return 'buildings';
+ if(['work','home','hospital','building','office','clinic','lobby','service','civic','hotel'].includes(s.kind)||['hospital','office','clinic','lobby','residential'].includes(s.type))return 'buildings';
  return 'parks';
 }
 export function atlasEntries(spots,ctx={}){
@@ -33,14 +33,14 @@ const m=(c,txt,x,z,size=16,col='#a3b9ae',align='center')=>{c.fillStyle=col;c.tex
 const line=(c,x,y,xx,yy)=>{c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.stroke()};
 const rect=(c,x,y,w,h)=>{c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,5);else c.rect(x,y,w,h)};
 function pinColor(e,ctx){return e.spot.id===ctx.route?'#73b9ff':e.spot.id===ctx.home?'#ffc788':e.spot.id===ctx.work?'#96e8ba':e.spot.kind==='bus'||e.spot.kind==='busStop'||e.spot.service==='bus'?'#f5b562':palettes[e.category]||'#9daea3'}
-export function atlasTransform(canvas){const w=canvas.width,h=canvas.height,s=Math.min((w-32)/310,(h-42)/172),ox=(w-310*s)/2,oy=(h-172*s)/2;return {s,px:x=>ox+(x+108)*s,pz:z=>oy+(z+86)*s}}
+export function atlasTransform(canvas){const w=canvas.width,h=canvas.height,s=Math.min((w-32)/342,(h-42)/172),ox=(w-342*s)/2,oy=(h-172*s)/2;return {s,px:x=>ox+(x+140)*s,pz:z=>oy+(z+86)*s}}
 export function drawAtlas(canvas,world,ctx,entries,filtered=entries,district=''){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,{s,px,pz}=atlasTransform(canvas),show=new Set(filtered.map(e=>e.spot.id));
  c.fillStyle='#0b2024';c.fillRect(0,0,w,h);const gr=c.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#123d49');gr.addColorStop(1,'#113031');c.fillStyle=gr;c.fillRect(0,0,w,h);
- c.fillStyle='#29483b';c.fillRect(px(-104),pz(-84),300*s,168*s);
+ c.fillStyle='#29483b';c.fillRect(px(-104),pz(-84),300*s,168*s);c.fillStyle='#c6b18a';c.fillRect(px(-137),pz(-66),34*s,37*s);
  // Coast contour and restrained block shading. Road locations mirror the existing playable geometry.
  c.strokeStyle='#628c89';c.lineWidth=1.5;line(c,px(-104),pz(-84),px(-104),pz(84));
- for(const [name,x,z,ww,dd] of districtRegions){c.fillStyle=district&&name===district?'#58827255':'#365949';rect(c,px(x),pz(z),ww*s,dd*s);c.fill()}
+ for(const [name,x,z,ww,dd] of districtRegions){c.fillStyle=name==='Juhu Coast (game)'?'#d1bb8b':district&&name===district?'#58827255':'#365949';rect(c,px(x),pz(z),ww*s,dd*s);c.fill()}
  c.fillStyle='#26383a';for(const [x,z,ww,dd] of roads)c.fillRect(px(x),pz(z),ww*s,dd*s);
  c.strokeStyle='#5a695f';c.lineWidth=1.4;
  for(const [x,z,ww,dd] of roads){if(ww>dd){line(c,px(x),pz(z),px(x+ww),pz(z));line(c,px(x),pz(z+dd),px(x+ww),pz(z+dd))}else{line(c,px(x),pz(z),px(x),pz(z+dd));line(c,px(x+ww),pz(z),px(x+ww),pz(z+dd))}}

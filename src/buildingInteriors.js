@@ -12,11 +12,13 @@ const VENUES=[
  {spot:'cityHospital',id:'hospital-reception',type:'hospital',name:'City Hospital · Reception & ward',brand:'CITY HOSPITAL',subtitle:'RECEPTION • OUTPATIENT CARE',w:18,d:18,open:0,close:24,accent:0x4d8e8e,floor:0xd2dad4,staff:'Asha Patil',role:'Hospital receptionist',shirt:0x448a8d},
  {spot:'policeStation',id:'police-reception',type:'police',name:'Neighbourhood Police Station',brand:'POLICE STATION',subtitle:'PUBLIC RECEPTION • INCIDENT DESK',w:16,d:17,open:0,close:24,accent:0x5a674c,floor:0xbeb7a7,staff:'Inspector S. Patil',role:'Police officer',shirt:0xb9a477},
  {spot:'districtCourt',id:'court-hearing',type:'court',name:'District Court · Hearing room',brand:'DISTRICT COURT',subtitle:'FICTIONAL HEARINGS • PUBLIC GALLERY',w:18,d:20,open:9,close:18,accent:0x63564a,floor:0xc4b4a0,staff:'Advocate Mira Shah',role:'Lawyer',shirt:0x323a40},
- {spot:'licensedPropShop',id:'licensed-prop-room',type:'licensed',name:'Licensed Gun Shop · Fictional display collection',brand:'LICENSED PROP SHOP',subtitle:'GAME PERMIT • DISPLAY PROPS ONLY',w:14,d:16,open:0,close:24,accent:0x3e6a66,floor:0xc7bfae,staff:'Dev Rao',role:'Fictional collection clerk',shirt:0x56756e}
+ {spot:'licensedPropShop',id:'licensed-prop-room',type:'licensed',name:'Licensed Gun Shop · Fictional display collection',brand:'LICENSED PROP SHOP',subtitle:'GAME PERMIT • DISPLAY PROPS ONLY',w:14,d:16,open:0,close:24,accent:0x3e6a66,floor:0xc7bfae,staff:'Dev Rao',role:'Fictional collection clerk',shirt:0x56756e},
+ {spot:'heritageHotel',id:'heritage-hotel-lobby',type:'hotel',name:'Sagar Palace · Lobby & Fitness Club',brand:'SAGAR PALACE',subtitle:'FIVE-STAR GAME HOTEL • RECEPTION',w:20,d:23,open:0,close:24,accent:0x76604e,floor:0xe4ceb2,staff:'Rhea D’Souza',role:'Hotel reception',shirt:0x594b45},
+ {spot:'heritageHotel',id:'heritage-hotel-suite',type:'hotelSuite',name:'Sagar Palace · Private Sea-view Suite',brand:'SAGAR PALACE',subtitle:'GUEST SUITE • GAME HOTEL',w:13,d:17,open:0,close:24,accent:0x907963,floor:0xe6d4b5,staff:'',role:'',shirt:0x594b45}
 ];
 // Actual front-wall positions from world.js. Keep trim inside façade and leave the
 // walkable sidewalk unobstructed. A marker is always retained at the existing spot.
-const FRONTS={luxHome:-12,midHome:-12,poorHome:13,luxWork:12,midWork:-12,poorWork:12,cityHospital:-13.5,policeStation:-42,districtCourt:-40,licensedPropShop:-40.5};
+const FRONTS={luxHome:-12,midHome:-12,poorHome:13,luxWork:12,midWork:-12,poorWork:12,cityHospital:-13.5,policeStation:-42,districtCourt:-40,licensedPropShop:-40.5,heritageHotel:-44};
 export const BUILDING_ROOM_IDS=VENUES.map(v=>v.id);
 export function buildingForSpot(world,spotId){return world.stores.find(s=>s.entranceOf===spotId)||null}
 
@@ -82,7 +84,7 @@ function makeRoom(scene,world,v,i,mark,floorTex){
  const staffAt=(x,z,name=v.staff,role=v.role,shirt=v.shirt)=>{const q=human(scene,{shirt,pants:0x3e4747,skin:0xad7957,height:1.01,hairLong:role==='Lawyer'||v.type==='hospital'||v.type==='office'});q.g.position.set(cx+x,0,cz+z);q.g.rotation.y=Math.PI;q.g.visible=false;
    const n=Object.assign(q,{id:v.id+'-staff'+(r.staff?'-'+world.npcs.length:''),name,role,indoor:v.id,baseX:cx+x,baseZ:cz+z,seed:280+i,activity:'Receiving visitors',say:'',sayUntil:0,local:true});world.npcs.push(n);if(r.staff)r.shoppers.push(n);else r.staff=n;};
  const reception=(x,z)=>{b(wood,x,.47,z,3.0,.94,.9);b(accent,x,1.0,z,3.16,.1,1.08);computer(x-.7,z);add(white,x+.5,1.095,z,.6,.05,.35);rect(x,z,3.18,1.14);staffAt(x,z+.98);point('info','Reception','Ask about the building and opening hours',x,z-1.35,'buildingInfo')};
- point('exit','Exit to street','Return to the actual ground-level entrance',0,entrance+1.04,'exit');
+ if(v.type==='hotelSuite')point('exit','Return to lobby','Leave your suite via the guest corridor',0,entrance+1.04,'hotelReturn');else point('exit','Exit to street','Return to the actual ground-level entrance',0,entrance+1.04,'exit');
  if(v.type==='office'){
    reception(-w*.25,entrance+4.45);bench(w*.29,entrance+4.05);
    sign(g,v.id==='office-kalpana'?'WORK STUDIO':'ACCOUNTS DESK','STAFF AREA • SHIFT CHECK-IN',-w/2+.16,2.1,.1,3.4,.56,Math.PI/2,'#344b4c','#f0eddb');
@@ -123,6 +125,45 @@ function makeRoom(scene,world,v,i,mark,floorTex){
    sign(g,'COLLECTION COUNTER','NO FUNCTIONAL WEAPONS • GAME ONLY',0,2.3,back-.15,5.8,.65,Math.PI,'#294547','#f1ead8');
    point('browse','Display collection','Browse fictional sealed game props',0,-1.35,'propBrowse');
    point('checkout','Checkout counter','Active game permit required',0,3.65,'propBrowse');
+ }else if(v.type==='hotel'){
+   // Broad arrival aisle, polished marble, gilded trim, concierge, furnished lounge,
+   // guest-suite door and a distinct fitness area. Front door stays accessible.
+   const gold=std(0xbb9251,{metalness:.48,roughness:.35}),marble=std(0xe1ceaf,{roughness:.42}),velvet=mat(0x6f3d37,.95),green=mat(0x546b60),black=mat(0x333435);
+   for(const x of [-w/2+1.1,w/2-1.1])for(const z of [entrance+4,0,back-2]){b(marble,x,1.8,z,.35,3.5,.35);add(gold,x,3.3,z,.46,.28,.46);rect(x,z,.42,.42)}
+   add(velvet,0,.028,entrance+5.6,2.5,.025,7.1);add(gold,0,.039,entrance+5.6,2.63,.013,7.3);
+   // Keep the actual interaction marker in front of the desk, without overlap.
+   b(wood,-5.4,.55,entrance+4.8,4,.98,1.32);add(marble,-5.4,1.095,entrance+4.8,4.15,.13,1.45);computer(-6.1,entrance+4.8,1.17);rect(-5.4,entrance+4.8,4.25,1.52);staffAt(-5.4,entrance+6.05);
+   point('checkin','Reception · check-in','Pay for one game night · ₹2,500',-5.4,entrance+2.95,'hotelCheckin');
+   sign(g,'CONCIERGE','CHECK-IN • CHECK-OUT',-w/2+.2,2.35,entrance+4.8,4,.64,Math.PI/2,'#584034','#fff0d2');
+   for(const z of [entrance+4.3,entrance+7.1]){b(velvet,5.55,.48,z,3.3,.52,.92);b(velvet,5.55,1.0,z+.40,3.3,.55,.14);rect(5.55,z,3.4,1.1)}
+   b(wood,5.55,.36,entrance+5.7,1.5,.62,.85);add(marble,5.55,.71,entrance+5.7,1.55,.10,.90);rect(5.55,entrance+5.7,1.68,.98);
+   // Guest corridor: the room is entered by walking to a solid modelled door.
+   b(gold,3.5,1.32,back-.22,2.85,2.64,.22);b(wood,3.5,1.22,back-.38,2.55,2.44,.105);add(gold,4.27,1.06,back-.48,.08,.22,.07);
+   sign(g,'GUEST SUITE','ACTIVE CHECK-IN REQUIRED',3.5,2.98,back-.37,3.4,.55,Math.PI,'#4d4033','#fff0d2');
+   point('suite','Guest suite door','Walk to entrance · checked-in guests only',3.5,back-1.48,'hotelRoom');
+   // Physical gym, treadmills and equipment stations; each base has explicit collision.
+   add(green,-5.3,.025,5.7,7.4,.04,7.8);
+   for(const z of [3.3,6.4]){b(black,-6.4,.23,z,1.22,.32,2.45);add(alum,-6.4,.42,z,1.05,.05,2.13);for(const x of [-6.96,-5.84])b(alum,x,.93,z+.87,.075,1.25,.075);b(alum,-6.4,1.32,z+.87,1.27,.10,.12);add(dark,-6.4,1.38,z+.87,.46,.15,.13);rect(-6.4,z,1.35,2.6)}
+   for(const z of [4.9,7.7]){b(alum,-2.85,.65,z,.13,1.3,1.05);b(black,-2.85,.43,z-.42,.62,.1,.68);b(black,-2.85,.79,z+.32,.65,.24,.12);rect(-2.85,z,.84,1.24)}
+   sign(g,'FITNESS CLUB','CARDIO • GAME EXERCISE',-5.35,2.3,back-.19,5,.69,Math.PI,'#294b44','#f1ead8');
+   point('gym','Fitness club · workout','Guest workout · time and stamina',-4.55,2.18,'hotelGym');
+ }else if(v.type==='hotelSuite'){
+   // Fully walkable suite with sea-inspired framed glazing, upholstered bed,
+   // writing desk, lounge seating and an unblocked route to the bed.
+   r.staff={g:new THREE.Group()};const gold=std(0xb59b6b,{roughness:.45,metalness:.35}),luxe=mat(0xf5e6ca),velvet=mat(0x426363);
+   add(velvet,-2.5,.03,1.55,4.65,.03,5.7);
+   b(wood,-2.5,.26,3.2,3.12,.52,2.75);b(luxe,-2.5,.67,3.2,2.98,.32,2.62);add(velvet,-2.5,.865,2.71,3,.10,1.6);b(wood,-2.5,1.05,4.65,3.3,1.38,.25);
+   for(const x of [-3.25,-1.75])add(white,x,.96,4.1,1.15,.20,.63);rect(-2.5,3.35,3.40,2.96);
+   for(const x of [-4.35,-.65]){b(wood,x,.44,4.3,.75,.88,.68);add(gold,x,.92,4.3,.77,.075,.71);cyl(g,gold,x,1.10,4.3,.05,.36,false);cyl(g,lamp,x,1.38,4.3,.22,.30,false);rect(x,4.3,.79,.75)}
+   point('bed','King bed · rest or sleep','Recover stamina or sleep until morning',-2.5,1.25,'hotelBed');
+   b(velvet,3.45,.55,2.4,2.7,.66,1.0);b(velvet,3.45,1.0,2.83,2.7,.55,.14);rect(3.45,2.4,2.8,1.1);
+   b(wood,3.45,.36,.8,1.3,.64,.8);add(luxe,3.45,.71,.8,1.35,.08,.83);rect(3.45,.8,1.39,.86);
+   b(wood,3.6,.46,-4.8,2.8,.92,.82);add(luxe,3.6,.96,-4.8,2.88,.10,.9);chair(3.6,-3.75,velvet);rect(3.6,-4.3,2.95,1.9);
+   // The window is an original painted skyline/sea illustration, not a live external view.
+   const seaTex=canvasTexture(512,256,(c,w,h)=>{const grad=c.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#7aaac6');grad.addColorStop(.54,'#e1d7bd');grad.addColorStop(.56,'#6b9da5');grad.addColorStop(1,'#2c6d80');c.fillStyle=grad;c.fillRect(0,0,w,h);c.fillStyle='#d8bb89';c.beginPath();c.moveTo(0,h);c.quadraticCurveTo(150,175,w,h-20);c.lineTo(w,h);c.fill();for(let j=0;j<20;j++){c.fillStyle='#9ebdc060';c.fillRect(j*24,150+(j*13)%66,18,1)}});
+   const window=new THREE.Mesh(new THREE.PlaneGeometry(3.7,1.7),new THREE.MeshBasicMaterial({map:seaTex}));window.position.set(2.6,2.1,back-.075);window.rotation.y=Math.PI;g.add(window);
+   for(const x of [.65,2.6,4.55])add(gold,x,2.1,back-.13,.075,1.82,.08);
+   for(const y of [1.20,3.0])add(gold,2.6,y,back-.13,3.96,.065,.08);
  }else if(v.type==='court'){
    // Witness/advocate table, raised bench and public gallery with a broad central aisle.
    for(const x of [-w*.25,w*.25])for(const z of [entrance+4.4,entrance+6.7])bench(x,z);
@@ -156,5 +197,5 @@ export function addBuildingInteriors(scene,world,stores,mark){
  // Create last so previous room IDs and coordinates cannot shift.
  const floor=roughTexture('#d4cbb9','tile');
  for(const id of ['luxHome','midHome','poorHome']){const sp=spots.find(s=>s.id===id);if(sp)doorway(world.city,sp,'home')}
- VENUES.forEach((v,i)=>{const sp=spots.find(s=>s.id===v.spot);if(!sp)return;doorway(world.city,sp,v.type);stores.push(makeRoom(scene,world,v,i,mark,floor));});
+ VENUES.forEach((v,i)=>{const sp=spots.find(s=>s.id===v.spot);if(!sp)return;if(v.type!=='hotelSuite')doorway(world.city,sp,v.type);stores.push(makeRoom(scene,world,v,i,mark,floor));});
 }

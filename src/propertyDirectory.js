@@ -3,10 +3,11 @@
 const normal=(s)=>String(s??'').replace(/([a-z0-9])([A-Z])/g,'$1-$2').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toUpperCase();
 const coordinate=(n)=>Number.isFinite(n)?Number(n.toFixed(2)):null;
 export const propertyId=id=>'MBL-'+normal(id);
-const commercialKinds=new Set(['store','work','food','stall','nightlife','date','sports']);
+const commercialKinds=new Set(['store','work','food','stall','nightlife','date','sports','hotel']);
 const outdoorKinds=new Set(['park','travel','bus','busStop','ferry','stall','food']);
 const publicCategories=new Set(['hospital','civic','airport','travel','bus','busStop','ferry']);
 export function gameStreet(x,z,district=''){
+ if(/juhu/i.test(district))return 'Game · Juhu Coastal Walk';
  if(/colaba/i.test(district))return 'Game · Colaba Waterfront Walk';
  if(/seafront|marine drive/i.test(district)||x<-74)return 'Game · Seafront Promenade';
  if(x>=104){
@@ -28,6 +29,7 @@ function kindLabel(s){
  if(s.kind==='food'||s.kind==='stall')return 'Food outlet';
  if(s.kind==='sports')return 'Sports and fitness venue';
  if(s.kind==='airport')return 'Airport terminal';
+ if(s.kind==='hotel')return 'Fictional five-star hotel';
  if(s.kind==='hospital')return 'Hospital';
  if(s.kind==='civic')return 'Public service';
  if(['travel','bus','busStop','ferry'].includes(s.kind))return 'Transit entrance';

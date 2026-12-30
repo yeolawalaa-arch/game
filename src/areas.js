@@ -6,6 +6,7 @@ import {isFemaleName} from './living.js';
 
 // The four blocks round the crossing, the sea road, and the main roads between them.
 export function districtAt(x, z) {
+ if((x<-102.5&&z>=-65&&z<=-30)||(x>=-88&&x<=-67&&z>=-64&&z<=-40))return 'Juhu Coast (game)';
  if(x>=-89.5&&x<=-75&&z>=34&&z<=70)return 'Colaba Waterfront';
   if (x>105) return z<0?'Harbour Extension · business & hospital':'Harbour Extension · community district';
   if (x < -83) return 'Marine Drive';
@@ -61,6 +62,9 @@ const STALLS = [
     [['Car wash', 300, 0, 4, 0, 'Gaadi chamak jaayegi.'], ['Full car repair', 1500, 0, 2, 0, 'Dent nikaal diye, ab nayi jaisi.', 'repair'], ['Puncture fix', 100, 0, 1, 0, 'Ho gaya, hawa bhi bhar di.']]],
   ['ringDhaba', 'Highway Dhaba', 'Thali · paratha · lassi', 86.2, 35, Math.PI / 2, [7, 24], 0xa04000, '#4d1f00', 'Harpreet', [0xd4a24c, 0xf5deb3, 0xffffff],
     [['Punjabi thali', 180, 18, 6, 0, 'Bhar pet khaana!'], ['Aloo paratha', 90, 12, 5, 0, 'Makkhan ke saath.'], ['Lassi', 60, 6, 6, 1, 'Meethi ya namkeen?']]],
+  ['juhuChaat', 'Juhu Beach Chaat & Chai', 'Bhel puri · cutting chai · nariyal', -111.5, -33.5, Math.PI, [7,23], 0xb14b3d, '#64413a', 'Anjali', [0xceb278,0x9f7943,0x9c3e35],
+    [['Cutting chai',15,6,4,1,'Garam chai, beach ki hawa ke saath!'],['Bhel puri',45,8,6,0,'Thoda teekha, thoda meetha!'],['Nariyal pani',35,7,3,2,'Thanda nariyal pani!']]],
+
 ];
 
 function kiosk(parent, row) {

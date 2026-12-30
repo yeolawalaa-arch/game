@@ -282,7 +282,7 @@ export function makeSea(){
  const geo=new THREE.PlaneGeometry(530,510,72,72);geo.rotateX(-Math.PI/2);
  const m=new THREE.ShaderMaterial({uniforms:u,side:THREE.DoubleSide,vertexShader:`
  varying vec3 wp;uniform float time;
- void main(){vec4 q=modelMatrix*vec4(position,1.);float edge=smoothstep(1.,6.,abs(q.x+104.));
+ void main(){vec4 q=modelMatrix*vec4(position,1.);float beach=smoothstep(-68.,-65.,q.z)*(1.-smoothstep(-30.,-27.,q.z));float shoreX=mix(-104.,-136.,beach);float edge=smoothstep(1.,6.,abs(q.x-shoreX));
  float a=q.x*.22+q.z*.12-time*.78,b=q.z*.43-q.x*.27+time*1.12,c=q.x*.69+q.z*.53-time*1.53;
  q.y+=edge*(.19*sin(a)+.09*sin(b)+.042*sin(c));
  wp=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,fragmentShader:`
@@ -302,7 +302,7 @@ export function makeSea(){
  reflected=mix(reflected,vec3(.29,.36,.38),wet*.73);
  float sparkle=pow(max(0.,dot(ref,l)),32.)*(1.-wet*.68);
  vec3 water=mix(deep*(.87+.13*sin(a+b)),reflected,fresnel*.88);
- float shore=abs(p.x+104.),crest=sin(shore*1.70-time*1.38+.26*sin(p.y*.37))+sin(p.y*.76+time*.37)*.25;
+ float beach=smoothstep(-68.,-65.,p.y)*(1.-smoothstep(-30.,-27.,p.y));float shore=abs(p.x-mix(-104.,-136.,beach)),crest=sin(shore*1.70-time*1.38+.26*sin(p.y*.37))+sin(p.y*.76+time*.37)*.25;
  float foam=(1.-smoothstep(.25,5.5,shore))*smoothstep(.58,1.14,crest);
  float bubbles=smoothstep(.34,.88,.5+.5*sin(p.x*14.0+p.y*8.1)*sin(p.y*13.2-p.x*6.1));
  water=mix(water,vec3(.74,.82,.80),foam*(.48+.30*bubbles));

@@ -1,4 +1,5 @@
 import {WATERFRONT_SPOTS,addWaterfront} from './waterfront.js';
+import {COASTAL_SPOTS,BEACH_BOUNDS,addCoastalLeisure} from './coastalLeisure.js';
 import {speechPose} from './conversation.js';
 import * as THREE from 'three';
 import {asphaltTexture,makeSea} from './visuals.js';
@@ -30,6 +31,7 @@ function sign(parent,text,sub,x,y,z,w,h,rotation=0,bg,fg){if(w>=2.5&&h>=.3&&hasM
 function billboardText(parent,text,x,y,z,scale=1){const t=signTexture(text,'MUMBAI','#243e30','#f6d295');let s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:true}));s.position.set(x,y,z);s.scale.set(4*scale,1.2*scale,1);parent.add(s);return s}
 export const spots=[
  ...WATERFRONT_SPOTS,
+ ...COASTAL_SPOTS,
  {id:'luxHome',x:-47,z:-11.2,label:'Sea View Residence',sub:'Bandra West · home',kind:'home',path:'lux',district:'Bandra West'},
  {id:'midHome',x:31,z:-11.2,label:'Shanti Apartments',sub:'Andheri · home',kind:'home',path:'mid',district:'Andheri'},
  {id:'poorHome',x:-45,z:11.2,label:'Ganesh Chawl',sub:'Dharavi · home',kind:'home',path:'poor',district:'Dharavi'},
@@ -234,7 +236,7 @@ export function createWorld(scene){
  sign(city,'MUMBAI LOCAL','SUBURBAN RAILWAY',12,3.3,31.0,5.8,1,Math.PI,'#f0d5a0','#2d3327');
  // Seafront hint and low wall.
  const sea=makeSea();city.add(sea);
- box(city,cement,-104,.42,0,.7,.84,176,false);for(let z=-84;z<88;z+=6){box(city,rail,-104,1.02,z,.12,.7,.12,false)}box(city,rail,-104,1.35,0,.1,.1,176,false);
+ for(const [a,b] of [[-88,-49],[-43,88]]){box(city,cement,-104,.42,(a+b)/2,.7,.84,b-a,false);box(city,rail,-104,1.35,(a+b)/2,.1,.1,b-a,false)}for(let z=-84;z<88;z+=6){if(z>-49&&z<-43)continue;box(city,rail,-104,1.02,z,.12,.7,.12,false)}
  for(let x=-75;x<=76;x+=13)if(Math.abs(x)>8){lamppost(city,x,-7.7);lamppost(city,x,7.7);if(x%2===0)tree(city,x,-10.25,.75);else tree(city,x,10.35,.8)}
  for(let z of [-51,-38,-25,23,35,49]){lamppost(city,-7.8,z);lamppost(city,7.8,z)}
  stall(city,-22,12.55);
@@ -264,6 +266,7 @@ export function createWorld(scene){
  for(const [x,z,rot] of [[132,10.4,Math.PI],[166,10.2,Math.PI]])bench(city,x,z,rot);
  const outer=mat(0x979b98);box(city,outer,196.4,.45,0,.7,.9,166,false);for(const z of [-83.3,83.3])box(city,outer,150,.45,z,97,.9,.6,false);
  const waterfront=addWaterfront(city,scene);
+ addCoastalLeisure(city,buildingRects);
  // Interactive marker signs.
  for(let spot of spots){let ring=new THREE.Mesh(new THREE.RingGeometry(.51,.68,32),new THREE.MeshBasicMaterial({color:spot.kind==='home'?0xffbd74:spot.kind==='work'?0x8ee7a6:0xf1e9ab,side:THREE.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.set(spot.x,.275,spot.z);city.add(ring)}
  const traffic=[];for(let i=0;i<7;i++){const c=car(city,i%3===2?1:0,i%3===2?pick([0x9cafa9,0x8d4941,0x36616d]):0x272e29);traffic.push({g:c,axis:i===6?'z':'x',dir:i%2===0?1:-1,u:-75+i*23,speed:3.4+i*.38,lane:i%2===0?-3.25:3.25})}
@@ -272,7 +275,7 @@ export function createWorld(scene){
  return {city,traffic,parked,sea,npcs:npcList,player,buildingRects,waterfront};
 }
 let rm;function roofColor(){return rm||(rm=mat(0x858f8c))}
-export function canWalk(rects,x,z){if(x<-102.5||x>195.5||Math.abs(z)>82.5)return false;for(let r of rects)if(Math.abs(x-r.x)<r.w/2+.4&&Math.abs(z-r.z)<r.d/2+.4)return false;return true;}
+export function canWalk(rects,x,z){if(x>195.5||Math.abs(z)>82.5)return false;if(x<-102.5&&(x<BEACH_BOUNDS.west||z<BEACH_BOUNDS.north||z>BEACH_BOUNDS.south))return false;for(let r of rects)if(Math.abs(x-r.x)<r.w/2+.4&&Math.abs(z-r.z)<r.d/2+.4)return false;return true;}
 export { mat, std, mesh, box, ball, cyl, sign, human, car, rounded, geoBox, rail, white, glass, darkGlass, cement, leafMats, canvasTexture, roughTexture };
 
 // A sidewalk stops at a crossing; characters stay level on zebra markings.
