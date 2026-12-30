@@ -1,5 +1,5 @@
 /* Local single-player offline pack, explicitly downloaded by the player. */
-const RELEASE='life-20261230-v17-coast-companions';
+const RELEASE='life-20261230-v18-reverse-gears';
 const CACHE='mumbai-offline-'+RELEASE;
 const SCOPE=self.registration.scope;
 const absolute=p=>new URL(p,SCOPE).href;
