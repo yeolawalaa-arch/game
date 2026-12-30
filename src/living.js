@@ -126,7 +126,7 @@ function buildHome(scene,world,spot,i){
  const basin=mesh(g,rounded,std(0x84929a,{roughness:.32}),wx,.911,wz+.032,.40,.013,.29,false);
  cyl(g,tap,wx,.98,wz-.10,.024,.17,false);box(g,tap,wx,1.07,wz-.035,.045,.045,.14,false);
  box(g,std(0x3d4546,{roughness:.65}),wx,1.43,wz-.28,.64,.79,.06,false);
- box(g,std(0x8ba8b6,{metalness:.75,roughness:.10}),wx,1.43,wz-.238,.56,.70,.015,false);
+ H.room.mirrorAnchor={x:wx,y:1.43,z:wz-.218};
  box(g,std(0xd5b491),wx+.25,.92,wz+.08,.09,.035,.07,false);
  addRect(r.rects,cx+wx,cz+wz,.80,.50);
  indoorMark(g,r.points,H.id+'-wardrobe','Wardrobe & shoes','Customize outfit or equip owned sneakers',-w/2+1.45,-d/2+1.1,'wardrobe');

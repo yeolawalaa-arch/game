@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),esbuild=require('esbuild'),Module=require('node:module');
+const m=new Module('pet');m._compile(esbuild.buildSync({entryPoints:['src/animalState.js'],bundle:true,format:'cjs',write:false,platform:'node'}).outputFiles[0].text,'pet');
+const {petStatus,adoptPet,carePet,setFollowing,PET_FOOD}=m.exports;
+const s={day:1,cash:120},charge=(n)=>{if(s.cash+n<0)return false;s.cash+=n;return true};
+assert.equal(petStatus(s),null);assert(!adoptPet(s,'dog',false));assert(!adoptPet(s,'dragon',true));assert(adoptPet(s,'dog',true));assert(!adoptPet(s,'cat',true));assert.equal(s.cash,120);
+assert(!carePet(s,'feed',true,charge).ok);assert(!carePet(s,'pet',false,charge).ok);assert(carePet(s,'pet',true,charge).ok);assert(!carePet(s,'pet',true,charge).ok);assert.equal(petStatus(s).bond,13);
+s.day++;assert(carePet(s,'feed',true,charge).ok);assert.equal(s.cash,120-PET_FOOD);assert(!carePet(s,'feed',true,charge).ok);assert.equal(s.cash,60);
+assert(!setFollowing(s,false,false));assert(setFollowing(s,false,true));assert(!petStatus(s).following);
+assert.deepEqual(petStatus(JSON.parse(JSON.stringify(s))),petStatus(s));s.day++;s.cash=2;assert(!carePet(s,'feed',true,charge).ok);assert.equal(petStatus(s).lastFed,2);assert.equal(s.cash,2);
+for(const invalid of [null,[],{}, {species:'__proto__'},{species:'constructor'}])assert.equal(petStatus({day:1,petLife:invalid}),null);
+console.log('PASS pet rescue/location/species gate, one companion, once-per-day feed/play, insufficient balance, wait/follow gate, reload, invalid save');
