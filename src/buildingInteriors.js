@@ -11,11 +11,12 @@ const VENUES=[
   items:[['Rice 1 kg',85,0xe2d3a7],['Dal 500 g',68,0xa78043],['Tea leaves',120,0x667c4e],['Cooking oil 1 L',145,0xbb924a],['Soap',32,0xe1e1d2],['Notebook',45,0x647eae],['Milk carton',34,0xeae0d2]]},
  {spot:'cityHospital',id:'hospital-reception',type:'hospital',name:'City Hospital · Reception & ward',brand:'CITY HOSPITAL',subtitle:'RECEPTION • OUTPATIENT CARE',w:18,d:18,open:0,close:24,accent:0x4d8e8e,floor:0xd2dad4,staff:'Asha Patil',role:'Hospital receptionist',shirt:0x448a8d},
  {spot:'policeStation',id:'police-reception',type:'police',name:'Neighbourhood Police Station',brand:'POLICE STATION',subtitle:'PUBLIC RECEPTION • INCIDENT DESK',w:16,d:17,open:0,close:24,accent:0x5a674c,floor:0xbeb7a7,staff:'Inspector S. Patil',role:'Police officer',shirt:0xb9a477},
- {spot:'districtCourt',id:'court-hearing',type:'court',name:'District Court · Hearing room',brand:'DISTRICT COURT',subtitle:'FICTIONAL HEARINGS • PUBLIC GALLERY',w:18,d:20,open:9,close:18,accent:0x63564a,floor:0xc4b4a0,staff:'Advocate Mira Shah',role:'Lawyer',shirt:0x323a40}
+ {spot:'districtCourt',id:'court-hearing',type:'court',name:'District Court · Hearing room',brand:'DISTRICT COURT',subtitle:'FICTIONAL HEARINGS • PUBLIC GALLERY',w:18,d:20,open:9,close:18,accent:0x63564a,floor:0xc4b4a0,staff:'Advocate Mira Shah',role:'Lawyer',shirt:0x323a40},
+ {spot:'licensedPropShop',id:'licensed-prop-room',type:'licensed',name:'Licensed Gun Shop · Fictional display collection',brand:'LICENSED PROP SHOP',subtitle:'GAME PERMIT • DISPLAY PROPS ONLY',w:14,d:16,open:0,close:24,accent:0x3e6a66,floor:0xc7bfae,staff:'Dev Rao',role:'Fictional collection clerk',shirt:0x56756e}
 ];
 // Actual front-wall positions from world.js. Keep trim inside façade and leave the
 // walkable sidewalk unobstructed. A marker is always retained at the existing spot.
-const FRONTS={luxHome:-12,midHome:-12,poorHome:13,luxWork:12,midWork:-12,poorWork:12,cityHospital:-13.5,policeStation:-42,districtCourt:-40};
+const FRONTS={luxHome:-12,midHome:-12,poorHome:13,luxWork:12,midWork:-12,poorWork:12,cityHospital:-13.5,policeStation:-42,districtCourt:-40,licensedPropShop:-40.5};
 export const BUILDING_ROOM_IDS=VENUES.map(v=>v.id);
 export function buildingForSpot(world,spotId){return world.stores.find(s=>s.entranceOf===spotId)||null}
 
@@ -108,6 +109,20 @@ function makeRoom(scene,world,v,i,mark,floorTex){
    sign(g,'INCIDENT REPORTS','TRAFFIC CASES • GAME ONLY',0,2.2,back-.15,4.3,.5,Math.PI,'#45513c','#ebe5ce');
    point('reports','Incident desk','Review reported incidents and game fines',0,.4,'policeDesk');
    point('records','Records desk','Check pending and resolved reports',0,back-4.0,'policeDesk');
+   point('permit','Game permit desk','Fictional collection permit · no real licence',0,entrance+4.6,'propPermit');
+ }else if(v.type==='licensed'){
+   reception(-w*.25,entrance+4.4);bench(w*.27,entrance+3.7);
+   const caseGlass=std(0x8ec0ba,{transparent:true,opacity:.26,roughness:.25,depthWrite:false});
+   for(const [idx,x] of [-w*.27,w*.27].entries()){
+    b(wood,x,.55,.7,2.65,1.1,1.03);add(accent,x,1.12,.7,2.74,.10,1.09);rect(x,.7,2.76,1.12);
+    // Brightly labelled sealed presentation boxes; no realistic weapon geometry.
+    b(alum,x,1.42,.7,2.2,.46,.72);add(idx?accent:wood,x,1.69,.7,2.12,.055,.68);
+    add(caseGlass,x,1.83,.7,2.38,.35,.82);
+    sign(g,idx?'SPORT DISPLAY PROP':'CLASSIC DISPLAY PROP','SEALED • GAME ONLY',x,2.18,.13,2.3,.49,Math.PI,'#233b3b','#ecf3e2');
+   }
+   sign(g,'COLLECTION COUNTER','NO FUNCTIONAL WEAPONS • GAME ONLY',0,2.3,back-.15,5.8,.65,Math.PI,'#294547','#f1ead8');
+   point('browse','Display collection','Browse fictional sealed game props',0,-1.35,'propBrowse');
+   point('checkout','Checkout counter','Active game permit required',0,3.65,'propBrowse');
  }else if(v.type==='court'){
    // Witness/advocate table, raised bench and public gallery with a broad central aisle.
    for(const x of [-w*.25,w*.25])for(const z of [entrance+4.4,entrance+6.7])bench(x,z);

@@ -45,6 +45,7 @@ export const spots=[
  {id:'cityHospital',x:155,z:-12,label:'City Hospital',sub:'Check-up · family care',kind:'hospital',district:'Harbour Extension'},
  {id:'gardenDate',x:161,z:11,label:'Garden café & promenade',sub:'Meet friends · relax',kind:'date',district:'Harbour Extension'},
  {id:'nightVenue',x:180,z:12,label:'Lantern Night Lounge',sub:'Adult nightlife · mocktail bar',kind:'nightlife',district:'Harbour Extension'},
+ {id:'licensedPropShop',x:-22,z:-38.8,label:'Licensed Gun Shop · Game display props',sub:'Fictional permit required · display only',kind:'civic',district:'Bandra West'},
  {id:'policeStation',x:43,z:-40.3,label:'Neighbourhood Police Station',sub:'Incident desk · resolve game fines',kind:'civic',district:'Andheri'},
  {id:'districtCourt',x:66,z:-38.3,label:'District Court',sub:'Fictional hearings · legal assistance',kind:'civic',district:'Andheri'},
  {id:'andheriMetro',x:99.5,z:-36,label:'Andheri Metro entrance',sub:'Metro · ₹20 game ticket',kind:'travel',district:'Andheri',station:'Andheri Metro',service:'metro'}
@@ -219,7 +220,7 @@ export function createWorld(scene){
  facade(city,46,26,20,28,27,1,'BKC STUDIO','CREATIVE OFFICE',-1);
  facade(city,70,25,17,26,16,0,'MUMBAI PLAZA','LOCAL SHOPS',-1);
  // Back streets, park and distant skyline.
- facade(city,-46,-50,19,18,18,0,null,null,1);facade(city,-22,-50,18,19,10,2,null,null,1);
+ facade(city,-46,-50,19,18,18,0,null,null,1);facade(city,-22,-50,18,19,10,2,'LICENSED PROP SHOP','FICTIONAL DISPLAY COLLECTION',1);
  facade(city,43,-51,16,18,26,1,'POLICE STATION','INCIDENT REPORTS',1);facade(city,66,-50,15,20,31,1,'DISTRICT COURT','PUBLIC HEARING ROOM',1);
  facade(city,-47,49,20,17,10,2,null,null,-1);facade(city,-23,49,15,18,13,2,null,null,-1);
  facade(city,46,51,21,18,21,1,null,null,-1);facade(city,68,51,16,18,16,0,null,null,-1);

@@ -187,7 +187,7 @@ export function stepTrafficRoutes(world,dt,seconds,green,player){
         }else limit=Math.min(limit,Math.sqrt(Math.max(0,2*3.5*(gap-.65))));
       }
     }
-    if(t.hazardUntil>seconds)limit=0;
+    if(t.hazardUntil>seconds||t.shareHoldUntil>seconds)limit=0;
     // Slow down naturally for the turn, not by rotating sideways mid-lane.
     const ahead=sampleRoute(t.route,t.s+3.5),curve=Math.abs(angle(t.heading,ahead.yaw));
     if(curve>.1)limit=Math.min(limit,t.len>=6?2.0:2.9);

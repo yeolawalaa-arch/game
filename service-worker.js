@@ -1,5 +1,5 @@
 /* Local single-player offline pack, explicitly downloaded by the player. */
-const RELEASE='life-20261229-v15-commercial-directory';
+const RELEASE='life-20261230-v16-licensed-collection';
 const CACHE='mumbai-offline-'+RELEASE;
 const SCOPE=self.registration.scope;
 const absolute=p=>new URL(p,SCOPE).href;
