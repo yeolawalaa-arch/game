@@ -34,7 +34,7 @@ self.addEventListener('message',event=>{
 self.addEventListener('fetch',event=>{
  const req=event.request,u=new URL(req.url);
  if(req.method!=='GET'||!u.href.startsWith(SCOPE))return;
- const local=u.href.slice(SCOPE.length);
+ const local=u.pathname.slice(new URL(SCOPE).pathname.length)+u.search;
  const colaba=/^colaba-map\/(?:index\.html|app\.js|free-walk\.js|data-license\.html|DATA-LICENSE\.md|README\.md|build\.py|data\/colaba-(?:geo|osm-extract)\.json|mesh\/colaba\.(?:obj|mtl)|vendor\/(?:three\.module\.js|THREE-LICENSE\.txt))$/.test(local)||local==='colaba-map/';
  // Never intercept real websites, server APIs, private data, or other releases.
  if(req.mode!=='navigate'&&!colaba&&!(/^(?:assets\/|bundle\.js\?v=|style\.css\?v=|manifest\.webmanifest$)/.test(local)))return;
