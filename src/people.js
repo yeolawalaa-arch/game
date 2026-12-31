@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {preloadV9,syncV9} from './human-v9.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -10,9 +11,9 @@ const VERSION='people-20261224-5';
 const MALE=['M1','M2','M3','M4'],FEMALE=['F1','F2','F3','F4'];
 const templates=new Map();
 export async function loadPeople(){
- const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+ const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);const newer=preloadV9();
  await Promise.all([...MALE,...FEMALE].map(async id=>{try{const g=await loader.loadAsync('assets/people-v5/'+id+'.glb?v='+VERSION);const root=g.scene.getObjectByName('Person_'+id)||g.scene;templates.set(id,prepare(root,id))}catch(e){console.warn('person',id,e)}}));
- return templates.size;
+ await newer;return templates.size;
 }
 export const peopleReady=()=>templates.size>0;
 const _q=new THREE.Quaternion(),_m=new THREE.Matrix4();
@@ -229,7 +230,7 @@ export function realPerson(parent,opts={},height=1){
  const hand=t.rest.hand_r?.p;const handAnchor=hand?anchor('hand_r',hand):null;
  const faces=[];root.traverse(o=>{if(o.isSkinnedMesh&&o.geometry.morphAttributes.position){o.updateMorphTargets();faces.push(o)}});
  const poseScratch={delta:new THREE.Vector3(),tmp:new THREE.Vector3(),pq:new THREE.Quaternion(),pp:new THREE.Vector3(),target:new THREE.Vector3()};
- const person={g,hip,head,legs,arms,setOutfit(shirt,pants){mat1.userData.outfitPalette[3].setHex(shirt);mat1.userData.outfitPalette[4].setHex(pants)},face:{jaw:0,round:0,smile:0,blink:0},faces,bagFit:t.bagFit,handAnchor,eyes:[],mouth:null,phase:rnd()*6,walk:0,opts,blender:true,real:true,headAnchor,bagAnchor,shoeMat:new THREE.MeshStandardMaterial({color:0x323432}),id:t.id,
+ const person={g,hip,head,legs,arms,v19Visual:root,setOutfit(shirt,pants){this.v9Shirt=shirt;this.v9Pants=pants;mat1.userData.outfitPalette[3].setHex(shirt);mat1.userData.outfitPalette[4].setHex(pants)},face:{jaw:0,round:0,smile:0,blink:0},faces,bagFit:t.bagFit,handAnchor,eyes:[],mouth:null,phase:rnd()*6,walk:0,opts,blender:true,real:true,headAnchor,bagAnchor,shoeMat:new THREE.MeshStandardMaterial({color:0x323432}),id:t.id,
   sync(){if(!g.visible)return;if(bagAnchor)bagAnchor.visible=!legs.every(l=>l.thigh.rotation.x<-.70&&l.knee.rotation.x>.50);for(const mesh of faces){const a=mesh.morphTargetInfluences;if(a){const active=this.useFace!==false;a[0]=active&&this.face.jaw>.006?this.face.jaw:0;a[1]=active&&this.face.round>.006?this.face.round:0;a[2]=active&&this.face.smile>.006?this.face.smile:0;a[3]=active&&this.face.blink>.006?this.face.blink:0}}for(const L of links){_q.setFromEuler(L.pivot.rotation);L.b.quaternion.copy(L.A).multiply(_q).multiply(L.B)}
    if(pelvis){
     const delta=poseScratch.delta.set(hip.position.x,hip.position.y-.92,hip.position.z);
@@ -247,4 +248,4 @@ export function realPerson(parent,opts={},height=1){
 }
 // copy joint rotations onto skeletons of everyone who can be seen this frame
 const _v=new THREE.Vector3();
-export function syncPeople(camera,mobile=false,focus=null){for(const p of live){if(!p.g.parent){live.delete(p);continue}let vis=true,o=p.g;while(o){if(!o.visible){vis=false;break}o=o.parent}if(!vis)continue;if(camera){p.g.getWorldPosition(_v);const d2=_v.distanceToSquared(camera.position);if(d2>90*90)continue;p.useIK=p===focus||d2<(mobile?22*22:30*30);p.useFace=p===focus||d2<(mobile?12*12:19*19);const stride=p===focus?1:mobile?(d2>34*34?4:d2>18*18?2:1):(d2>28*28?2:1);p.tick=(p.tick||0)+1;if(p.tick%stride)continue;const sh=d2<24*24;if(p.shadow!==sh){p.shadow=sh;p.g.traverse(o=>{if(o.isMesh&&o.material?.name==='Person')o.castShadow=sh})}}p.sync()}}
+export function syncPeople(camera,mobile=false,focus=null,options={}){for(const p of live){if(!p.g.parent){live.delete(p);continue}let vis=true,o=p.g;while(o){if(!o.visible){vis=false;break}o=o.parent}if(!vis)continue;if(camera){p.g.getWorldPosition(_v);const d2=_v.distanceToSquared(camera.position);if(d2>90*90)continue;p.useIK=p===focus||d2<(mobile?22*22:30*30);p.useFace=p===focus||d2<(mobile?12*12:19*19);const stride=p===focus?1:mobile?(d2>34*34?4:d2>18*18?2:1):(d2>28*28?2:1);p.tick=(p.tick||0)+1;if(p.tick%stride)continue;const sh=d2<24*24;if(p.shadow!==sh){p.shadow=sh;p.g.traverse(o=>{if(o.isMesh&&o.material?.name==='Person')o.castShadow=sh})}}p.sync()}syncV9(live,camera,mobile,focus,options)}

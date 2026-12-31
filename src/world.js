@@ -126,6 +126,7 @@ function human(parent,opts={}){
  return {g,hip,head,legs,arms,shirtMat:shirt,pantsMat:pants,shoeMat:shoe,eyes,mouth,phase:rand(0,6),walk:0,opts};
 }
 export function walkHuman(person,speed,dt,talking=false){
+ person.motionSpeed=speed;person.motionTalking=talking;
  // Natural gait: stride grows with speed, knee flexes in swing and stays almost straight at heel strike,
  // counter-swinging arms with relaxed elbows, double vertical bob, forward lean when running,
  // breathing and weight shift when idle, and a real handshake when greeting.

@@ -1,7 +1,7 @@
 [
   "index.html",
-  "bundle.js?v=life-20261231-v19-auto-passenger",
-  "style.css?v=life-20261231-v19-auto-passenger",
+  "bundle.js?v=life-20261231-v20-unified-city",
+  "style.css?v=life-20261231-v20-unified-city",
   "manifest.webmanifest",
   "assets/architecture.glb",
   "assets/interior-props.glb",
@@ -74,5 +74,12 @@
   "assets/road-transit.glb",
   "assets/sneaker.glb",
   "assets/storefronts.glb",
-  "assets/street-props.glb"
+  "assets/street-props.glb",
+  "assets/people-v9/commuter_medium.glb",
+  "assets/people-v9/commuter_low.glb",
+  "assets/people-v9/commuter_seated.glb",
+  "assets/people-v9/shopkeeper.glb",
+  "assets/people-v9/cafeowner.glb",
+  "assets/people-v9/LICENSE.txt",
+  "assets/people-v9/ASSET-PROVENANCE.md"
 ]
