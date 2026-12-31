@@ -126,3 +126,11 @@
 .commerce-actions button,.commerce-actions a{font-size:12px;min-height:44px}
 .commerce-address{display:grid;grid-template-columns:minmax(65px,auto) 1fr;gap:4px 10px;font-size:11px}
 .commerce-address dt{color:#b3ccbd}.commerce-address dd{margin:0;min-width:0;overflow-wrap:anywhere}
+/* Auto camera and exit controls share the same transport panel. Keep the
+   passenger buttons reachable even on a short landscape phone display. */
+.ride-panel{max-width:calc(100vw - 24px);max-height:calc(100dvh - 90px);overflow-y:auto}
+@media(max-height:500px) and (orientation:landscape){
+ .ride-panel{bottom:12px;width:min(360px,54vw);min-width:0;max-height:calc(100dvh - 24px);padding:8px 12px;gap:4px}
+ .ride-panel b{font-size:14px}.ride-panel span{font-size:11px}
+ .ride-panel button{min-height:44px;padding:7px 10px}
+}

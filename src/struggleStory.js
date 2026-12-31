@@ -2,7 +2,7 @@
 // simulated activity/state; there is no "claim" button and no extra cash reward.
 const CHAPTERS=Object.freeze([
  {id:'begin',title:'01 · A small beginning',text:'A new day, a rented room or a better home, and a city full of opportunity. Before chasing success, take care of yourself.',goals:[['ready','Freshen up at your own home'],['meal','Eat a meal or stop for chai']]},
- {id:'earn',title:'02 · The long commute',text:'Mumbai moves fast. Getting to work, managing time and earning your first shift matter more than easy money.',goals:[['commute','Ride the bus, Local or Metro'],['work','Complete a job shift or business workday']]},
+ {id:'earn',title:'02 · The long commute',text:'Mumbai moves fast. Getting to work, managing time and earning your first shift matter more than easy money.',goals:[['commute','Ride the bus, auto, Local or Metro'],['work','Complete a job shift or business workday']]},
  {id:'save',title:'03 · Make every rupee count',text:'Bills arrive, life gets expensive. Keep a little money safe and show up for your home.',goals:[['household','Cook in your kitchen or settle a game bill'],['savings','Build ₹500 in game savings']]},
  {id:'grow',title:'04 · Build a life of your own',text:'A slow climb becomes momentum. Make connections and build something that can last.',goals:[['people','Meet two different residents in one game day'],['errand','Complete a household shopping errand'],['career','Complete work on three different game days, or open an in-game business']]}
 ]);

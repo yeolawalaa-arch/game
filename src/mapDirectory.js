@@ -14,7 +14,7 @@ const icons={day:'◆',transport:'▣',food:'●',shops:'■',buildings:'▥',pa
 const palettes={day:'#ffc788',transport:'#bb9df9',food:'#ffc58b',shops:'#77d9d0',buildings:'#9fe2b8',parks:'#9fd27e'};
 const lower=(v)=>String(v||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim();
 export function atlasCategory(s,ctx={}){
- if(s.kind==='ferry'||s.kind==='airport'||s.kind==='travel'||s.kind==='bus'||s.kind==='busStop'||/bus|metro|rail|local station/i.test(s.service||'')||/\bbus stop\b/i.test(s.label))return 'transport';
+ if(s.kind==='ferry'||s.kind==='airport'||s.kind==='travel'||s.kind==='bus'||s.kind==='busStop'||s.kind==='rickshaw'||/bus|auto|metro|rail|local station/i.test(s.service||'')||/\bbus stop\b/i.test(s.label))return 'transport';
  if(s.kind==='food'||s.kind==='stall'||s.type==='cafe')return 'food';
  if(s.kind==='store'&&!['hospital','office','clinic','lobby','residential'].includes(s.type))return 'shops';
  if(['work','home','hospital','building','office','clinic','lobby','service','civic','hotel'].includes(s.kind)||['hospital','office','clinic','lobby','residential'].includes(s.type))return 'buildings';

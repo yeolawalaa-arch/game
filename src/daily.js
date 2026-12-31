@@ -2,7 +2,7 @@
 // The day and action IDs are saved with the existing character state.
 export const DAILY = [
  {id:'ready',label:'Get ready for the day',desc:'Freshen up at the washbasin in your own home.',target:1,reward:15},
- {id:'commute',label:'Morning commute',desc:'Complete a Local, Metro or city bus ride.',target:1,reward:120},
+ {id:'commute',label:'Morning commute',desc:'Complete a Local, Metro, city bus or shared auto ride.',target:1,reward:120},
  {id:'work',label:'Earn a living',desc:'Finish a work shift or manage your business.',target:1,reward:250},
  {id:'meal',label:'Take a break',desc:'Buy a meal or chai.',target:1,reward:70},
  {id:'people',label:'Neighbourhood connections',desc:'Meet two different people today.',target:2,reward:100},
