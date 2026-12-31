@@ -81,5 +81,18 @@
   "assets/people-v9/shopkeeper.glb",
   "assets/people-v9/cafeowner.glb",
   "assets/people-v9/LICENSE.txt",
-  "assets/people-v9/ASSET-PROVENANCE.md"
+  "assets/people-v9/ASSET-PROVENANCE.md",
+  "colaba-map/index.html",
+  "colaba-map/app.js",
+  "colaba-map/data-license.html",
+  "colaba-map/DATA-LICENSE.md",
+  "colaba-map/README.md",
+  "colaba-map/build.py",
+  "colaba-map/data/colaba-geo.json",
+  "colaba-map/data/colaba-osm-extract.json",
+  "colaba-map/mesh/colaba.obj",
+  "colaba-map/mesh/colaba.mtl",
+  "colaba-map/vendor/three.module.js",
+  "colaba-map/vendor/THREE-LICENSE.txt",
+  "colaba-map/free-walk.js"
 ]
