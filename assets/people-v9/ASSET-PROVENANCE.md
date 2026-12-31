@@ -28,3 +28,13 @@ e90b8e25e55f919e0376f5e5a08c5323d99945cfcd9ab64ddc164e7420aecc4e  assets/v9_huma
 1ea5a1570f34d5e2b6b9b2b380b29eac2ca41246df63be5045d16214dcc6b905  assets/v9_humans/shopkeeper.glb
 
 V9 optimized release imports extracted character textures with WebP-style lossy disk compression and distance/role-specific max texture dimensions (2K primary face kept; 1K secondary skin; lower detail teeth, brows and other small features). Original verified GLBs remain intact. Raw extracted textures and exact Godot .import configurations are included in final source archive for reproducibility.
+
+## V20 web adaptation
+Bundled GLBs preserve the original rig, vertex and embedded animation buffers. `scripts/optimize-v9-glb.py` resizes and recompresses image buffers only. Player is normalized to 1.78 m before existing avatar scale; mobile uses lower model and at most one nearby upgraded NPC (Low graphics disables upgraded NPCs). The V19 geometry remains a rendering fallback and preserves special interaction animations. Wardrobe tint, actual in-game footwear fitting and seated hip alignment are implemented in `src/human-v9.js`.
+
+Optimized web GLB SHA256:
+    cafeowner.glb 3743528 -> 1970552 d88bd4e1df39786a12a8aac78b0f32abfb2425d4aecc046753e4420301240297
+    commuter_low.glb 4339276 -> 2703648 1e6d48e18f88e6d48b2549c0c8ee0d381eae0480df00cdae8998c9149ce44e22
+    commuter_medium.glb 4960120 -> 3775768 2733fa159e2f75c383217cb964f5482eda04c198fed63512d5d0aa596e039b76
+    commuter_seated.glb 3754280 -> 2118652 8b1361c119950ea10c5e0d1dc11af9ac86ca42b2ced05a6e3c75177614ff6ec2
+    shopkeeper.glb 4180628 -> 2355164 ae6ac2d33a3f596775c34feeb2a967ca97604218dad64b571aeb45e0f3ef5efc

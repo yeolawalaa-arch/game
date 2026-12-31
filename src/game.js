@@ -102,6 +102,7 @@ function requestJump(){if(!started||paused||dialog||driving||inspecting||ride||c
 function touchActions(){
  const sprint=$('touchSprint'),jump=$('touchJump');
  if(!sprint||!jump)return;
+ document.body.classList.toggle('transit-riding',!!ride);
  const mode=driving?'car':'foot';
  if(sprint.dataset.mode!==mode){
   touchSprint=false;touchBrake=false;touchActionPointers.clear();sprint.dataset.mode=mode;
@@ -122,7 +123,7 @@ function setupUI(){
  $('newGame').textContent='Start '+PATHS[selected].title.toLowerCase();$('newGame').onclick=()=>{let name=$('name').value.trim()||'Player';if(saved){modal('Start a new life?','This replaces your locally saved character.',[['Start new',()=>newLife(name),true],['Cancel',closeModal]])}else newLife(name)};
  if(saved)show('continueGame',true);$('continueGame').onclick=()=>loadSaved();
  applyInputSettings();
- document.addEventListener('keydown',e=>{if(arcadeActive||$('workday'))return;if(driving&&!paused&&!dialog&&!e.repeat&&!e.target.matches?.('input,textarea,select')&&['KeyH','KeyZ','KeyX','KeyC'].includes(e.code)){e.preventDefault();vehicleAction({KeyH:'lights',KeyZ:'left',KeyX:'right',KeyC:'hazard'}[e.code]);return}e_caps=!!e.getModifierState?.('CapsLock');if(e.code==='KeyR'&&started&&!paused&&!dialog&&!(e.target.matches&&e.target.matches('input,textarea'))){runToggle=!runToggle;const b=$('runButton');if(b)b.classList.toggle('on',runToggle);toast(runToggle?'Daudna ON (R se band)':'Daudna OFF')}if(inspecting&&!(e.target.matches&&e.target.matches('input,textarea'))){const k=e.code,r={ArrowLeft:[-28,0],KeyA:[-28,0],ArrowRight:[28,0],KeyD:[28,0],ArrowUp:[0,-28],KeyW:[0,-28],ArrowDown:[0,28],KeyS:[0,28]}[k];if(r){inspection.rotate(r[0],r[1]);e.preventDefault();return}if(k==='Equal'||k==='NumpadAdd'||k==='Minus'||k==='NumpadSubtract'){const z=inspection.zoom(inspection.getZoom()+(k==='Minus'||k==='NumpadSubtract'?.15:-.15));$('inspectZoom').value=z;e.preventDefault();return}}if(started&&!paused&&!dialog&&!ride&&!inspecting&&!carAnim&&!liftAnim&&!(e.target.matches&&e.target.matches('input,textarea,select,button'))&&/^Key[A-Z]$/.test(e.code)){cheatBuf=(cheatBuf+e.code.slice(3)).slice(-10);for(const c in CHEATS)if(cheatBuf.endsWith(c)){cheatBuf='';applyCheat(c);break}}if(e.code==='Space'&&!e.repeat&&!e.target.matches?.('input,textarea,select,button'))requestJump();if(e.target.matches('input,textarea,select,[contenteditable=true]')){if(e.code==='Escape'){e.target.blur();if(dialog)closeChat()}return}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault();if(e.repeat)return;keys.add(e.code);if(!started)return;if(inspecting){if(e.code==='Escape'||e.code==='KeyE')endInspection();return}if(ride){if(ride.service==='auto'&&e.code==='KeyV'){toggleAutoView();return}if((e.code==='Escape'||ride.service==='auto'&&['KeyE','KeyF'].includes(e.code))&&(ride.phase==='waiting'||['bus','auto'].includes(ride.service)&&ride.phase==='ride'))cancelRide();return}if(e.code==='KeyE')interact();if(e.code==='KeyF')toggleVehicle();if(e.code==='KeyV')switchView();if(e.code==='KeyM')openMap();if(e.code==='KeyP'&&!e.target.matches?.('input,textarea'))openPhone();if(e.code==='Escape'){if(handset?.isOpen())handset.close();else if(dialog)closeChat();else if(paused)closeModal();else openMenu()}});
+ document.addEventListener('keydown',e=>{if(arcadeActive||$('workday'))return;if(driving&&!paused&&!dialog&&!e.repeat&&!e.target.matches?.('input,textarea,select')&&['KeyH','KeyZ','KeyX','KeyC'].includes(e.code)){e.preventDefault();vehicleAction({KeyH:'lights',KeyZ:'left',KeyX:'right',KeyC:'hazard'}[e.code]);return}e_caps=!!e.getModifierState?.('CapsLock');if(e.code==='KeyR'&&started&&!paused&&!dialog&&!(e.target.matches&&e.target.matches('input,textarea'))){runToggle=!runToggle;const b=$('runButton');if(b)b.classList.toggle('on',runToggle);toast(runToggle?'Daudna ON (R se band)':'Daudna OFF')}if(inspecting&&!(e.target.matches&&e.target.matches('input,textarea'))){const k=e.code,r={ArrowLeft:[-28,0],KeyA:[-28,0],ArrowRight:[28,0],KeyD:[28,0],ArrowUp:[0,-28],KeyW:[0,-28],ArrowDown:[0,28],KeyS:[0,28]}[k];if(r){inspection.rotate(r[0],r[1]);e.preventDefault();return}if(k==='Equal'||k==='NumpadAdd'||k==='Minus'||k==='NumpadSubtract'){const z=inspection.zoom(inspection.getZoom()+(k==='Minus'||k==='NumpadSubtract'?.15:-.15));$('inspectZoom').value=z;e.preventDefault();return}}if(started&&!paused&&!dialog&&!ride&&!inspecting&&!carAnim&&!liftAnim&&!(e.target.matches&&e.target.matches('input,textarea,select,button'))&&/^Key[A-Z]$/.test(e.code)){cheatBuf=(cheatBuf+e.code.slice(3)).slice(-10);for(const c in CHEATS)if(cheatBuf.endsWith(c)){cheatBuf='';applyCheat(c);break}}if(e.code==='Space'&&!e.repeat&&!e.target.matches?.('input,textarea,select,button'))requestJump();if(e.target.matches('input,textarea,select,[contenteditable=true]')){if(e.code==='Escape'){e.target.blur();if(dialog)closeChat()}return}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault();if(e.repeat)return;keys.add(e.code);if(!started)return;if(inspecting){if(e.code==='Escape'||e.code==='KeyE')endInspection();return}if(ride){if(['auto','bus'].includes(ride.service)&&e.code==='KeyV'){toggleAutoView();return}if((e.code==='Escape'||['auto','bus'].includes(ride.service)&&['KeyE','KeyF'].includes(e.code))&&(ride.phase==='waiting'||['bus','auto'].includes(ride.service)&&ride.phase==='ride'))cancelRide();return}if(e.code==='KeyE')interact();if(e.code==='KeyF')toggleVehicle();if(e.code==='KeyV')switchView();if(e.code==='KeyM')openMap();if(e.code==='KeyP'&&!e.target.matches?.('input,textarea'))openPhone();if(e.code==='Escape'){if(handset?.isOpen())handset.close();else if(dialog)closeChat();else if(paused)closeModal();else openMenu()}});
  document.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput()});window.addEventListener('gamepaddisconnected',()=>{gamepadMemory.armed=false;gamepadMemory.index=null;gamepadMemory.buttons=[]});
  document.querySelectorAll('[data-move]').forEach(b=>{let k=b.dataset.move;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(k)};for(let ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys.delete(k))});
  const stick=$('joystick'),knob=$('joystickKnob');function joyMove(e){const rect=stick.getBoundingClientRect(),travel=rect.width*.32;joystick=touchVector(e.clientX,e.clientY,rect,inputSettings.sensitivity);knob.style.transform='translate('+joystick.x*travel+'px,'+(-joystick.y*travel)+'px)'}stick.onpointerdown=e=>{if(joyPointer!==null||!started||paused||dialog||inspecting||ride||arcadeActive||carAnim||liftAnim)return;e.preventDefault();joyPointer=e.pointerId;stick.setPointerCapture(e.pointerId);joyMove(e)};stick.onpointermove=e=>{if(e.pointerId===joyPointer)joyMove(e)};for(let ev of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(ev,e=>{if(e.pointerId!==joyPointer)return;joyPointer=null;joystick={x:0,y:0};knob.style.transform='translate(0,0)'});$('audioToggle').onclick=async()=>{$('audioToggle').textContent=await ambience.toggle()?'♪ Sound on':'♪ Sound off'};$('inspectClose').onclick=endInspection;$('inspectZoom').oninput=e=>inspection.zoom(Number(e.target.value));$('inspectSole').onclick=()=>inspection.sole();$('inspectGrip').onclick=()=>inspection.grip();$('inspectTry').onclick=()=>{if(!inspecting||inspecting[4])return;world.player.shoeMat.color.setHex(inspecting[2]);if(inspecting[3]){wearNaaw(world.player,inspecting[3]);world.player.customDesign=null;}inc('mood',3);note('Inspected and tried a sample sneaker');endInspection();toast('Sample sneaker tried on')};$('railCancel').onclick=cancelRide;$('railView').onclick=toggleAutoView;
@@ -132,9 +133,9 @@ function setupUI(){
  $('chatForm').onsubmit=e=>{e.preventDefault();let input=$('chatInput');if(input.value.trim()&&!dialog?.pending){sendChat(input.value.trim());input.value=''}};
 }
 function newLife(name){const p=PATHS[selected],spot=spots.find(s=>s.id===p.home);const now=mumbaiNow(),guided=document.querySelector('input[name=startMode]:checked')?.value==='day';state={name,path:selected,cash:p.money,day:1,time:guided?420:now.minutes,clockMode:guided?'sim':'live',liveDate:now.date,dayGuide:guided?{enabled:true,day:1,evening:false}:null,inventory:[],inside:null,lastStreet:null,rentals:{},energy:87,health:85,mood:75,skill:20,level:1,jobDay:0,earned:0,spent:0,debt:0,friends:{},log:[],x:spot.x+2.2,z:spot.z,visits:[],chats:0};yaw=Math.PI/2;startRun();note('A new life begins in '+p.area+'. '+(guided?'07:00 · Start with breakfast and explore a complete day.':'Live Mumbai time · Walk toward a person to say hello.'));}
-function loadSaved(){state={...saved,friends:saved.friends||{},log:saved.log||[],visits:saved.visits||[],debt:saved.debt||0,clockMode:saved.clockMode||'live',liveDate:saved.liveDate||mumbaiNow().date,inventory:saved.inventory||[],rentals:saved.rentals||{},inside:saved.inside||null};selected=state.path;const interrupted=!!state.autoResumeNotice;state.autoResumeNotice=false;startRun();toast(interrupted?'Welcome back · your auto journey ended at the last safe curb. The paid fare is preserved.':'Welcome back, '+state.name);}
-function startRun(){storySignature='';jumpY=0;jumpV=0;resetInput();initEconomy(state);dynamicClock=0;npcVoice.stop();ride=null;world.autoPassenger=false;inspecting=null;show('railRide',false);show('railView',false);show('inspection',false);paused=false;started=true;dialog=null;if(driving)parkVehicleLights(driving);driving=null;driveSpeed=0;driveGear='D';vehicleControl=null;if(vehiclePanel)vehiclePanel.hidden=true;if(state.inside&&!storeById(state.inside))state.inside=null;if(!Number.isFinite(state.x)||!Number.isFinite(state.z)){let f=spots.find(x=>x.id===PATHS[state.path].home);state.x=f.x;state.z=f.z;state.inside=null}activateRoom(world,state.inside);if(state.clockMode==='live')syncLive();show('modal',false);show('start',false);show('conversation',false);keys.clear();world.player.g.position.set(state.x,state.inside?0:.24,state.z);if(!state.inside&&(Math.hypot(state.x-12,state.z-35)<4||Math.hypot(state.x-10.8,state.z+36)<4))yaw=-Math.PI/2;world.player.g.rotation.y=yaw;applyOutfit(world.player,state.outfit);const eq=state.inventory?.filter(i=>i.equipped).pop();if(eq)applyOwnedShoe(eq);else if(world.player.customDesign){wearNaaw(world.player,'naaw-zari-denim');world.player.customDesign=null}snapCamera();updateHUD();persist();toast('Welcome, '+state.name+'!');}
-function persist(){if(!state)return;const safe=ride?.service==='auto'&&ride.paid?ride.recovery:null;state.x=safe?.x??world.player.g.position.x;state.z=safe?.z??world.player.g.position.z;try{saved=JSON.parse(JSON.stringify(state));localStorage.setItem(saveKey,JSON.stringify(saved));}catch{}}
+function loadSaved(){state={...saved,friends:saved.friends||{},log:saved.log||[],visits:saved.visits||[],debt:saved.debt||0,clockMode:saved.clockMode||'live',liveDate:saved.liveDate||mumbaiNow().date,inventory:saved.inventory||[],rentals:saved.rentals||{},inside:saved.inside||null};selected=state.path;const interrupted=!!(state.autoResumeNotice||state.busResumeNotice);state.autoResumeNotice=false;state.busResumeNotice=false;startRun();toast(interrupted?'Welcome back · your transit journey ended at the last safe curb. The paid fare is preserved.':'Welcome back, '+state.name);}
+function startRun(){storySignature='';jumpY=0;jumpV=0;resetInput();initEconomy(state);dynamicClock=0;npcVoice.stop();ride=null;world.autoPassenger=false;world.busPassenger=false;inspecting=null;show('railRide',false);show('railView',false);show('inspection',false);paused=false;started=true;dialog=null;if(driving)parkVehicleLights(driving);driving=null;driveSpeed=0;driveGear='D';vehicleControl=null;if(vehiclePanel)vehiclePanel.hidden=true;if(state.inside&&!storeById(state.inside))state.inside=null;if(!Number.isFinite(state.x)||!Number.isFinite(state.z)){let f=spots.find(x=>x.id===PATHS[state.path].home);state.x=f.x;state.z=f.z;state.inside=null}activateRoom(world,state.inside);if(state.clockMode==='live')syncLive();show('modal',false);show('start',false);show('conversation',false);keys.clear();world.player.g.position.set(state.x,state.inside?0:.24,state.z);if(!state.inside&&(Math.hypot(state.x-12,state.z-35)<4||Math.hypot(state.x-10.8,state.z+36)<4))yaw=-Math.PI/2;world.player.g.rotation.y=yaw;applyOutfit(world.player,state.outfit);const eq=state.inventory?.filter(i=>i.equipped).pop();if(eq)applyOwnedShoe(eq);else if(world.player.customDesign){wearNaaw(world.player,'naaw-zari-denim');world.player.customDesign=null}snapCamera();updateHUD();persist();toast('Welcome, '+state.name+'!');}
+function persist(){if(!state)return;const safe=['auto','bus'].includes(ride?.service)&&ride.paid?ride.recovery:null;state.x=safe?.x??world.player.g.position.x;state.z=safe?.z??world.player.g.position.z;try{saved=JSON.parse(JSON.stringify(state));localStorage.setItem(saveKey,JSON.stringify(saved));}catch{}}
 function note(text){if(!state)return;state.log.unshift('Day '+state.day+' · '+text);state.log=state.log.slice(0,70);persist();}
 function toast(msg){$('notify').textContent=msg;$('notify').classList.add('show');clearTimeout(notifyTimer);notifyTimer=setTimeout(()=>$('notify').classList.remove('show'),2900)}
 function clockText(minutes){const m=Math.floor(minutes%1440);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
@@ -232,7 +233,7 @@ function conversationCamera(dt){
 }
 function snapCamera(){if(!world?.collision)return;resolvePlayerSpawn();cameraRig(world,camera,yaw,pitch,view,driving,0,boom,true)}
 
-function humanVisualOptions(){return {player:world?.player,clock:animTime,jumping:jumpY>0,autoSeated:ride?.service==='auto'&&ride.phase==='ride',special:!!(carAnim||liftAnim||driving||ride||world?.player?.shake>0||eating||dialog)}}
+function humanVisualOptions(){return {player:world?.player,clock:animTime,lowQuality:qualityMode==='low'||fq.renderTier===2,jumping:jumpY>0,autoSeated:['auto','bus'].includes(ride?.service)&&ride.phase==='ride',special:!!(carAnim||liftAnim||driving||ride||world?.player?.shake>0||eating||dialog)}}
 function update(dt,renderTick=true){
  if(!world)return;animTime+=dt;npcVoice.tick();if(npcVoice.active?.ambient&&npcVoice.active.person.g.position.distanceTo(world.player.g.position)>9)npcVoice.stop({silent:true});
  const pad=controllerState();if(pad.actions.interact)interact();else if(pad.actions.drive)toggleVehicle();else if(pad.actions.view)switchView();else if(pad.actions.jump)requestJump();if(!drag&&!driving&&!paused&&!dialog&&!ride&&!inspecting){yaw-=pad.look.x*2.0*dt;pitch=clamp(pitch-pad.look.y*1.0*dt,-.25,.66)}
@@ -313,7 +314,7 @@ if(!world.indoor){for(const car of world.traffic){const s=car.autoStop,d=pos.dis
 if(!world.indoor){const a=nearbyAnimal(world,Math.min(2.05,min));if(a)result={kind:'animal',obj:a}}
 near=result;show('interaction',!!near);if(near){$('interactionKey').textContent=['car','sharedCar'].includes(near.kind)?'F':'E';$('interactName').textContent=near.kind==='npc'?'Talk to '+near.obj.name:near.kind==='animal'?'Meet '+near.obj.label:near.kind==='car'?'Drive '+near.obj.label:near.kind==='sharedCar'?'Ask to share stopped car':near.kind==='rickshaw'?'Board stopped auto · '+near.obj.name:near.obj.label;$('interactDesc').textContent=near.kind==='npc'?near.obj.activity+' · '+near.obj.role:near.kind==='animal'?'Animal care · E / Interact':near.kind==='car'?'Enter vehicle':near.kind==='sharedCar'?'Consenting driver · game rental ₹180':near.kind==='rickshaw'?'Rear bench · ₹35 game fare':near.obj.sub}}
 function interact(){if(!started||paused||dialog||!near||ride||inspecting)return;if(near.kind==='npc')openChat(near.obj);else if(near.kind==='animal')animalInteraction(near.obj);else if(near.kind==='car'||near.kind==='sharedCar')toggleVehicle();else openSpot(near.obj)}
-function switchView(){if(ride?.service==='auto'){toggleAutoView();return}if(!started||ride||inspecting)return;view=view==='third'?'first':'third';toast(view==='first'?(driving&&!driving.bike?'Driver seat view':'First-person view'):'Third-person view');}
+function switchView(){if(['auto','bus'].includes(ride?.service)){toggleAutoView();return}if(!started||ride||inspecting)return;view=view==='third'?'first':'third';toast(view==='first'?(driving&&!driving.bike?'Driver seat view':'First-person view'):'Third-person view');}
 function greet(n){let name=state.name;if(n.indoor){let store=storeById(n.indoor);if(store.type==='licensed')return 'Welcome! Our sealed game-only display collection requires a fictional permit from the Police desk. No functioning weapons here.';if(store.type==='police')return 'Namaste '+name+'! Game traffic incident reports aur pending fines incident desk pe dekh sakte ho.';if(store.type==='court')return n.role==='Judge'?'Welcome. Fictional hearing ke marker par case review karo.': 'Hello! Advocate desk pe game case aur payment options discuss kar sakte hain.';if(store.type==='office')return 'Namaste '+name+'! Reception yahan hai, aur workstation pe E se shift check-in kar sakte ho.';if(store.type==='hospital')return 'Welcome to City Hospital. Fictional game health check-up ke liye consultation desk pe jao.';if(store.type==='kirana')return 'Namaste! Rice, dal aur roz ki zaroorat ka samaan hai. Checkout pe E dabao.';if(n.role==='Customer')return 'Hi '+name+'! '+(store.type==='experience'?'Main NAAW sneakers try karne aaya hoon. Experience table dekha?':'Main yahan browse kar raha hoon. Tum kya dhoondh rahe ho?');if(store.type==='arcade')return 'Welcome to Strike City! Bowling lanes aur basketball challenge ready hain. Game card counter se session start karo.';if(store.type==='experience')return 'Welcome to NAAW, '+name+'! Yahan sneakers ke design, materials aur fit ko khud experience karo. Try-on lounge pe pair check kar sakte ho.';if(store.type==='shoe')return 'Welcome to NAAW! Street, runner ya monochrome style? Display pe try karo.';if(store.type==='cafe')return 'Hi '+name+'! Fresh coffee ya kuch breakfast? Counter pe menu hai.';return 'Welcome! Shopping bays browse kar sakte hain. Koi help chahiye toh batao.'}if(n.name==='Anita Tai')return 'Aao '+name+' beta, chai loge? Garam vada pav aur thali bhi hai.';if(n.name==='Rafiq')return 'Arre '+name+'! Dukan pe sab theek? Aaj deliveries kaafi hain.';if(n.name==='Meera')return 'Hi '+name+', kaam aur life balance kaisa chal raha hai?';if(n.role==='Student')return 'Hey '+name+'! College se abhi nikla. Tum kya kar rahe ho aaj?';return 'Arre '+name+'! Kaisa chal raha hai? Mumbai mein life set ho rahi hai kya?'}
 function openChat(n){npcVoice.stop();if(n.talkPartner){const b=n.talkPartner;b.chatTurns=null;b.say='';b.talkPartner=null;endVisualSpeech(b)}n.chatTurns=null;n.talkPartner=null;n.say='';endVisualSpeech(n);dialog={npc:n,messages:[],last:'',count:0,pending:false};{const a=world.player.g.position,b=n.g.position;world.player.g.rotation.y=Math.atan2(b.x-a.x,b.z-a.z)}keys.clear();show('conversation',true);show('interaction',false);$('npcName').textContent=n.name;$('npcRole').textContent=n.role.toUpperCase();$('chatLog').innerHTML='';const prev=state.friends[n.id]||0;state.friends[n.id]=prev+1;state.chats++;dailyCredit('people',n.id);note('Met '+n.name+' · '+n.role);const previous=rememberCitizen(state,n,'',true);const lang=languageOf(state);$('chatLanguage').value=lang;addChat('npc',citizenGreeting(state,n,previous,prev?'Phir mil gaye, '+state.name+'! Batao, aaj kaisa din hai?':greet(n)));buildReplies(n);$('chatInput').focus({preventScroll:true})}
 function addChat(who,msg){if(!dialog)return;dialog.messages.push({who,msg});let b=document.createElement('div');b.className='bubble'+(who==='player'?' player':'');b.textContent=msg;$('chatLog').append(b);$('chatLog').scrollTop=$('chatLog').scrollHeight;if(who==='npc'){dialog.last=msg;voice(msg)}else if(who==='player'){npcVoice.speak(world.player,msg,{enabled:voiceOn,language:languageOf(state)});$('voiceStatus').textContent='You are speaking…'}}
@@ -866,7 +867,7 @@ function poseAutoPassenger(P,k){
  P.arms.forEach((a,i)=>{a.shoulder.rotation.set(-.30*k,0,(i?1:-1)*.1*k);a.elbow.rotation.x=-.50*k});
  if(P.head)P.head.rotation.x=k*.02;
 }
-function toggleAutoView(){if(ride?.service!=='auto'||ride.phase!=='ride')return;ride.cabin=!ride.cabin;$('railView').textContent=ride.cabin?'Exterior view':'Seat view'}
+function toggleAutoView(){if(!['auto','bus'].includes(ride?.service)||ride.phase!=='ride')return;ride.cabin=!ride.cabin;$('railView').textContent=ride.cabin?'Exterior view':'Seat view'}
 function viewAuto(auto,r,dt){
  const side=autoLocal(auto,3.6,1.78,-1.65),target=autoLocal(auto,0,1.05,-.25);
  if(r.cabin&&r.phase==='ride'){
@@ -929,60 +930,63 @@ function busMenu(stop){
 }
 function beginBusRide(origin,dest,bus){
  if(world.indoor||driving||ride||!bus?.active)return;if(state.cash<BUS_FARE){toast('You need '+fmt(BUS_FARE)+' for a bus ticket.');return}
- if(Math.hypot(world.player.g.position.x-origin.x,world.player.g.position.z-origin.z)>3.6){toast('Walk to the bus stop first.');return}
- closeModal();ride={service:'bus',phase:'waiting',origin,dest,bus,elapsed:0,departed:false,exitRequested:false,travelSeconds:0};keys.clear();joystick={x:0,y:0};show('railRide',true);$('railFare').textContent='City Bus '+origin.routeNo+' · ₹'+BUS_FARE+' game ticket';$('railCancel').disabled=false;$('railCancel').textContent='Cancel journey';show('railCancel',true);show('interaction',false);toast('Waiting at '+origin.name+' bus stop');
+ const p=world.player.g.position;if(Math.hypot(p.x-origin.x,p.z-origin.z)>3.6||!sidewalkAt(p.x,p.z)){toast('Walk to the bus stop pavement first.');return}
+ if(!bus.g.getObjectByName('BusFrontDoorL')){toast('This service has no accessible cabin. Choose another bus.');return}
+ closeModal();resetInput();ride={service:'bus',phase:'waiting',origin,dest,bus,elapsed:0,paid:false,departed:false,exitRequested:false,cabin:true,travelSeconds:0,recovery:{x:p.x,z:p.z}};
+ show('railRide',true);show('railView',false);$('railFare').textContent='City Bus '+origin.routeNo+' · ₹'+BUS_FARE+' game ticket';$('railCancel').disabled=false;$('railCancel').textContent='Cancel journey';show('railCancel',true);show('interaction',false);toast('Waiting at '+origin.name+' bus stop');
 }
 const busWorld=(bus,x,y,z)=>{const h=bus.g.rotation.y,c=Math.cos(h),s=Math.sin(h);return new THREE.Vector3(bus.g.position.x+c*x+s*z,bus.g.position.y+y,bus.g.position.z-s*x+c*z)};
-function busInteriorCamera(bus,dt,phase='ride',elapsed=0){
- // The original fallback bus has opaque side panels. Until the articulated
- // cabin asset is present, follow that same bus from outside instead of clipping into a solid mesh.
- if(!bus.g.getObjectByName('BusFrontDoorL')){const want=busWorld(bus,3.3,3.8,-6.2);camera.position.lerp(want,Math.min(1,dt*6));camera.lookAt(busWorld(bus,0,1.35,1));return}
- let pos,look;
- if(phase==='boarding'||phase==='alighting'){
-  let t=Math.max(0,Math.min(1,elapsed/1.0));if(phase==='alighting')t=1-t;
-  // At the curb, through the +X sliding door, then down the aisle.
-  const a=[1.6,1.62,1.78],m=[.26,1.75,1.78],b=[.35,1.66,-1.30];
-  let k=t<.38?t/.38:(t-.38)/.62;k=k*k*(3-2*k);let from=t<.38?a:m,to=t<.38?m:b;
-  pos=busWorld(bus,...from.map((x,i)=>x+(to[i]-x)*k));look=t<.38?busWorld(bus,-.15,1.75,1.65):busWorld(bus,.55,1.76,2.25);
-  camera.position.lerp(pos,Math.min(1,dt*9));camera.lookAt(look);
- }else{pos=busWorld(bus,.35,1.66,-1.3);look=busWorld(bus,.72,1.85,1.5);camera.position.copy(pos);camera.lookAt(look);}
-}
-function busExitAnchor(stop){
- // Only return a safe space on this specific boarding pavement, never the road
- // or an unrelated street. A crowded stop is retried while stopped.
+const busDoor=(bus)=>busWorld(bus,1.48,.19,1.78);
+const busAisle=(bus)=>busWorld(bus,0,.60,1.78);
+const busSeatAisle=(bus)=>busWorld(bus,0,.60,-.38);
+const busSeat=(bus,P)=>busWorld(bus,.60,1.03-.92*P.g.scale.y,-.38);
+const busStopped=(bus,stop)=>bus.busStop?.id===stop.id&&Math.abs(bus.vel)<.015&&bus.doorOpen>.80;
+function busExitAnchor(bus,stop){
+ const door=busDoor(bus);
  for(const dx of [0,-.45,.45,-.9,.9,-1.4,1.4,-2,2])for(const dz of [0,.3,.6,-.15]){
-   const x=stop.x+dx,z=stop.z+stop.side*dz;
-   if(sidewalkAt(x,z)&&standClear(world,walkable,x,z,.36,true)&&checkCamera(activeGrid(world),new THREE.Vector3(x,1.82,z),.245))return {x,z};
+  const x=stop.x+dx,z=stop.z+stop.side*dz;
+  if(sidewalkAt(x,z)&&standClear(world,walkable,x,z,.36,true)&&checkCamera(activeGrid(world),new THREE.Vector3(x,1.82,z),.245)&&clearAutoPath(door,{x,z}))return {x,z};
  }
  return null;
 }
+function busCamera(bus,r,dt){
+ if(r.phase==='ride'&&r.cabin){camera.position.copy(busWorld(bus,-.18,1.76,-1.52));camera.lookAt(busWorld(bus,.31,1.62,.72));return}
+ // Exterior view follows the same vehicle without a fake proxy cabin. During boarding
+ // watch the actual avatar approach, step over the threshold and sit in the real seat.
+ const target=busWorld(bus,0,1.48,-.25),want=busWorld(bus,4.35,2.65,-.38),safe=solveBoom(activeGrid(world),target,want,[],.20);camera.position.lerp(safe.position,Math.min(1,dt*9));camera.lookAt(target);boom.clear=checkCamera(activeGrid(world),camera.position,.15);
+}
+function busWalk(P,a,b,k,dt){P.g.position.lerpVectors(a,b,easeAuto(k));P.g.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);walkHuman(P,1.7,dt)}
 function updateBusRide(dt){
- const bus=ride.bus;ride.elapsed+=dt;
- if(ride.phase==='waiting'){
-   const eta=busETA(bus,ride.origin);
-   if(bus.busStop?.id===ride.origin.id&&bus.dwell>2.7){
-     if(!changeCash(-BUS_FARE,'City Bus '+ride.origin.routeNo+' ticket','travel')){cancelRide();return}
-     ride.phase='boarding';ride.elapsed=0;keys.clear();show('railCancel',false);world.player.g.visible=false;$('railLabel').textContent='Boarding City Bus '+ride.origin.routeNo+' · doors open';ambience.door();
-   }else $('railLabel').textContent='Waiting at '+ride.origin.name+' · '+(eta===null?'service delayed':eta===0?'boarding shortly':'approx. '+eta+' sec');
-   return;
+ const r=ride,bus=r.bus,P=world.player,door=busDoor(bus),aisle=busAisle(bus),seatAisle=busSeatAisle(bus),seat=busSeat(bus,P);r.elapsed+=dt;
+ if(r.phase==='waiting'){
+  const eta=busETA(bus,r.origin);
+  if(busStopped(bus,r.origin)&&bus.dwell>3.3&&clearAutoPath(P.g.position,door)){
+   if(!changeCash(-BUS_FARE,'City Bus '+r.origin.routeNo+' ticket','travel')){cancelRide();return}
+   r.paid=true;r.phase='boarding';r.elapsed=0;r.boardFrom=P.g.position.clone();state.busResumeNotice=true;world.busPassenger=true;bus.dwell=Math.max(bus.dwell,4.0);keys.clear();show('railCancel',false);P.g.visible=true;$('railLabel').textContent='Boarding City Bus '+r.origin.routeNo+' · actual door and aisle';ambience.door();persist();
+  }else $('railLabel').textContent='Waiting at '+r.origin.name+' · '+(eta===null?'service delayed':eta===0?'waiting for a clear open door':'approx. '+eta+' sec');return;
  }
- world.player.g.visible=false;
- busInteriorCamera(bus,dt,ride.phase,ride.elapsed);
- if(ride.phase==='boarding'){
-   if(ride.elapsed>=1.05){ride.phase='ride';ride.elapsed=0;show('railCancel',true);$('railCancel').disabled=false;$('railCancel').textContent='Alight at next stop';$('railLabel').textContent='Ticket confirmed · waiting to depart';}
-   return;
+ if(r.phase==='boarding'){
+  const t=r.elapsed;P.g.visible=true;
+  if(t<.65)busWalk(P,r.boardFrom,door,t/.65,dt);
+  else if(t<1.35)busWalk(P,door,aisle,(t-.65)/.70,dt);
+  else if(t<2.15)busWalk(P,aisle,seatAisle,(t-1.35)/.8,dt);
+  else{const k=easeAuto((t-2.15)/.55);P.g.position.lerpVectors(seatAisle,seat,k);P.g.rotation.y=bus.heading;poseAutoPassenger(P,k)}
+  busCamera(bus,r,dt);if(t>=2.7){r.phase='ride';r.elapsed=0;show('railCancel',true);show('railView',true);$('railCancel').disabled=false;$('railCancel').textContent='Alight at next stop';$('railView').textContent='Exterior view';$('railLabel').textContent='Seated inside City Bus · ticket confirmed'}return;
  }
- if(ride.phase==='alighting'){
-   if(ride.elapsed<1.1)return;
-   const arrived=ride.arrived,safe=ride.safe,wanted=ride.dest;ride=null;show('railRide',false);$('railCancel').disabled=false;$('railCancel').textContent='Cancel journey';keys.clear();joystick={x:0,y:0};
-   world.player.g.position.set(safe.x,.24,safe.z);world.player.g.visible=view!=='first';yaw=arrived.side>0?0:Math.PI;world.player.g.rotation.y=yaw;
-   advance(18);inc('energy',-2);state.waypoint=wanted.id===arrived.id?null:wanted.id;dailyCredit('commute','bus');note('Rode City Bus '+arrived.routeNo+' to '+arrived.name);snapCamera();updateHUD();persist();toast('Arrived · '+arrived.name+' bus stop'+(state.waypoint?' · Follow blue marker':''));return;
+ if(r.phase==='alighting'){
+  const t=r.elapsed;P.g.visible=true;
+  if(t<.55){const k=easeAuto(t/.55);P.g.position.lerpVectors(seat,seatAisle,k);P.g.rotation.y=bus.heading;poseAutoPassenger(P,1-k)}
+  else if(t<1.35)busWalk(P,seatAisle,aisle,(t-.55)/.80,dt);
+  else if(t<2.05)busWalk(P,aisle,door,(t-1.35)/.70,dt);
+  else busWalk(P,door,new THREE.Vector3(r.safe.x,.24,r.safe.z),(t-2.05)/.65,dt);
+  busCamera(bus,r,dt);if(t>=2.7){const arrived=r.arrived,safe=r.safe,wanted=r.dest;ride=null;world.busPassenger=false;state.busResumeNotice=false;show('railRide',false);show('railView',false);$('railCancel').disabled=false;$('railCancel').textContent='Cancel journey';resetInput();P.g.position.set(safe.x,.24,safe.z);P.g.visible=view!=='first';yaw=arrived.side>0?0:Math.PI;P.g.rotation.y=yaw;walkHuman(P,0,dt);advance(18);inc('energy',-2);state.waypoint=wanted.id===arrived.id?null:wanted.id;dailyCredit('commute','bus');note('Rode City Bus '+arrived.routeNo+' to '+arrived.name);snapCamera();updateHUD();persist();toast('Arrived · '+arrived.name+' bus stop'+(state.waypoint?' · Follow blue marker':''))}return;
  }
- ride.travelSeconds+=dt;if(!bus.busStop)ride.departed=true;
- if(ride.departed&&bus.busStop&&bus.dwell>1.5&&(bus.busStop.id===ride.dest.id||ride.exitRequested)){
-   const safe=busExitAnchor(bus.busStop);if(safe){ride.phase='alighting';ride.elapsed=0;ride.safe=safe;ride.arrived=bus.busStop;show('railCancel',false);$('railLabel').textContent='Arrived at '+bus.busStop.name+' · mind the step';ambience.door();return}
+ P.g.visible=true;P.g.position.copy(seat);P.g.rotation.y=bus.heading;poseAutoPassenger(P,1);r.travelSeconds+=dt;if(!bus.busStop)r.departed=true;
+ if(r.departed&&bus.busStop&&busStopped(bus,bus.busStop)){
+  const safe=busExitAnchor(bus,bus.busStop);if(safe)r.recovery=safe;
+  if(safe&&bus.dwell>3.1&&(bus.busStop.id===r.dest.id||r.exitRequested)){bus.dwell=Math.max(bus.dwell,3.9);r.phase='alighting';r.elapsed=0;r.safe=safe;r.arrived=bus.busStop;r.cabin=false;show('railCancel',false);show('railView',false);$('railLabel').textContent='Bus stopped · walk through aisle and door';ambience.door();busCamera(bus,r,dt);return;}
  }
- $('railLabel').textContent=bus.busStop?'Stopped at '+bus.busStop.name+(ride.departed?' · continuing shortly':' · waiting to depart'):'On City Bus '+ride.origin.routeNo+' · '+(ride.exitRequested?'stop requested':'next: '+(bus.nextStop?.name||ride.dest.name));
+ busCamera(bus,r,dt);$('railLabel').textContent=bus.busStop?'Seated · stopped at '+bus.busStop.name:'Seated inside City Bus '+r.origin.routeNo+' · '+(r.exitRequested?'stop requested':'next: '+(bus.nextStop?.name||r.dest.name));
 }
 
 function beginRide(dest,station='Dadar',service='local'){$('railCancel').textContent='Cancel journey';$('railCancel').disabled=false;const fare=service==='metro'?20:15;if(state.cash<fare&&!(service==='local'&&state.ticket?.day===state.day)){toast('You need '+fmt(fare)+' for a ticket.');return}closeModal();ride={phase:'waiting',dest,station,service,elapsed:0};keys.clear();show('railRide',true);$('railFare').textContent=(service==='metro'?'Metro journey · ₹20 game ticket':'Local journey · game ticket');show('railCancel',true);show('interaction',false);toast('Waiting for the '+station+' '+(service==='metro'?'metro':'local'));}

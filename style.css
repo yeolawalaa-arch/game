@@ -134,3 +134,6 @@
  .ride-panel b{font-size:14px}.ride-panel span{font-size:11px}
  .ride-panel button{min-height:44px;padding:7px 10px}
 }
+
+/* Transit passengers cannot walk or drive while aboard; prioritize cabin view and exit buttons. */
+@media(pointer:coarse){.transit-riding #touch,.transit-riding #interaction,.transit-riding .objective,.transit-riding .bottom-right{display:none!important}.transit-riding .ride-panel{bottom:20px}.transit-riding .ride-panel button{min-height:44px}}

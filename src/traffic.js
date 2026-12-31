@@ -198,7 +198,7 @@ export function stepTrafficRoutes(world,dt,seconds,green,player){
       if(approach>0&&hit.dist>8.3)limit=Math.min(limit,Math.sqrt(Math.max(0,2*4.2*(hit.dist-11.8-L*.5))));
     }
     // Brake before pedestrians, stationary vehicles or slower traffic, including parked cars.
-    const objects=world.indoor?[]:[...(world.autoPassenger?[]:[player]),...world.npcs.filter(n=>!n.indoor&&n.g.visible).map(n=>n.g.position)];
+    const objects=world.indoor?[]:[...((world.autoPassenger||world.busPassenger)?[]:[player]),...world.npcs.filter(n=>!n.indoor&&n.g.visible).map(n=>n.g.position)];
     for(const q of objects){const rx=q.x-p.x,rz=q.z-p.z,along=rx*fx+rz*fz,lat=Math.abs(rx*fz-rz*fx);
       if(lat<1.35&&along>-.2&&along<L*.5+8)limit=Math.min(limit,Math.sqrt(Math.max(0,2*4.5*(along-L*.5-.65))));
     }
