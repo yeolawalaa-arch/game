@@ -28,3 +28,6 @@ e90b8e25e55f919e0376f5e5a08c5323d99945cfcd9ab64ddc164e7420aecc4e  assets/v9_huma
 1ea5a1570f34d5e2b6b9b2b380b29eac2ca41246df63be5045d16214dcc6b905  assets/v9_humans/shopkeeper.glb
 
 V9 optimized release imports extracted character textures with WebP-style lossy disk compression and distance/role-specific max texture dimensions (2K primary face kept; 1K secondary skin; lower detail teeth, brows and other small features). Original verified GLBs remain intact. Raw extracted textures and exact Godot .import configurations are included in final source archive for reproducibility.
+
+## V10 mapped Colaba pilot
+Map source, original conversion and ODbL 1.0 database are bundled at assets/colaba/. See assets/colaba/DATA-LICENSE.md and the public data download at https://yeolawalaa-arch.github.io/game/colaba-map/. © OpenStreetMap contributors. Real geographic road and public landmark footprints are preserved; heights/visual facades and lanes are estimates. In-game district routing is a local, fictional gameplay simulation, not real navigation. The V8 photographic CC0 material sets are reused; no new proprietary street imagery or commercial affiliation is implied. No real shops, transactions or interiors are claimed. The original Web pilot's Three.js credit in DATA-LICENSE.md identifies its renderer only; this native build uses Godot.
