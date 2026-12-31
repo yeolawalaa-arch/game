@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{let f=path.join(root,decodeURICompone
    if(c.ride==='alighting'){assert.equal(c.vel,0);assert(early&&departed)}
    if(boarded&&!c.ride){assert.equal(c.spent,spent+35);assert(!c.autoPassenger);assert(Math.hypot(c.player[0]-c.dest[0],c.player[2]-c.dest[1])<3,'wrong destination '+JSON.stringify(c));assert(c.log.some(s=>s.includes('Rode shared auto to East Junction')));const stored=await p.evaluate(()=>JSON.parse(localStorage.getItem('mumbai-3d-life-v1')));assert(!stored.autoResumeNotice&&Math.hypot(stored.x-c.dest[0],stored.z-c.dest[1])<3&&stored.spent===spent+35);finished=true;break}
   }
-  assert(boarded&&departed&&seat&&cabin&&finished&&early,JSON.stringify({boarded,departed,seat,cabin,finished,early,last:await snap()}));assert.deepEqual(errors,[]); if(!phone){const audit=await p.evaluate(()=>window.__qa.trafficAudit(120));console.log('traffic audit',JSON.stringify(audit));assert(audit.paths.every(x=>!x.issues.length)&&audit.faults.length===0,JSON.stringify(audit));} 
+  assert(boarded&&departed&&seat&&cabin&&finished&&early,JSON.stringify({boarded,departed,seat,cabin,finished,early,last:await snap()}));assert.deepEqual(errors,[]); if(!phone){const audit=await p.evaluate(()=>window.__qa.trafficAudit(120));console.log('traffic audit',JSON.stringify(audit));assert(audit.paths.every(x=>!x.issues.length)&&audit.faults.length===0,JSON.stringify(audit));}
   console.log('PASS',phone?'portrait+landscape touch':'desktop','actual approach, phone route, real curb stop + driver, single ₹35 fare, animated rear seat + cabin view, safe next-stop exit, insufficient funds, zero JS errors');await ctx.close()
  }
 }finally{await browser?.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
