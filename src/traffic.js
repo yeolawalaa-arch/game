@@ -130,15 +130,15 @@ export function yieldBusSpace(world,n,dt,walkable){
  if(world.indoor||n.indoor||!n.g.visible)return null;
  const p=n.g.position;let y=n.busYield;
  if(y&&(!y.bus.active||Math.hypot(p.x-y.bus.g.position.x,p.z-y.bus.g.position.z)>7.0)){n.busYield=null;y=null;n.targetId=null;}
- if(!y){for(const bus of world.traffic){if((bus.busRoute===undefined&&bus.autoRoute===undefined)||!bus.active||bus.vel>.2)continue;
+ if(!y){for(const bus of world.traffic){if(!bus.active||bus.vel>.2)continue;
   const q=bus.g.position,dx=p.x-q.x,dz=p.z-q.z,along=dx*bus.dx+dz*bus.dz,lat=dx*bus.dz-dz*bus.dx;
-  const threshold=bus.autoRoute!==undefined?1.35:1.60,target=bus.autoRoute!==undefined?1.88:2.12;
+  const long=bus.busRoute!==undefined,threshold=long?1.60:1.35,target=long?2.12:1.88;
   if(Math.abs(lat)>threshold||along<-(bus.len*.5+.45)||along>bus.len*.5+1)continue;
   const side=Math.abs(lat)>.1?Math.sign(lat):1,rx=bus.dz*side,rz=-bus.dx*side,amount=target-Math.abs(lat);
   y=n.busYield={bus,x:p.x+rx*amount,z:p.z+rz*amount,rx,rz};break;
  }}
  if(!y)return null;
- const dx=y.x-p.x,dz=y.z-p.z,d=Math.hypot(dx,dz);n.activity='Giving bus room';
+ const dx=y.x-p.x,dz=y.z-p.z,d=Math.hypot(dx,dz);n.activity='Giving vehicle room';
  if(d<.08){if(y.detour){n.busYield=null;n.targetId=null;}return 0;}
  const m=Math.min(dt*1.65,d),ux=dx/d,uz=dz/d;
  for(const [vx,vz] of [[ux,uz],[ux*.8+uz*.6,uz*.8-ux*.6],[ux*.8-uz*.6,uz*.8+ux*.6]]){
@@ -167,14 +167,24 @@ export function stepTrafficRoutes(world,dt,seconds,green,player){
   const active=world.traffic.filter(t=>t.active),fixed=staticCars(world),all=[...active,...fixed];
   // Keep an approaching vehicle's intersection reservation until its rear has cleared.
   for(const j of world.junctions){
-    if(j.owner){const t=j.owner,p=t.g.position,dx=p.x-j.x,dz=p.z-j.z;if(Math.hypot(dx,dz)>16&&(dx*t.dx+dz*t.dz)>0||j.x===0&&j.z===0&&Math.hypot(dx,dz)>10&&speedLimitForSignal(t,green,j)!==Infinity)j.owner=null}
+    if(j.owner){
+      const t=j.owner,p=t.g.position,dx=p.x-j.x,dz=p.z-j.z,dist=Math.hypot(dx,dz);
+      if(dist>16&&(dx*t.dx+dz*t.dz)>0||j.x===0&&j.z===0&&dist>10&&speedLimitForSignal(t,green,j)!==Infinity){j.owner=null;j.stale=0;}
+      else if(j.x===0&&j.z===0&&dist>8.6&&Math.abs(t.vel)<.015&&Math.abs(dx*t.dx+dz*t.dz)-(t.len||3.6)*.5>4.35){
+        // A stationary approach can relinquish the reservation only while
+        // its entire nose/rear stays outside the central through-lanes.
+        // Collision checks and other vehicles' stop lines remain authoritative.
+        j.stale=(j.stale||0)+dt;
+        if(j.stale>4.0){t.junctionYieldUntil=seconds+3.0;j.owner=null;j.stale=0;}
+      }else j.stale=0;
+    }
     if(!j.owner){
       const candidates=active.filter(t=>{const p=t.g.position,dx=j.x-p.x,dz=j.z-p.z,d=Math.hypot(dx,dz);
         if(d>16||d<.01)return false;
         const already=d<9,approach=dx*t.dx+dz*t.dz>0;
         if(!already&&!approach)return false;
         if(j.x===0&&j.z===0&&!already&&speedLimitForSignal(t,green,j)!==Infinity)return false;
-        return !t.hazardUntil||t.hazardUntil<seconds;
+        return (!t.hazardUntil||t.hazardUntil<seconds)&&!(t.junctionYieldUntil>seconds);
       }).sort((a,b)=>a.g.position.distanceToSquared({x:j.x,y:.04,z:j.z})-b.g.position.distanceToSquared({x:j.x,y:.04,z:j.z}));
       j.owner=candidates[0]||null;
     }

@@ -22,7 +22,7 @@ let browser;
  const r=await report();assert.equal(r.assets.loaded.length,30);assert.deepEqual(r.assets.errors,[]);
  // Use the actual in-game phone tile, then route toward the bus stop.
  await ui(p.locator('#phoneButton'));await ui(p.locator('[data-app=transit]'));
- assert.equal(await p.locator('[data-transit-id]').count(),9);assert(await p.getByText(/Bus 301/).count()>0);assert(await p.getByText(/Metro/).count()>0);
+ assert.equal(await p.locator('[data-transit-id]').count(),15);assert.equal(await p.locator('[data-transit-id^=auto]').count(),6);assert(await p.getByText(/Bus 301/).count()>0);assert(await p.getByText(/Metro/).count()>0);
  await ui(p.locator('[data-transit-id=busBandra]'));assert.equal((await state()).waypoint,'busBandra');console.log('PASS live bus/local/metro/ferry directory and waypoint');
  // Touch coordinates are actual browser pointer dispatches, not direct QA methods.
  await p.evaluate(()=>{const q=window.__qa;q.world.player.g.position.set(43,.24,-3.2);q.yaw=0;q.step(3,.04)});
