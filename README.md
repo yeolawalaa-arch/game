@@ -158,3 +158,6 @@ Tests: `node scripts/qa-v17-pets-unit.cjs`; `node scripts/qa-v17-pets-browser.cj
 
 ### V26: NAAW virtual studio
 - Official NAAW photo reference and catalog gallery, neutral product light and view-adaptive framing, side/top/heel/outsole and optional hand pose, separate on-feet visualization using licensed commuter lower-leg clothing geometry, explicit virtual checkout or free equip of owned pair. Samples never mutate worn shoes or inventory. Real catalog photos are genuine; 3D shoe models and on-feet fit are illustrative photo-referenced approximations, not official scans or fit guarantees.
+
+### V27 mapped street citizens
+Colaba and Marine Drive now include licensed skinned animated citizens on validated mapped surface footpaths, excluding motor-road corridors and named underground links. Local bounded density is 9 desktop / 5 mobile, with idle/walk routines and distance-based reuse. These are simulated local routines, not real people, traffic counts or full-city population. All V26 NAAW features, route navigation, driving and offline saves are retained.

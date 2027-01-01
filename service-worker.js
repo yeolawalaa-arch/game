@@ -1,5 +1,5 @@
 /* Local single-player offline pack, explicitly downloaded by the player. */
-const RELEASE='life-20270101-v26-naaw-studio';
+const RELEASE='life-20270101-v27-street-citizens';
 const CACHE='mumbai-offline-'+RELEASE;
 const SCOPE=self.registration.scope;
 const absolute=p=>new URL(p,SCOPE).href;
