@@ -1,7 +1,7 @@
 [
   "index.html",
-  "bundle.js?v=life-20270101-v23-naaw-always-open",
-  "style.css?v=life-20270101-v23-naaw-always-open",
+  "bundle.js?v=life-20270101-v24-marine-drive",
+  "style.css?v=life-20270101-v24-marine-drive",
   "manifest.webmanifest",
   "assets/architecture.glb",
   "assets/interior-props.glb",
@@ -107,5 +107,13 @@
   "assets/colaba-v22/pavers_roughness.jpg",
   "assets/colaba-v22/plaster_albedo.jpg",
   "assets/colaba-v22/plaster_normal.jpg",
-  "assets/colaba-v22/plaster_roughness.jpg"
+  "assets/colaba-v22/plaster_roughness.jpg",
+  "marine-map/index.html",
+  "marine-map/data-license.html",
+  "marine-map/DATA-LICENSE.md",
+  "marine-map/build.py",
+  "marine-map/data/marine-geo.json",
+  "marine-map/data/marine-osm-extract.json",
+  "marine-map/mesh/marine.obj",
+  "marine-map/mesh/marine.mtl"
 ]

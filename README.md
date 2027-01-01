@@ -149,3 +149,6 @@ Tests: `node scripts/qa-v17-pets-unit.cjs`; `node scripts/qa-v17-pets-browser.cj
 
 ### V23: NAAW 24/7
 - Both NAAW venues remain open at every simulated and live IST hour. Actual shop entry, interactive catalog and existing game prices remain unchanged. Other venues retain their scheduled opening hours. These are virtual hours, not real-world retail hours.
+
+### V24: Marine Drive–Churchgate mapped expansion
+- Actual OSM public road/coastline extract for a bounded 915×967 m district (155 mapped roads/paths, 569 segments, 27 public/commercial footprints, 12 landmarks, 465 graph nodes, 512 edges), including Churchgate railway station, Eros Cinema and Marine Drive public street. Source and ODbL data in marine-map. Drive and walk from the existing atlas/phone; exact parent save retained, no new fare or real navigation. Approximate geometry and illustrative facades, not station interiors or the full Mumbai map. Colaba and NAAW 24/7 retained.

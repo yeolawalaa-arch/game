@@ -22,7 +22,7 @@ export function installLighting(scene,renderer) {
  const pmrem=new THREE.PMREMGenerator(renderer),env=new RoomEnvironment(),target=pmrem.fromScene(env,.045);
  scene.environment=target.texture;scene.environmentIntensity=.7;env.dispose();pmrem.dispose();
  // Original stylized sky gradient, no externally sourced imagery.
- const sky=new THREE.Mesh(new THREE.SphereGeometry(1100,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{zenith:{value:new THREE.Color(0x76b7e5)},horizon:{value:new THREE.Color(0xd7eced)},sun:{value:new THREE.Vector3(-.46,.80,.4).normalize()}},
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(1900,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{zenith:{value:new THREE.Color(0x76b7e5)},horizon:{value:new THREE.Color(0xd7eced)},sun:{value:new THREE.Vector3(-.46,.80,.4).normalize()}},
  vertexShader:'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'uniform vec3 zenith,horizon,sun;varying vec3 ray;void main(){vec3 d=normalize(ray);float y=pow(clamp(d.y,0.,1.),.42);vec3 c=mix(horizon,zenith,y);float glow=pow(max(0.,dot(d,sun)),22.);c+=glow*vec3(.20,.12,.03);gl_FragColor=vec4(c,1.); #include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'.replace(' #include','\n#include') }));
  sky.frustumCulled=false;sky.renderOrder=-100;scene.add(sky);

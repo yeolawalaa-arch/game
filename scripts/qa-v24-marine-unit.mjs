@@ -1,0 +1,10 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';
+const read=name=>fs.readFileSync(new URL('../colaba-map/'+name,import.meta.url),'utf8');const asModule=src=>'data:text/javascript;base64,'+Buffer.from(src).toString('base64');const walkURL=asModule(read('free-walk.js'));const {createWalkNetwork,pointInPolygon}=await import(walkURL);const {createDriveNetwork,makeDrive,stepDrive,shiftDrive,parkWalkPoint}=await import(asModule(read('drive-network.js').replace('./free-walk.js',walkURL)));
+const d=JSON.parse(fs.readFileSync('marine-map/data/marine-geo.json'));assert.equal(d.district,'marine');assert(d.roads.length>=100&&d.buildings.length>=20&&d.graph.main_component.length>400);const w=createWalkNetwork(d),v=createDriveNetwork(d,1.02,2.22);
+const a=d.poi.find(p=>p.osm_id===d.start_id),b=d.poi.find(p=>p.osm_id===d.end_id);assert(a&&b);assert.equal(b.name,'Churchgate railway station');
+let midpoints=0;for(const r of d.roads)for(const [x,y] of r.segments){assert(!pointInPolygon([(x[0]+y[0])/2,(x[1]+y[1])/2],d.sea));midpoints++}
+for(const p of d.poi)assert(!pointInPolygon(p.pos,d.sea));
+const seaSample=[-440,0];assert(pointInPolygon(seaSample,d.sea));assert(!w.canWalk(seaSample));assert(!v.canDrive(seaSample,0));
+const spawn=w.snap(d.graph.nodes[a.route_node]);assert(spawn&&w.canWalk(spawn));const start=v.findStart(spawn);assert(start&&v.canDrive(start.pos,start.yaw));
+const s=makeDrive(start.pos,start.yaw);for(let i=0;i<12;i++)stepDrive(s,v,{accel:true,steer:0,brake:false},.04);assert(s.distance>0);assert(!shiftDrive(s));for(let i=0;i<50;i++)stepDrive(s,v,{accel:false,steer:0,brake:true},.04);assert(shiftDrive(s));for(let i=0;i<12;i++)stepDrive(s,v,{accel:true,steer:0,brake:false},.04);assert(s.speed<0);for(let i=0;i<50;i++)stepDrive(s,v,{accel:false,steer:0,brake:true},.04);assert(parkWalkPoint(s,v,w));
+console.log('PASS',midpoints,'dry road segments, sea rejection, Churchgate destination, walking spawn, mapped car forward/reverse/brake and safe parking',start);
