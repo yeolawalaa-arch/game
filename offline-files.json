@@ -1,7 +1,7 @@
 [
   "index.html",
-  "bundle.js?v=life-20270101-v21-colaba-drive",
-  "style.css?v=life-20270101-v21-colaba-drive",
+  "bundle.js?v=life-20270101-v22-colaba-streets",
+  "style.css?v=life-20270101-v22-colaba-streets",
   "manifest.webmanifest",
   "assets/architecture.glb",
   "assets/interior-props.glb",
@@ -96,5 +96,16 @@
   "colaba-map/vendor/THREE-LICENSE.txt",
   "colaba-map/free-walk.js",
   "colaba-map/app.bundle.js",
-  "colaba-map/drive-network.js"
+  "colaba-map/drive-network.js",
+  "colaba-map/visuals.js",
+  "assets/colaba-v22/PROVENANCE.md",
+  "assets/colaba-v22/asphalt_albedo.jpg",
+  "assets/colaba-v22/asphalt_normal.jpg",
+  "assets/colaba-v22/asphalt_roughness.jpg",
+  "assets/colaba-v22/pavers_albedo.jpg",
+  "assets/colaba-v22/pavers_normal.jpg",
+  "assets/colaba-v22/pavers_roughness.jpg",
+  "assets/colaba-v22/plaster_albedo.jpg",
+  "assets/colaba-v22/plaster_normal.jpg",
+  "assets/colaba-v22/plaster_roughness.jpg"
 ]

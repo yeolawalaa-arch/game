@@ -20,3 +20,7 @@ See [DATA-LICENSE.md](DATA-LICENSE.md) for provenance, restrictions and ODbL att
 Choose **Drive mapped roads** from the district panel, or **Drive nearby** while walking. The car starts on a nearby eligible mapped road, if a valid footprint is available. W accelerates, S/Space brakes, A/D steer, R changes drive/reverse only while stationary, C changes chase/cabin camera, and F parks only at a safe stop. Touch controls provide the same functionality. Wheel motion, a seated skinned driver and the original detailed browser vehicle are retained. Road widths are approximations; building and sea guards constrain the car. This is a game, not a real navigation tool. Return preserves the main city save. Rebuild from the repository root with npm run build.
 
 QA: node scripts/qa-v21-colaba-drive-unit.mjs and node scripts/qa-v21-colaba-drive-browser.cjs from the repository root.
+
+## V22 — surface and avatar pass
+
+Photographic CC0 asphalt, pavement and plaster PBR materials (see ../assets/colaba-v22/PROVENANCE.md), dynamic water normal, local daylight shadows, illustrative procedural facade windows and skinned walk/idle animation (66-bone licensed existing commuter). The facades are illustrative, not photo-verified replicas. The actual OSM footprints, roads and walking/driving boundaries remain unchanged. Existing controls, parent save and offline mode retained.

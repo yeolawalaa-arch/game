@@ -143,3 +143,6 @@ Tests: `node scripts/qa-v17-pets-unit.cjs`; `node scripts/qa-v17-pets-browser.cj
 
 ### V21: mapped Colaba driving (Jan 1)
 - Existing playable city and NAAW retain the detailed browser assets. Enter the bounded real Colaba area from the Atlas, phone or Gateway, then choose Drive mapped roads. Forward/reverse, steering, brake, wheel animation, cockpit/chase view, skinned seated driver and safe parking are integrated; controls work with keyboard and emulated touch. The full city is not a 1:1 reconstruction or a photoreal Unreal build.
+
+### V22: Colaba streets
+- Reuses licensed photographic PBR road/pavement/plaster textures, animated water, nearby daylight shadows, illustrative building facade details and existing skinned commuter with actual walking/idle animation. Preserves OSM-mapped footprint and road geometry; architectural façades are still illustrative, not verified building scans.
