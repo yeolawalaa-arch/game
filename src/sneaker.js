@@ -2,6 +2,7 @@ import {customShoe} from './customization.js';
 import * as THREE from 'three';
 import {model} from './assets.js';
 import {naawShoe} from './naawShoe.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 export {catalog} from './catalog.js';
 // Original unbranded demonstration geometry. A real catalog requires verified imagery / assets.
 
@@ -56,11 +57,68 @@ function hand(parent,side){const g=new THREE.Group();parent.add(g);const z0=side
  // wrist and forearm towards the viewer
  limb(g,[-s*.01,-.07,.035],[-s*.03,-.15,.14],.038);limb(g,[-s*.03,-.15,.14],[-s*.08,-.27,.30],.046);
  return g}
-export function makeInspection(env){const scene=new THREE.Scene();scene.environment=env;scene.environmentIntensity=.35;scene.add(new THREE.HemisphereLight(0xe4edf6,0x817367,1.1));const key=new THREE.DirectionalLight(0xffebd5,2.0);key.position.set(3,5,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-2;key.shadow.camera.right=2;key.shadow.camera.top=2;key.shadow.camera.bottom=-2;scene.add(key);const rim=new THREE.DirectionalLight(0xb8d7ff,.95);rim.position.set(-3,2,-3);scene.add(rim);const holder=new THREE.Group();scene.add(holder);
- {const c=document.createElement('canvas');c.width=16;c.height=512;const x=c.getContext('2d'),gr=x.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#f7f1e8');gr.addColorStop(.62,'#efe4d6');gr.addColorStop(1,'#d9c4ad');x.fillStyle=gr;x.fillRect(0,0,16,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;scene.background=t;
-  const lt=new THREE.TextureLoader().load('assets/naaw/logo-red.png');lt.colorSpace=THREE.SRGBColorSpace;const logo=new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.3*429/853),new THREE.MeshBasicMaterial({map:lt,transparent:true,opacity:.9}));logo.position.set(0,.78,-2.6);logo.scale.setScalar(.8);scene.add(logo);
-  const pod=new THREE.Mesh(new THREE.CylinderGeometry(.62,.66,.06,64),new THREE.MeshStandardMaterial({color:0x8c2424,roughness:.45}));pod.position.set(0,-.62,0);pod.receiveShadow=true;scene.add(pod);
-  const floor=new THREE.Mesh(new THREE.CircleGeometry(3,64),new THREE.MeshStandardMaterial({color:0xe6d7c5,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.655;floor.receiveShadow=true;scene.add(floor)}let product=null;const hands=new THREE.Group();holder.add(hands);hand(hands,-1);hand(hands,1);const camera=new THREE.PerspectiveCamera(35,1,.01,10);let zoom=1.95,rx=.18,ry=-.72,drag=null,lift=0;
- function set(color,slug,design){if(product){if(!product.userData.assetName&&!product.userData.naaw)product.traverse(o=>{if(o.isMesh)o.geometry.dispose()});holder.remove(product)}if(design){product=customShoe(design,.783);product.userData.customDesign=true}else if(slug){product=new THREE.Group();const s=naawShoe(slug,.82);s.position.y=-.02;product.add(s);product.userData.naaw=slug}else product=sneaker(color,1,true);holder.add(product);lift=0;rx=.18;ry=-.72;zoom=1.95;hands.visible=true;}
- return {scene,camera,set,rotate(dx,dy){ry+=dx*.009;rx=Math.max(-2.8,Math.min(2.8,rx+dy*.009))},zoom(value){zoom=Math.max(.78,Math.min(2.8,value));return zoom},getZoom(){return zoom},sole(){rx=2.45;ry=-.6;hands.visible=false},grip(){rx=.18;ry=-.72;hands.visible=true},step(dt,w,h){lift=Math.min(1,lift+dt*2.5);holder.rotation.set(rx,ry,0);holder.position.y=(1-lift)*-.37;camera.aspect=w/h;camera.updateProjectionMatrix();camera.position.set(0,.24,zoom);camera.lookAt(0,.08,0)}};
+// A neutral studio with real product texture, controlled lighting and separate
+// try-on mannequin. Samples never change the live player's inventory or footwear.
+export function makeInspection(env){
+ const scene=new THREE.Scene();scene.environment=env;scene.environmentIntensity=.42;
+ scene.add(new THREE.HemisphereLight(0xf1f6ff,0x8b8179,1.3));
+ const key=new THREE.DirectionalLight(0xffe8cf,2.5);key.position.set(3,5,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-2,right:2,top:2,bottom:-2});scene.add(key);
+ const fill=new THREE.DirectionalLight(0xf7f4ed,1.0);fill.position.set(-4,1,3);scene.add(fill);
+ const rim=new THREE.DirectionalLight(0xb8d7ff,1.05);rim.position.set(-3,2,-3);scene.add(rim);
+ const holder=new THREE.Group();scene.add(holder);
+ const c=document.createElement('canvas');c.width=16;c.height=512;const ctx=c.getContext('2d'),gr=ctx.createLinearGradient(0,0,0,512);
+ gr.addColorStop(0,'#f7f4ef');gr.addColorStop(.60,'#e9e1d7');gr.addColorStop(1,'#ccb8a6');ctx.fillStyle=gr;ctx.fillRect(0,0,16,512);
+ const bg=new THREE.CanvasTexture(c);bg.colorSpace=THREE.SRGBColorSpace;scene.background=bg;
+ const floor=new THREE.Mesh(new THREE.CircleGeometry(3,64),new THREE.MeshStandardMaterial({color:0xe5dcd0,roughness:.85}));floor.rotation.x=-Math.PI/2;floor.position.y=-.64;floor.receiveShadow=true;scene.add(floor);
+ const podium=new THREE.Mesh(new THREE.CylinderGeometry(.56,.59,.055,64),new THREE.MeshStandardMaterial({color:0xb5a693,roughness:.62}));podium.position.y=-.602;podium.receiveShadow=true;scene.add(podium);
+ const hands=new THREE.Group();holder.add(hands);hand(hands,-1);hand(hands,1);hands.visible=false;
+ const camera=new THREE.PerspectiveCamera(35,1,.01,20),box=new THREE.Box3(),cen=new THREE.Vector3();
+ let product=null,preview=null,slug=null,rx=.15,ry=-1.12,zoom=1.95,radius=.46,previewing=false,viewName='side',boundsY=0;
+ let referenceHuman=null;const humanReady=new GLTFLoader().loadAsync('assets/people-v9/commuter_low.glb').then(g=>{referenceHuman=g.scene;return g.scene}).catch(()=>null);
+ function remove(){if(product){if(!product.userData.assetName&&!product.userData.naaw)product.traverse(o=>{if(o.isMesh)o.geometry.dispose()});holder.remove(product)}if(preview){for(const part of preview.userData.legs||[]){part.geometry.dispose();part.material.dispose()}holder.remove(preview)}product=preview=null;}
+ function fit(o){o.updateMatrixWorld(true);box.setFromObject(o);if(box.isEmpty())return .46;box.getCenter(cen);o.position.sub(cen);o.updateMatrixWorld(true);let b=new THREE.Box3().setFromObject(o);boundsY=b.min.y;const r=b.getBoundingSphere(new THREE.Sphere()).radius;return Math.max(.15,r);}
+ function named(name){const a={hero:[.18,-.72],side:[.08,-Math.PI/2],top:[.5*Math.PI,0],heel:[.10,Math.PI],sole:[-Math.PI/2,0]};let v=a[name]||a.hero;rx=v[0];ry=v[1];viewName=name;hands.visible=false;}
+ function showProduct(){previewing=false;if(preview)preview.visible=false;if(product){product.visible=true;box.setFromObject(product);radius=box.getBoundingSphere(new THREE.Sphere()).radius;}named('side');}
+ function set(color,productSlug,design){remove();slug=productSlug;previewing=false;
+  if(design){product=customShoe(design,.783);product.userData.customDesign=true;}
+  else if(slug){product=new THREE.Group();product.add(naawShoe(slug,.82));product.userData.naaw=slug;}
+  else product=sneaker(color,1,true);
+  holder.rotation.set(0,0,0);holder.add(product);radius=fit(product);hands.position.y=boundsY;zoom=1.95;named('side');}
+
+ // Use the actual licensed commuter lower-leg geometry and cloth textures.
+ // In-place bind geometry is cropped to calf height, never a primitive tube.
+ function cropLower(mesh,height=.70){
+  const g=mesh.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),uv=g.getAttribute('uv'),ix=g.index;
+  const pos=[],normal=[],uves=[];const count=ix?ix.count:p.count;
+  for(let i=0;i<count;i+=3){const ids=[0,1,2].map(j=>ix?ix.getX(i+j):i+j);
+   if(ids.some(j=>p.getY(j)>height))continue;
+   for(const j of ids){pos.push(p.getX(j),p.getY(j),p.getZ(j));if(n)normal.push(n.getX(j),n.getY(j),n.getZ(j));if(uv)uves.push(uv.getX(j),uv.getY(j));}
+  }
+  if(!pos.length)return null;let out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  if(normal.length)out.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));else out.computeVertexNormals();
+  if(uves.length)out.setAttribute('uv',new THREE.Float32BufferAttribute(uves,2));
+  const m=new THREE.Mesh(out,mesh.material.clone());m.castShadow=true;m.receiveShadow=true;return m;
+ }
+ async function makePairPreview(){
+  if(!slug)return false;const currentSlug=slug,source=referenceHuman||await humanReady;if(!source||slug!==currentSlug)return false;
+  if(!preview){
+   preview=new THREE.Group();preview.userData.legs=[];let shoeBounds=[new THREE.Box3(),new THREE.Box3()];
+   source.traverse(o=>{
+    if(!o.isSkinnedMesh)return;const name=o.material?.name||'';
+    if(name==='Outfit'||name==='Skin'){const crop=cropLower(o);if(crop){preview.add(crop);preview.userData.legs.push(crop);}}
+    if(name==='Shoes'){const a=o.geometry.getAttribute('position'),ix=o.geometry.index,v=new THREE.Vector3();for(let i=0;i<(ix?.count||a.count);i++){v.fromBufferAttribute(a,ix?ix.getX(i):i);shoeBounds[v.x<0?0:1].expandByPoint(v);}}
+   });
+   if(shoeBounds.some(b=>b.isEmpty())||!preview.userData.legs.length){for(const ob of preview.userData.legs){ob.geometry.dispose();ob.material.dispose()}preview=null;return false;}
+   for(const b of shoeBounds){const center=b.getCenter(new THREE.Vector3()),len=b.max.z-b.min.z;let shoe=naawShoe(slug,len);shoe.position.set(center.x,b.min.y,center.z);preview.add(shoe);}
+   holder.rotation.set(0,0,0);holder.add(preview);radius=fit(preview);
+  }else{preview.visible=true;holder.rotation.set(0,0,0);box.setFromObject(preview);radius=box.getBoundingSphere(new THREE.Sphere()).radius;}
+  if(product)product.visible=false;hands.visible=false;previewing=true;rx=.28;ry=-.92;viewName='try';zoom=1.95;return true;
+ }
+ return {scene,camera,set,rotate(dx,dy){ry+=dx*.009;rx=Math.max(-2.8,Math.min(2.8,rx+dy*.009));viewName='custom'},zoom(value){zoom=Math.max(.78,Math.min(2.8,value));return zoom},getZoom(){return zoom},sole(){if(previewing)showProduct();named('sole')},view(name){if(previewing)showProduct();named(name)},grip(){if(previewing)showProduct();named('hero');hands.visible=true},async tryOn(){if(previewing){showProduct();zoom=1.95;return false}return await makePairPreview()},isPreview(){return previewing},report(){return {previewing,view:viewName,zoom,radius,hands:hands.visible,productVisible:!!product?.visible,previewVisible:!!preview?.visible,previewLegMeshes:preview?.userData.legs?.length||0,previewAssetReady:!!referenceHuman,cameraDistance:camera.position.length(),aspect:camera.aspect}},step(dt,w,h){
+  holder.rotation.set(rx,ry,0);holder.position.set(0,0,0);
+  camera.aspect=Math.max(.2,w/h);camera.updateProjectionMatrix();
+  const tangent=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),horizontal=w>h&&h<500?.48:.83,vertical=h<500?.76:.70;
+  const distance=radius/Math.min(tangent*vertical,tangent*camera.aspect*horizontal);
+  camera.position.set(0,.10,Math.max(radius*1.3,distance*(zoom/1.95)));camera.lookAt(0,0,0);
+ }};
 }

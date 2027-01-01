@@ -13,7 +13,7 @@ for(const phone of [false,true]){
   if(t===0){
    const before=await p.evaluate(()=>({cash:window.__qa.state.cash,spent:window.__qa.state.spent,inventory:window.__qa.state.inventory.length}));
    await p.evaluate(()=>{const q=window.__qa,point=q.world.indoor.room.points.find(x=>['counter','browse'].includes(x.kind));if(!point)throw Error('No checkout');q.world.player.g.position.set(point.x,0,point.z);q.step(5,.04)});
-   if(phone)await click(p.locator('#touchInteract'));else await p.keyboard.press('e');await click(p.locator('.shoe-card').first());
+   if(phone)await click(p.locator('#touchInteract'));else await p.keyboard.press('e');await click(p.locator('.shoe-card').first());await click(p.locator('#inspectBuy'));
    const after=await p.evaluate(()=>({spent:window.__qa.state.spent,inventory:window.__qa.state.inventory.length,last:window.__qa.state.inventory.at(-1)}));assert.equal(after.inventory,before.inventory+1);assert.equal(after.spent,before.spent+3299);assert(after.last.equipped&&after.last.label==='NAAW Zari Red');
   }
   // Actual inside exit interaction, not mutating save state or forcing outdoor mode.

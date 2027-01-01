@@ -1,5 +1,5 @@
 let registration;
-const RELEASE='life-20270101-v25-direction-fix';
+const RELEASE='life-20270101-v26-naaw-studio';
 export function offlineSupported(){return 'serviceWorker' in navigator&&'caches' in window&&isSecureContext}
 export async function offlineRequest(type,onProgress=()=>{}){
  if(!offlineSupported())throw Error('Offline installation requires a secure modern browser.');

@@ -137,3 +137,20 @@
 
 /* Transit passengers cannot walk or drive while aboard; prioritize cabin view and exit buttons. */
 @media(pointer:coarse){.transit-riding #touch,.transit-riding #interaction,.transit-riding .objective,.transit-riding .bottom-right{display:none!important}.transit-riding .ride-panel{bottom:20px}.transit-riding .ride-panel button{min-height:44px}}
+
+/* V26 NAAW studio: photo reference, readable purchase actions and safe product stage. */
+.inspection header,.inspection footer{background:#162321f5;border-color:#84938a80;max-width:730px}
+.inspection header{align-items:flex-start;gap:10px;padding:12px 15px}
+.inspection-copy{flex:1;min-width:0}.inspection h2{margin:2px 0;font-size:clamp(16px,3vw,25px)}
+.inspection-copy p{font-size:11px;line-height:1.35}.inspect-price{font-size:12px;color:#f7d0a6;font-weight:750}
+.inspect-official{flex:0 0 auto;display:flex;flex-direction:column;gap:3px;color:#f2d8a8;text-decoration:none;text-align:center;font-size:10px}
+.inspect-official.hidden{display:none}.inspect-official .inspect-reference{width:76px;height:66px;object-fit:contain;border-radius:7px;background:#eee9e2}
+#inspectClose{min-width:44px;min-height:44px;font-size:20px;padding:6px}.inspection footer{gap:6px;padding:10px 15px}
+.inspection footer label{display:flex;flex-direction:column;gap:4px;font-size:11px}.inspection footer label input{width:100%;margin:0}
+.inspection footer .inspect-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.inspection .inspect-grid button{min-height:44px;padding:5px;font-size:12px;white-space:normal;line-height:1.17}
+#inspectBuy[hidden]{display:none!important}#inspectBuy{grid-column:span 2}#inspectTry{grid-column:span 2}
+.inspection footer small{margin:0;line-height:1.25}
+@media(max-width:480px){.inspection{padding:8px}.inspection header,.inspection footer{padding:8px;gap:6px}.inspection h2{max-width:185px}.inspect-official .inspect-reference{width:64px;height:57px}.inspection footer .inspect-grid{gap:4px}.inspection .inspect-grid button{font-size:11px;min-height:44px;padding:4px}}
+@media(max-height:500px) and (orientation:landscape){.inspection{flex-direction:row;align-items:flex-start;padding:5px;gap:6px}.inspection header{width:min(29vw,240px);margin:0;height:auto;flex-wrap:wrap;max-height:calc(100dvh - 10px);overflow:auto}.inspection-copy{flex-basis:calc(100% - 53px)}.inspect-official{order:3}.inspection footer{width:min(29vw,240px);margin:0 0 0 auto;max-height:calc(100dvh - 10px);overflow:auto}.inspection footer .inspect-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.inspection .inspect-grid button{min-height:44px}.inspection footer small{font-size:10px}}
+.inspecting #notify{display:none!important}.inspection footer .inspect-grid{width:100%}#inspectGrip,#inspectPhoto{grid-column:span 2}@media(max-height:500px) and (orientation:landscape){#inspectGrip,#inspectPhoto{grid-column:span 1}}

@@ -155,3 +155,6 @@ Tests: `node scripts/qa-v17-pets-unit.cjs`; `node scripts/qa-v17-pets-browser.cj
 
 ### V25: corrected direction controls
 - Right and left now match the camera screen for keyboard arrows, A/D and touch joystick. Mapped-district free-walk controls are camera-relative (drag to turn the view), and steering has the correct sign for forward and reverse. Existing gear safeguards, world boundaries, NAAW store hours and save persistence retained.
+
+### V26: NAAW virtual studio
+- Official NAAW photo reference and catalog gallery, neutral product light and view-adaptive framing, side/top/heel/outsole and optional hand pose, separate on-feet visualization using licensed commuter lower-leg clothing geometry, explicit virtual checkout or free equip of owned pair. Samples never mutate worn shoes or inventory. Real catalog photos are genuine; 3D shoe models and on-feet fit are illustrative photo-referenced approximations, not official scans or fit guarantees.
