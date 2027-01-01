@@ -24,3 +24,5 @@ QA: node scripts/qa-v21-colaba-drive-unit.mjs and node scripts/qa-v21-colaba-dri
 ## V22 — surface and avatar pass
 
 Photographic CC0 asphalt, pavement and plaster PBR materials (see ../assets/colaba-v22/PROVENANCE.md), dynamic water normal, local daylight shadows, illustrative procedural facade windows and skinned walk/idle animation (66-bone licensed existing commuter). The facades are illustrative, not photo-verified replicas. The actual OSM footprints, roads and walking/driving boundaries remain unchanged. Existing controls, parent save and offline mode retained.
+
+V25 free exploration: hold W/up to move forward, S/down backward, A/left left, D/right right relative to the independent view; drag on the street scene to turn the view. This supersedes the original compass-cardinal controls.

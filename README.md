@@ -152,3 +152,6 @@ Tests: `node scripts/qa-v17-pets-unit.cjs`; `node scripts/qa-v17-pets-browser.cj
 
 ### V24: Marine Drive–Churchgate mapped expansion
 - Actual OSM public road/coastline extract for a bounded 915×967 m district (155 mapped roads/paths, 569 segments, 27 public/commercial footprints, 12 landmarks, 465 graph nodes, 512 edges), including Churchgate railway station, Eros Cinema and Marine Drive public street. Source and ODbL data in marine-map. Drive and walk from the existing atlas/phone; exact parent save retained, no new fare or real navigation. Approximate geometry and illustrative facades, not station interiors or the full Mumbai map. Colaba and NAAW 24/7 retained.
+
+### V25: corrected direction controls
+- Right and left now match the camera screen for keyboard arrows, A/D and touch joystick. Mapped-district free-walk controls are camera-relative (drag to turn the view), and steering has the correct sign for forward and reverse. Existing gear safeguards, world boundaries, NAAW store hours and save persistence retained.

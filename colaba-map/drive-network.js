@@ -49,7 +49,7 @@ export function shiftDrive(s){if(Math.abs(s.speed)>.05)return false;s.speed=0;s.
 export function stepDrive(s,network,command,dt){
  let remaining=clamp(Number(dt)||0,0,.12);s.blocked=false;
  while(remaining>1e-7){const h=Math.min(remaining,.025);remaining-=h;
-  const target=clamp(command.steer||0,-1,1)*.52;s.steer+=clamp(target-s.steer,-2.7*h,2.7*h);
+  const target=-clamp(command.steer||0,-1,1)*.52;s.steer+=clamp(target-s.steer,-2.7*h,2.7*h);
   let speed=Math.abs(s.speed),sign=s.gear==='R'?-1:1;
   if(command.brake)speed=Math.max(0,speed-8.2*h);
   else if(command.accel)speed=Math.min(s.gear==='R'?3.3:10,speed+4.3*h);
