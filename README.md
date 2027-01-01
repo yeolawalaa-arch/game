@@ -146,3 +146,6 @@ Tests: `node scripts/qa-v17-pets-unit.cjs`; `node scripts/qa-v17-pets-browser.cj
 
 ### V22: Colaba streets
 - Reuses licensed photographic PBR road/pavement/plaster textures, animated water, nearby daylight shadows, illustrative building facade details and existing skinned commuter with actual walking/idle animation. Preserves OSM-mapped footprint and road geometry; architectural façades are still illustrative, not verified building scans.
+
+### V23: NAAW 24/7
+- Both NAAW venues remain open at every simulated and live IST hour. Actual shop entry, interactive catalog and existing game prices remain unchanged. Other venues retain their scheduled opening hours. These are virtual hours, not real-world retail hours.

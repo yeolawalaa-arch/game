@@ -137,8 +137,8 @@ function buildHome(scene,world,spot,i){
  return H}
 const pick2=a=>a[Math.floor(Math.random()*a.length)];
 const stores=[
- {id:'naawSneakers',x:-25,z:-10.4,label:'NAAW Sneakers',sub:'Sneaker retail store',kind:'store',district:'Bandra West',type:'shoe',from:10,to:22,width:16,depth:19,brand:'NAAW',theme:0x8c2424,staff:'Zoya',items:NAAW_PRODUCTS},
- {id:'naawExperience',x:52,z:-10.4,label:'NAAW Experience Centre',sub:'Try · design · discover',kind:'store',district:'BKC',type:'experience',from:10,to:22,width:21,depth:24,brand:'NAAW EXPERIENCE',theme:0x8c2424,staff:'Aisha',items:NAAW_PRODUCTS},
+ {id:'naawSneakers',x:-25,z:-10.4,label:'NAAW Sneakers',sub:'Sneaker retail store · open 24/7',kind:'store',district:'Bandra West',type:'shoe',alwaysOpen:true,from:0,to:24,width:16,depth:19,brand:'NAAW',theme:0x8c2424,staff:'Zoya',items:NAAW_PRODUCTS},
+ {id:'naawExperience',x:52,z:-10.4,label:'NAAW Experience Centre',sub:'Try · design · discover · open 24/7',kind:'store',district:'BKC',type:'experience',alwaysOpen:true,from:0,to:24,width:21,depth:24,brand:'NAAW EXPERIENCE',theme:0x8c2424,staff:'Aisha',items:NAAW_PRODUCTS},
  {id:'coffee1',x:-66,z:-10.6,label:'Arabian Bean Coffee',sub:'Espresso & speciality coffee',kind:'store',district:'Bandra West',type:'cafe',from:7,to:23,width:14,depth:16,brand:'ARABIAN BEAN',theme:0x6c5345,staff:'Ananya',items:[['Espresso',110,0x665045],['Cappuccino',180,0xbd8f60],['Iced coffee',210,0xcbb39c],['Veg sandwich',160,0xaea074]]},
  {id:'coffee2',x:14.5,z:11.4,label:'Local Grounds Café',sub:'Filter coffee · breakfast',kind:'store',district:'Dadar',type:'cafe',from:6,to:22,width:14,depth:15,brand:'LOCAL GROUNDS',theme:0x466c56,staff:'Riya',items:[['Filter coffee',65,0x553827],['Masala chai',30,0x816043],['Idli plate',95,0xe2d4b6],['Cold brew',175,0x847059]]},
  {id:'coffee3',x:70,z:-10.5,label:'Harbour Roast',sub:'Coffee & bakery',kind:'store',district:'Lower Parel',type:'cafe',from:7,to:23,width:14,depth:16,brand:'HARBOUR ROAST',theme:0x425c67,staff:'Dev',items:[['Americano',135,0x5b4635],['Latte',190,0xd9bc94],['Croissant',135,0xdba669],['Mocha',210,0x84614a]]},
@@ -149,7 +149,7 @@ const stores=[
 ];
 spots.push(...stores);
 export const storeById=id=>stores.find(s=>s.id===id);
-export const storeOpen=(s,time)=>time/60>=s.from&&time/60<s.to;
+export const storeOpen=(s,time)=>!!s&&(s.alwaysOpen===true||time/60>=s.from&&time/60<s.to);
 export const mumbaiNow=()=>{let n=new Date(Date.now()+19800000);return {minutes:n.getUTCHours()*60+n.getUTCMinutes()+n.getUTCSeconds()/60,date:n.toISOString().slice(0,10)}};
 export function clockHour(time){return time/60%24}
 function routeWalker(world,n,x,z){ // A* pedestrian routes through the city, with costs favoring footpaths.
