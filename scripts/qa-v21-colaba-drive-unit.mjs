@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const read=name=>fs.readFileSync(new URL('../colaba-map/'+name,import.meta.url),'utf8');
+const asModule=src=>'data:text/javascript;base64,'+Buffer.from(src).toString('base64');
+const walkURL=asModule(read('free-walk.js'));const {createWalkNetwork}=await import(walkURL);
+const {createDriveNetwork,makeDrive,shiftDrive,stepDrive,parkWalkPoint}=await import(asModule(read('drive-network.js').replace('./free-walk.js',walkURL)));
+const data=JSON.parse(fs.readFileSync(new URL('../colaba-map/data/colaba-geo.json',import.meta.url)));
+const drive=createDriveNetwork(data,1.02,2.22),walk=createWalkNetwork(data);
+const start=drive.findStart([93.09,80.20]);
+assert(start&&drive.canDrive(start.pos,start.yaw));console.log('mapped start',start);
+const s=makeDrive(start.pos,start.yaw);
+for(let i=0;i<25;i++)stepDrive(s,drive,{accel:true},.04);
+assert(s.distance>1&&s.speed>0);assert.equal(shiftDrive(s),false);assert.equal(parkWalkPoint(s,drive,walk),null);
+for(let i=0;i<35;i++)stepDrive(s,drive,{brake:true},.04);
+assert.equal(s.speed,0);assert(shiftDrive(s));assert.equal(s.gear,'R');
+const p=[...s.pos];for(let i=0;i<18;i++)stepDrive(s,drive,{accel:true},.04);
+assert(s.speed<0&&((s.pos[0]-p[0])*Math.sin(s.yaw)+(s.pos[1]-p[1])*Math.cos(s.yaw))<-.2);
+for(let i=0;i<35;i++)stepDrive(s,drive,{brake:true},.04);
+assert.equal(s.speed,0);assert(shiftDrive(s));
+for(let i=0;i<700;i++){stepDrive(s,drive,{accel:true,steer:1},.04);if(s.blocked)break;}
+assert(s.blocked,'expected actual mapped road boundary');assert(drive.canDrive(s.pos,s.yaw));assert.equal(s.speed,0);
+assert(!drive.canDrive([10000,10000],0));
+const parked=parkWalkPoint(makeDrive(start.pos,start.yaw),drive,walk);assert(parked&&walk.canWalk(parked));
+console.log('PASS mapped road footprint, forward, brake, reverse, shift guard, road collision, safe parking, off-map rejection');

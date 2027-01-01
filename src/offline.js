@@ -1,5 +1,5 @@
 let registration;
-const RELEASE='life-20261231-v20-unified-city';
+const RELEASE='life-20270101-v21-colaba-drive';
 export function offlineSupported(){return 'serviceWorker' in navigator&&'caches' in window&&isSecureContext}
 export async function offlineRequest(type,onProgress=()=>{}){
  if(!offlineSupported())throw Error('Offline installation requires a secure modern browser.');

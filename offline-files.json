@@ -1,7 +1,7 @@
 [
   "index.html",
-  "bundle.js?v=life-20261231-v20-unified-city",
-  "style.css?v=life-20261231-v20-unified-city",
+  "bundle.js?v=life-20270101-v21-colaba-drive",
+  "style.css?v=life-20270101-v21-colaba-drive",
   "manifest.webmanifest",
   "assets/architecture.glb",
   "assets/interior-props.glb",
@@ -94,5 +94,7 @@
   "colaba-map/mesh/colaba.mtl",
   "colaba-map/vendor/three.module.js",
   "colaba-map/vendor/THREE-LICENSE.txt",
-  "colaba-map/free-walk.js"
+  "colaba-map/free-walk.js",
+  "colaba-map/app.bundle.js",
+  "colaba-map/drive-network.js"
 ]

@@ -33,7 +33,7 @@ const server=http.createServer((req,res)=>{let f=path.join(root,decodeURICompone
    if(s.ride==='alighting'){assert(s.bus.vel===0&&s.playerVisible)}
    if(board&&!s.ride){assert(Math.hypot(s.player[0]-s.destination[0],s.player[2]-s.destination[1])<2.6,'not on destination pavement');assert.equal(s.cash,before-12+120);assert(s.commute);assert(s.log.some(x=>x.includes('Rode City Bus 301 to Andheri Office')));const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('mumbai-3d-life-v1')));assert(!saved.busResumeNotice&&Math.hypot(saved.x-s.destination[0],saved.z-s.destination[1])<2.6);assert(!s.busPassenger);alighted=true;break}
   }
-  assert(board&&charged&&interior&&alighted&&requested&&seenDoor&&seat&&camToggle,{board,charged,interior,alighted,requested,seenDoor,seat,camToggle});
+  assert(board&&charged&&interior&&alighted&&requested&&seenDoor&&seat&&camToggle,JSON.stringify({board,charged,interior,alighted,requested,seenDoor,seat,camToggle}));
   assert.deepEqual(errors,[]);console.log('PASS',phone?'touch':'desktop','visible walking avatar, open-door boarding, V9 seated cabin, toggled exterior camera, single ₹12 ticket, next-stop request and safe Andheri pavement alight; no JS errors');await ctx.close()
  }
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{await browser?.close();server.close()});

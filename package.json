@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Original interactive Mumbai-inspired 3D life simulator",
   "scripts": {
-    "build": "esbuild src/game.js --bundle --minify --outfile=bundle.js",
+    "build": "esbuild src/game.js --bundle --minify --outfile=bundle.js && esbuild colaba-map/app.js --bundle --format=esm --target=es2022 --minify --outfile=colaba-map/app.bundle.js",
     "serve": "python3 -m http.server 8000"
   },
   "keywords": [],
