@@ -1,0 +1,37 @@
+const {chromium}=require('playwright-core'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.glb':'model/gltf-binary','.jpg':'image/jpeg','.png':'image/png','.json':'application/json','.webmanifest':'application/manifest+json'};
+const server=http.createServer((req,res)=>{let f=path.join(root,decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(err,b)=>{if(err){res.writeHead(404);res.end();return}res.setHeader('Content-Type',types[path.extname(f)]||'application/octet-stream');res.end(b)})});
+let browser;
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url=process.env.BASE_URL||'http://127.0.0.1:'+server.address().port+'/?qa=1&qaManual=1';browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true,args:['--enable-webgl','--disable-background-timer-throttling','--disable-renderer-backgrounding','--use-angle=metal']});
+ for(const phone of process.env.PHONE==='0'?[false]:process.env.PHONE==='1'?[true]:[false,true]){
+  const ctx=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1280,height:800},hasTouch:phone,isMobile:phone,deviceScaleFactor:1}),p=await ctx.newPage(),errors=[],failed=[];p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400)failed.push(r.url())});
+  const click=async l=>{await l.waitFor({state:'visible',timeout:60000});if(phone)await l.tap();else await l.click()};
+  await p.goto(url,{waitUntil:'commit',timeout:90000});await p.waitForFunction(()=>window.__mumbaiQA&&!document.getElementById('newGame').disabled,undefined,{timeout:120000});await click(p.locator('#newGame'));await p.evaluate(()=>window.__qa.step(3,.04));const before=await p.evaluate(()=>({state:JSON.parse(JSON.stringify(window.__qa.state)),pos:window.__qa.world.player.g.position.toArray()}));
+  await click(p.locator('#mapButton'));await click(p.getByRole('button',{name:'Real Marine Drive district',exact:true}));await click(p.getByRole('button',{name:'Enter real mapped Marine Drive district',exact:true}));
+  await p.waitForFunction(()=>window.__qa.colabaActive&&!document.getElementById('colabaPortalStatus'),undefined,{timeout:90000});const f=p.frames().find(f=>f.url().includes('/marine-map/index.html'));assert(f);const q=()=>f.evaluate(()=>window.__geoQA());
+  await f.waitForFunction(()=>window.__geoQA?.().renderCount>2,undefined,{timeout:60000});
+  const transfer=p.locator('#colabaTransfer');
+  const oldToken=new URL(f.url()).hash;
+  await click(f.locator('#driveHere'));
+  await f.waitForFunction(()=>window.__geoQA()?.walkMode==='drive',undefined,{timeout:60000});
+  await click(transfer);
+  await p.waitForFunction(()=>document.querySelector('#colabaTransferNotice').textContent.includes('Park and leave'),undefined,{timeout:10000});
+  assert((await q()).district==='marine'&&(await q()).walkMode==='drive');
+  await click(f.locator('#parkCar'));
+  await f.waitForFunction(()=>window.__geoQA()?.walkMode==='free',undefined,{timeout:10000});
+  await click(transfer);
+  await p.waitForFunction(()=>window.__qa.colabaActive&&!document.getElementById('colabaPortalStatus')&&document.getElementById('colabaPortalFrame').src.includes('/colaba-map/'),undefined,{timeout:120000});
+  await f.waitForFunction(()=>window.__geoQA?.().district==='colaba'&&window.__geoQA().renderCount>2,undefined,{timeout:60000});
+  assert.notEqual(new URL(f.url()).hash,oldToken);
+  await f.evaluate(()=>window.parent.postMessage({namespace:'mumbai-colaba-v1',token:'forged',type:'return'},location.origin));
+  await p.waitForTimeout(150);assert(await p.evaluate(()=>window.__qa.colabaActive));
+  await click(transfer);
+  await p.waitForFunction(()=>window.__qa.colabaActive&&!document.getElementById('colabaPortalStatus')&&document.getElementById('colabaPortalFrame').src.includes('/marine-map/'),undefined,{timeout:120000});
+  await f.waitForFunction(()=>window.__geoQA?.().district==='marine'&&window.__geoQA().renderCount>2,undefined,{timeout:60000});
+  await click(p.locator('#colabaPortalReturn'));
+  const after=await p.evaluate(()=>({state:JSON.parse(JSON.stringify(window.__qa.state)),pos:window.__qa.world.player.g.position.toArray(),active:window.__qa.colabaActive}));
+  assert.deepEqual(after.state,before.state);assert.deepEqual(after.pos,before.pos);assert.equal(after.active,false);assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
+  console.log('PASS',phone?'mobile':'desktop','car transfer rejection, park, both direct transfers, token isolation, exact state and position return');
+  await ctx.close();
+ }
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{await browser?.close();server.close()});

@@ -161,3 +161,6 @@ Tests: `node scripts/qa-v17-pets-unit.cjs`; `node scripts/qa-v17-pets-browser.cj
 
 ### V27 mapped street citizens
 Colaba and Marine Drive now include licensed skinned animated citizens on validated mapped surface footpaths, excluding motor-road corridors and named underground links. Local bounded density is 9 desktop / 5 mobile, with idle/walk routines and distance-based reuse. These are simulated local routines, not real people, traffic counts or full-city population. All V26 NAAW features, route navigation, driving and offline saves are retained.
+
+### V28 mapped district transfer (2 Jan 2027)
+The existing city portal now allows free direct transfer between the two real mapped districts without resuming the parent game. Both directions are accessible on desktop and simulated touch; the player must park and leave the car before changing districts. This is not a continuous geographic road or real transport service. Main wallet, clock, save, and location are unchanged. Same-origin validated messages and fresh per-district tokens reject stale/forged events. Desktop/mobile transfer and parking tests, exact parent-state restoration, 118-file offline cache, plus NAAW showroom desktop and portrait/landscape purchase/try-on/save regression all passed.
