@@ -1,7 +1,7 @@
 [
   "index.html",
-  "bundle.js?v=life-20270102-v28-district-transfer",
-  "style.css?v=life-20270102-v28-district-transfer",
+  "bundle.js?v=life-20270102-v29-photographic-lighting",
+  "style.css?v=life-20270102-v29-photographic-lighting",
   "manifest.webmanifest",
   "assets/architecture.glb",
   "assets/interior-props.glb",
@@ -115,5 +115,8 @@
   "marine-map/data/marine-geo.json",
   "marine-map/data/marine-osm-extract.json",
   "marine-map/mesh/marine.obj",
-  "marine-map/mesh/marine.mtl"
+  "marine-map/mesh/marine.mtl",
+  "assets/visual-v29/wide_street_02_1k.hdr",
+  "assets/visual-v29/PROVENANCE.md",
+  "assets/visual-v29/mid-engine-sports-coupe.glb"
 ]

@@ -1,5 +1,5 @@
 let registration;
-const RELEASE='life-20270102-v28-district-transfer';
+const RELEASE='life-20270102-v29-photographic-lighting';
 export function offlineSupported(){return 'serviceWorker' in navigator&&'caches' in window&&isSecureContext}
 export async function offlineRequest(type,onProgress=()=>{}){
  if(!offlineSupported())throw Error('Offline installation requires a secure modern browser.');

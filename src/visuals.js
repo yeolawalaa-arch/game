@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {photoStreetLighting} from './photographic-lighting.js';
 
 // A continuous horizon, layered clouds and a physical-looking sun. The sky is a
 // single draw call, not thousands of billboard objects or an imported photo.
@@ -63,10 +64,11 @@ export function createVisuals(scene,renderer,pmrem,interior){
  const sky=new THREE.Mesh(new THREE.SphereGeometry(160,28,18),new THREE.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,side:THREE.BackSide,depthWrite:false,depthTest:true,fog:false}));
  sky.frustumCulled=false;sky.renderOrder=-100;sky.name='Mumbai atmospheric sky';sky.userData.noCollider=true;scene.add(sky);
  const day=panorama(),night=panorama(true);
- const dayEnv=pmrem.fromEquirectangular(day).texture,nightEnv=pmrem.fromEquirectangular(night).texture;day.dispose();night.dispose();
+ let dayTarget=pmrem.fromEquirectangular(day),dayEnv=dayTarget.texture,photoReady=false;const nightEnv=pmrem.fromEquirectangular(night).texture;day.dispose();night.dispose();
+ photoStreetLighting(renderer,'assets/visual-v29/wide_street_02_1k.hdr').then(target=>{if(!target)return;const old=dayTarget;dayTarget=target;if(scene.environment===dayEnv)scene.environment=target.texture;dayEnv=target.texture;photoReady=true;old.dispose();});
  const fogNight=new THREE.Color(0x253448),fogDay=new THREE.Color(0xb2c4cc),fogRain=new THREE.Color(0x89989e),fogDusk=new THREE.Color(0xb8a79b);
  const amb=new THREE.Color(0xd5e4ee),ambNight=new THREE.Color(0xa0b4d5),sunDay=new THREE.Color(0xfff5e7),sunDusk=new THREE.Color(0xffa66e),groundDay=new THREE.Color(0xa3947e),groundNight=new THREE.Color(0x565f70),direction=new THREE.Vector3();
- return {sky,step({camera,sun,hemi,world,hour,seconds,target,solar,daylight,dusk,qualityTier=0}){
+ return {sky,photographicReady:()=>photoReady,step({camera,sun,hemi,world,hour,seconds,target,solar,daylight,dusk,qualityTier=0}){
    const wet=world.weather?.wet||0,indoor=!!world.indoor,night=solar<.05;
    const darkness=1-THREE.MathUtils.smoothstep(solar,.015,.28),twilight=THREE.MathUtils.clamp(1-Math.abs(solar)*3.1,0,1);
    cityNight.value=darkness;cityWet.value=wet;
@@ -79,7 +81,7 @@ export function createVisuals(scene,renderer,pmrem,interior){
    scene.environment=indoor?interior:night?nightEnv:dayEnv;
    // ACES preserves bright highlights. Keep low-contrast shadows readable after dark
    // without turning the daytime city into a washed-out flat image.
-   scene.environmentIntensity=indoor?.66:.19+daylight*.55+wet*.08;
+   scene.environmentIntensity=indoor?.66:photoReady&&!night?.16+daylight*.36+wet*.08:.19+daylight*.55+wet*.08;
    hemi.color.copy(ambNight).lerp(amb,Math.min(1,daylight*1.55));hemi.groundColor.copy(groundNight).lerp(groundDay,Math.min(1,daylight*1.45));hemi.intensity=indoor?1.58:.40+daylight*.62+wet*.11;
    sun.color.copy(sunDay).lerp(sunDusk,twilight*(1.-darkness)*.82);
    sun.intensity=indoor?.68:.065+daylight*2.73*(1.-wet*.20);

@@ -1,0 +1,11 @@
+# Visual V29 asset provenance
+- Wide Street 02, Sergej Majboroda / Poly Haven: https://polyhaven.com/a/wide_street_02
+- License CC0: https://polyhaven.com/license
+- Original 1K HDR: https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/wide_street_02_1k.hdr
+- MD5 from official API: 2d37b07ac348e8dd57f9f97c23022f76
+- Used as a photographic reflection/indirect lighting reference only. The panorama is not a photograph of Mumbai; it is not displayed as a city background. Building details and car meshes remain original illustrative approximations.
+- Mid-Engine Sports Coupe by Vinish.Dev: https://vinish.dev/free-3d-models/sports-cars
+- Asset URL: https://vinish-models.pages.dev/sports-cars/mid-engine-sports-coupe.glb
+- License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- SHA-256: 4516e95363e2515e16e04b904bf067f86eb92bca47d4af7f063879726975997a
+- Imported original unbranded sports-coupe model (129,121 triangles), uniformly scaled to fit existing mapped-road collision footprint; wheel steering/spin pivots and seated animation adapted in game. Not a licensed recreation of any actual automaker.
